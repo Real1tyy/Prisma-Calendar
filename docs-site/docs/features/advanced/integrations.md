@@ -220,7 +220,7 @@ A synced note remembers which account or subscription created it. If that id no 
 
 ### Removing a synced event locally
 
-Deleting a CalDAV or ICS subscription event from Prisma Calendar (via the calendar view, Gantt view, or batch selection) keeps it removed locally. Prisma saves the source event identity in the `prisma-deleted-events` section of `Prisma.md` inside your planning folder, so later syncs do not recreate that note. Undoing the deletion restores the note and allows its integration to sync it again. This only affects the local note; the remote event remains unchanged on the server or subscription feed.
+Deleting a CalDAV or ICS subscription event from Prisma Calendar (via the calendar view, Gantt view, or batch selection) keeps it removed locally. Prisma saves the source event identity in the `prisma-deleted-events` section of `Prisma.md` inside your planning folder, so later syncs do not recreate that note. Undoing the deletion restores the note and allows its integration to sync it again. To bring back an older deletion, open `Prisma.md` and click **Restore** on its row in the deleted-events table; the next sync imports the event again. This only affects the local note; the remote event remains unchanged on the server or subscription feed.
 
 Deletion history has no expiry. Undo keeps a newer restoration record so an older synced deletion does not suppress the restored event. Identical UIDs in another account, calendar or subscription remain independent. Batch deletion saves history together before removing the notes.
 

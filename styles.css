@@ -1697,6 +1697,27 @@ button[class*=prisma-]:focus-visible {
   font-style: italic;
 }
 
+.prisma-deleted-events-block {
+  padding: 8px 0;
+}
+.prisma-deleted-events-block .prisma-deleted-events-uid {
+  max-width: 16em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-monospace);
+  font-size: var(--font-smallest);
+  color: var(--text-muted);
+}
+.prisma-deleted-events-block .prisma-deleted-events-missing {
+  color: var(--text-faint);
+  font-style: italic;
+}
+.prisma-deleted-events-block .prisma-deleted-events-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
 .prisma-view-header-title-container {
   flex-grow: unset;
   flex-shrink: 0;

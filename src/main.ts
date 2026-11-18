@@ -18,10 +18,11 @@ import { registerPrismaCalendarCommands } from "./commands";
 import { CustomCalendarSettingsTab } from "./components";
 import { AI_CHAT_VIEW_TYPE, AIChatView } from "./components/ai-chat-view";
 import type { CalendarComponent } from "./components/calendar-view";
+import { DeletedEventsBlockRenderer } from "./components/deleted-events-block";
 import { showICSImportProgressModal } from "./components/modals";
 import { registerPrismaBasesView } from "./components/views/bases-calendar-view";
 import { VirtualEventsBlockRenderer } from "./components/virtual-events-block";
-import { VIRTUAL_EVENTS_CODE_FENCE } from "./constants";
+import { DELETED_EVENTS_CODE_FENCE, VIRTUAL_EVENTS_CODE_FENCE } from "./constants";
 import {
 	CalendarBundle,
 	DeviceRoleStore,
@@ -123,7 +124,7 @@ export default class CustomCalendarPlugin extends Plugin {
 
 		this.initializeCalendarBundles();
 		registerPrismaBasesView(this);
-		this.registerVirtualEventsCodeFence();
+		this.registerDataFileCodeFences();
 		this.apiManager = new PrismaCalendarApiManager(this);
 		this.apiManager.exposeFree();
 
@@ -215,10 +216,13 @@ export default class CustomCalendarPlugin extends Plugin {
 		this.lastUsedCalendarStore.set(calendarId);
 	}
 
-	private registerVirtualEventsCodeFence(): void {
+	private registerDataFileCodeFences(): void {
 		this.registerMarkdownCodeBlockProcessor(VIRTUAL_EVENTS_CODE_FENCE, (source, el, ctx) => {
 			const renderer = new VirtualEventsBlockRenderer(el, source, this);
 			ctx.addChild(renderer);
+		});
+		this.registerMarkdownCodeBlockProcessor(DELETED_EVENTS_CODE_FENCE, (source, el, ctx) => {
+			ctx.addChild(new DeletedEventsBlockRenderer(el, source, ctx.sourcePath, this));
 		});
 	}
 

@@ -109,6 +109,34 @@
 	}
 }
 
+// Reuses the virtual-events table styles; only the block wrapper and the
+// cells unique to deletion records are defined here.
+// Scoped under the block so Obsidian's `.markdown-rendered td` rules don't win.
+.prisma-deleted-events-block {
+	padding: 8px 0;
+
+	.prisma-deleted-events-uid {
+		max-width: 16em;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-family: var(--font-monospace);
+		font-size: var(--font-smallest);
+		color: var(--text-muted);
+	}
+
+	.prisma-deleted-events-missing {
+		color: var(--text-faint);
+		font-style: italic;
+	}
+
+	// A flex `td` drops out of the table grid and loses its borders.
+	.prisma-deleted-events-actions {
+		white-space: nowrap;
+		text-align: right;
+	}
+}
+
 .prisma-view-header-title-container {
 	flex-grow: unset;
 	flex-shrink: 0;

@@ -30,6 +30,14 @@ Holds records of remote integration events (CalDAV or ICS subscriptions) that yo
 
 When sync runs, it checks these records to ensure suppressed events are not recreated. Restoring an event with Undo removes its deletion record, making it eligible for sync again.
 
+When you open `Prisma.md` in Obsidian, Prisma renders these records as a table instead of raw JSON:
+- **Source**: CalDAV or ICS subscription
+- **Account**: the CalDAV account or ICS subscription name from your settings. A source you have since removed shows its stored id, marked *(removed)*.
+- **Calendar**: the CalDAV calendar the event came from (ICS subscriptions show —)
+- **Event UID**: the remote event's UID
+
+Click **Restore** on a row to delete that record. The next sync of its account or subscription imports the event again. With no records, the block shows *No deleted events*.
+
 ## Shared Planning Folders
 
 When multiple planning systems or calendars point to the same folder, they share `Prisma.md`. Prisma coordinates writes to the file so changes from different calendars do not overwrite each other.

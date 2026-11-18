@@ -43,6 +43,14 @@ export const IntegrationDeletionRecordSchema = z.object({
 
 export type IntegrationDeletionRecord = z.infer<typeof IntegrationDeletionRecordSchema>;
 
+export function recordToTombstone(record: IntegrationDeletionRecord): IntegrationDeletionTombstone {
+	const { kind, uid, accountId, calendarHref, subscriptionId } = record;
+	if (kind === "caldav") {
+		return { kind: "caldav", accountId: accountId ?? "", calendarHref: calendarHref ?? "", uid };
+	}
+	return { kind: "ics-subscription", subscriptionId: subscriptionId ?? "", uid };
+}
+
 export class IntegrationDeletionStore {
 	private readonly repo = new CodeBlockRepository<IntegrationDeletionRecord>({
 		codeFence: DELETED_EVENTS_CODE_FENCE,
@@ -117,13 +125,7 @@ export class IntegrationDeletionStore {
 	}
 
 	getDeletedEvents(): IntegrationDeletionTombstone[] {
-		return this.repo.toArray().map((r) => {
-			const { kind, uid, accountId, calendarHref, subscriptionId } = r.data;
-			if (kind === "caldav") {
-				return { kind: "caldav", accountId: accountId ?? "", calendarHref: calendarHref ?? "", uid };
-			}
-			return { kind: "ics-subscription", subscriptionId: subscriptionId ?? "", uid };
-		});
+		return this.repo.toArray().map((r) => recordToTombstone(r.data));
 	}
 
 	has(identity: IntegrationDeletionTombstone): boolean {
