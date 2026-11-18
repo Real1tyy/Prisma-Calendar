@@ -56,6 +56,6 @@ export class DeletedEventsBlockRenderer extends MarkdownRenderChild {
 	// Several calendars sharing a planning folder bind the same Prisma.md; any of them can remove the record.
 	private findBundle(): CalendarBundle | null {
 		const bundles = this.plugin.calendarBundles;
-		return bundles.find((b) => b.integrationDeletionStore.getFilePath() === this.sourcePath) ?? bundles[0] ?? null;
+		return bundles.find((b) => b.integrationDeletionStore.getFilePath() === this.sourcePath) ?? bundles.at(0) ?? null;
 	}
 }
