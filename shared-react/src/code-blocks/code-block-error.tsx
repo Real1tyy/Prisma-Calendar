@@ -13,7 +13,7 @@ function buildCodeBlockStyles(p: string): string {
 .${p}code-block-error {
 	padding: 8px 12px;
 	border-left: 3px solid var(--text-error);
-	background: var(--background-modifier-error);
+	background: var(--background-secondary);
 	border-radius: var(--radius-s);
 	font-size: var(--font-smaller);
 }
