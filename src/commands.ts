@@ -227,6 +227,9 @@ export function registerPrismaCalendarCommands(plugin: CustomCalendarPlugin): vo
 	addCalendarViewCommand(COMMAND_IDS.REFRESH_CALENDAR, "Refresh planning system", (view) =>
 		view.getBundle().refreshCalendar()
 	);
+	addCalendarViewCommand(COMMAND_IDS.OPEN_PRISMA_DATA_FILE, "Open Prisma data file", (view) => {
+		void view.getBundle().openDataFile();
+	});
 	addCalendarViewCommand(
 		COMMAND_IDS.HIGHLIGHT_EVENTS_WITHOUT_CATEGORIES,
 		"Highlight events without categories",

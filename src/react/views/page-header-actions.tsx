@@ -124,6 +124,12 @@ const ACTION_SPECS: readonly ActionSpec[] = [
 	{ id: "undo", commandId: FULL_COMMAND_IDS.UNDO, label: "Undo", icon: "undo-2" },
 	{ id: "redo", commandId: FULL_COMMAND_IDS.REDO, label: "Redo", icon: "redo-2" },
 	{ id: "history", commandId: FULL_COMMAND_IDS.SHOW_HISTORY, label: "Operation History", icon: "history" },
+	{
+		id: "open-data-file",
+		commandId: FULL_COMMAND_IDS.OPEN_PRISMA_DATA_FILE,
+		label: "Open Prisma Data File",
+		icon: "database",
+	},
 
 	// ─── Integrations ────────────────────────────────────────────
 	{ id: "export-ics", commandId: FULL_COMMAND_IDS.EXPORT_CALENDAR_ICS, label: "Export as .ics", icon: "download" },
@@ -176,6 +182,7 @@ export const DEFAULT_ACTION_IDS = new Set([
 	"show-filtered",
 	"show-interval-bases",
 	"refresh",
+	"open-data-file",
 ]);
 
 /** Default toolbar order (matches ACTION_SPECS order, filtered to defaults). */

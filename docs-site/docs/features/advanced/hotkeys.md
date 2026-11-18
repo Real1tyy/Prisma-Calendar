@@ -398,14 +398,15 @@ The **Open Current Note in Calendar** command provides quick navigation from any
 -   **Use Case**: Force sync with external ICS URL subscriptions (Outlook, Google public links)
 -   **See Also**: [ICS URL Subscriptions documentation](./integrations.md#ics-url-subscriptions)
 
-## Virtual Events Commands
+## Prisma Data File Commands
 
-### Open Virtual Events File
+### Open Prisma Data File
 
--   **Function**: Opens the `Virtual Events.md` file for a calendar
--   **Behavior**: Opens the file in the current leaf. If the file doesn't exist yet, shows a notice asking you to create a virtual event first.
--   **Use Case**: Quickly inspect or manage stored virtual events without navigating through the vault file tree
--   **See Also**: [Virtual Events documentation](../events/virtual-events.md#manual-virtual-events)
+-   **Function**: Opens the planning system's `Prisma.md` data file, which holds its virtual events and its deleted CalDAV/ICS events
+-   **Variants**: **Open Prisma data file** acts on the planning system you are viewing (also available as a [header action](../views/header-actions.md)); **Open Prisma data file (<calendar name>)** exists for every planning system and works from anywhere
+-   **Behavior**: Opens the file in the current leaf. If the file doesn't exist (for example on a Reader device before sync delivers it), shows a notice with the expected path.
+-   **Use Case**: Inspect virtual events or restore deleted integration events without navigating through the vault file tree
+-   **See Also**: [The Prisma.md Data File](./prisma-data-file.md)
 
 ## Utility Commands
 

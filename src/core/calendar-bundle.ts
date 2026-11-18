@@ -51,6 +51,10 @@ import type { RecurringEventManager } from "./recurring-event-manager";
 import { CalendarSettingsStore } from "./settings-store";
 import { VirtualEventStore } from "./virtual-event-store";
 
+function dataFileCommandName(calendarName: string): string {
+	return `Open Prisma data file (${calendarName})`;
+}
+
 /**
  * `localStorage` namespace for the per-calendar operation log. Device-local
  * (not `data.json`) because the history is a per-device record of what *this*
@@ -267,17 +271,12 @@ export class CalendarBundle {
 			},
 		});
 
+		// The id predates the rename; changing it would drop users' hotkeys bound to it.
 		this.plugin.addCommand({
 			id: `open-virtual-events-${this.calendarId}`,
-			name: `Open virtual events file (${this.settingsStore.currentSettings.name})`,
+			name: dataFileCommandName(this.settingsStore.currentSettings.name),
 			callback: () => {
-				const filePath = this.virtualEventStore.getFilePath();
-				const file = this.app.vault.getAbstractFileByPath(filePath);
-				if (file instanceof TFile) {
-					void this.app.workspace.getLeaf(false).openFile(file);
-				} else {
-					new Notice("Virtual events file not found. Create a virtual event first.");
-				}
+				void this.openDataFile();
 			},
 		});
 
@@ -406,8 +405,19 @@ export class CalendarBundle {
 		const prefix = `${this.plugin.manifest.name}: `;
 		const openCmd = commands[`prisma-calendar:open-calendar-${this.calendarId}`];
 		if (openCmd) openCmd.name = `${prefix}Open ${name}`;
-		const virtualCmd = commands[`prisma-calendar:open-virtual-events-${this.calendarId}`];
-		if (virtualCmd) virtualCmd.name = `${prefix}Open virtual events file (${name})`;
+		const dataFileCmd = commands[`prisma-calendar:open-virtual-events-${this.calendarId}`];
+		if (dataFileCmd) dataFileCmd.name = `${prefix}${dataFileCommandName(name)}`;
+	}
+
+	/** Opens this calendar's `Prisma.md` (virtual events + integration deletion history). */
+	async openDataFile(): Promise<void> {
+		const filePath = this.virtualEventStore.getFilePath();
+		const file = this.app.vault.getAbstractFileByPath(filePath);
+		if (file instanceof TFile) {
+			await this.app.workspace.getLeaf(false).openFile(file);
+		} else {
+			new Notice(`Prisma data file not found: ${filePath}`);
+		}
 	}
 
 	async activateCalendarView(): Promise<void> {
