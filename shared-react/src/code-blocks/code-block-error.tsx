@@ -1,0 +1,43 @@
+import { memo } from "react";
+
+import { useScopedStyles } from "../hooks/styles/use-styles";
+import type { CodeBlockFailure } from "./parse-json-code-block";
+
+export interface CodeBlockErrorProps {
+	fence: string;
+	failure: CodeBlockFailure;
+}
+
+function buildCodeBlockStyles(p: string): string {
+	return `
+.${p}code-block-error {
+	padding: 8px 12px;
+	border-left: 3px solid var(--text-error);
+	background: var(--background-modifier-error);
+	border-radius: var(--radius-s);
+	font-size: var(--font-smaller);
+}
+.${p}code-block-error-title {
+	margin: 0 0 4px;
+	font-weight: 600;
+	color: var(--text-error);
+}
+.${p}code-block-error-detail {
+	margin: 0;
+	font-family: var(--font-monospace);
+	color: var(--text-muted);
+	white-space: pre-wrap;
+	word-break: break-word;
+}`;
+}
+
+/** Default rendering for a code block whose body is not valid JSON or fails its schema. */
+export const CodeBlockError = memo(function CodeBlockError({ fence, failure }: CodeBlockErrorProps) {
+	const { cls, tid } = useScopedStyles("code-block", buildCodeBlockStyles);
+	return (
+		<div className={cls("error")} data-testid={tid("error")} role="alert">
+			<p className={cls("error-title")}>This {fence} block can't be read. Fix its JSON to show it again.</p>
+			<p className={cls("error-detail")}>{failure.error}</p>
+		</div>
+	);
+});

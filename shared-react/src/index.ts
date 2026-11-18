@@ -4,6 +4,9 @@ export * from "./primitives";
 // ─── Widgets (composite, feature-shaped components) ───
 export * from "./widgets";
 
+// ─── Markdown code blocks (fence + schema + render) ───
+export * from "./code-blocks";
+
 // ─── Contexts ───
 export { AppContext, useApp } from "./contexts/app-context";
 export type { ScopedTheme, SharedReactTheme, SharedReactThemeProviderProps } from "./contexts/theme-context";
