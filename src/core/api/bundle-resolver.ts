@@ -3,24 +3,34 @@ import { Notice } from "obsidian";
 import type CustomCalendarPlugin from "../../main";
 import type { CalendarBundle } from "../calendar-bundle";
 
+// The only places that decide which bundle owns an id or a Prisma.md file; everything else
+// goes through these (or the plugin's `getBundleById` / `getBundleForDataFile`, which delegate).
+
+export function findBundleById(bundles: readonly CalendarBundle[], calendarId: string): CalendarBundle | null {
+	return bundles.find((bundle) => bundle.calendarId === calendarId) ?? null;
+}
+
+/**
+ * The bundle whose planning folder holds this `Prisma.md`. Calendars sharing a folder share
+ * the file, and any of them can act on it, so the first match is as good as any; with no
+ * match (a stray copy elsewhere) the first bundle is used.
+ */
+export function findBundleForDataFile(bundles: readonly CalendarBundle[], filePath: string): CalendarBundle | null {
+	return bundles.find((bundle) => bundle.virtualEventStore.getFilePath() === filePath) ?? bundles.at(0) ?? null;
+}
+
 export function resolveBundle(plugin: CustomCalendarPlugin, calendarId?: string): CalendarBundle | null {
 	if (plugin.calendarBundles.length === 0) {
 		return null;
 	}
 
 	if (calendarId) {
-		return plugin.calendarBundles.find((bundle) => bundle.calendarId === calendarId) ?? null;
+		return plugin.getBundleById(calendarId);
 	}
 
 	const lastUsedCalendarId = plugin.lastUsedCalendarId;
-	if (lastUsedCalendarId) {
-		const lastUsedBundle = plugin.calendarBundles.find((bundle) => bundle.calendarId === lastUsedCalendarId);
-		if (lastUsedBundle) {
-			return lastUsedBundle;
-		}
-	}
-
-	return plugin.calendarBundles[0] ?? null;
+	const lastUsedBundle = lastUsedCalendarId ? plugin.getBundleById(lastUsedCalendarId) : null;
+	return lastUsedBundle ?? plugin.calendarBundles.at(0) ?? null;
 }
 
 export function resolveBundleOrNotice(plugin: CustomCalendarPlugin, calendarId?: string): CalendarBundle | null {

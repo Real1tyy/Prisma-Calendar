@@ -59,10 +59,7 @@ export const CategoriesSettingsReact = memo(function CategoriesSettingsReact({
 	const app = useApp();
 	const [settings] = useSettingsFields(settingsStore, CATEGORY_FIELDS);
 
-	const bundle = useMemo(
-		() => plugin.calendarBundles.find((b) => b.calendarId === settingsStore.calendarId),
-		[plugin.calendarBundles, settingsStore.calendarId]
-	);
+	const bundle = useMemo(() => plugin.getBundleById(settingsStore.calendarId), [plugin, settingsStore.calendarId]);
 
 	if (!bundle) {
 		return <p className="setting-item-description">Calendar bundle not found. Please refresh the settings.</p>;

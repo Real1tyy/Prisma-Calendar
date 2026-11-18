@@ -149,7 +149,7 @@ export const SettingsRoot = memo(function SettingsRoot({ plugin }: SettingsRootP
 	// background subscription, so there is no per-row classification cost when
 	// settings are closed. settings-root re-renders whenever `calendars` changes, so
 	// the tally stays fresh after a property remap without an explicit dependency.
-	const selectedBundle = plugin.getBundleById(selectedCalendarId) ?? null;
+	const selectedBundle = plugin.getBundleById(selectedCalendarId);
 	const indexingTally = selectedBundle?.getIndexingTally() ?? null;
 
 	const handleReindex = useCallback(() => {

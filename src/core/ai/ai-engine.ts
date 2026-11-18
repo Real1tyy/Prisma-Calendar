@@ -40,7 +40,7 @@ export function getActiveCalendarInfo(
 	const lastUsedCalendarId = plugin.lastUsedCalendarId;
 	if (!lastUsedCalendarId) return null;
 
-	const bundle = plugin.calendarBundles.find((b) => b.calendarId === lastUsedCalendarId);
+	const bundle = plugin.getBundleById(lastUsedCalendarId);
 	if (!bundle) return null;
 
 	const viewContext = resolveActiveViewContext(plugin, bundle);

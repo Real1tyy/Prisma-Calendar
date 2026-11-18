@@ -78,7 +78,7 @@ function CalDAVEditForm({ app, settingsStore, plugin, calendarId, account, onSub
 			const removedCalendars = account.selectedCalendars.filter((url) => !selectedCalendars.includes(url));
 
 			if (removedCalendars.length > 0) {
-				const bundle = plugin.calendarBundles.find((b) => b.calendarId === calendarId);
+				const bundle = plugin.getBundleById(calendarId);
 				if (bundle) {
 					for (const calendarUrl of removedCalendars) {
 						await handleRemovedCalendarEvents(app, bundle, settingsStore, calendarId, account.id, calendarUrl);

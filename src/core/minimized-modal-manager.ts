@@ -15,6 +15,7 @@ import type { EventPreset, SingleCalendarConfig } from "../types/settings";
 import { getEventName } from "../utils/events/naming";
 import { formatDateTimeForInput } from "../utils/format";
 import { getCategoriesFromFilePath } from "../utils/obsidian";
+import { findBundleById } from "./api/bundle-resolver";
 import type { CalendarBundle } from "./calendar-bundle";
 import { assignCategories } from "./commands/frontmatter-update-command";
 import type { EventSourceEvent } from "./event-source-view";
@@ -365,7 +366,7 @@ class MinimizedModalManagerClass {
 			return;
 		}
 
-		const bundle = calendarBundles.find((b) => b.calendarId === state.calendarId);
+		const bundle = findBundleById(calendarBundles, state.calendarId);
 		if (!bundle) {
 			new Notice("Planning system not found for minimized modal");
 			this.clear();
@@ -392,7 +393,7 @@ class MinimizedModalManagerClass {
 			return;
 		}
 
-		const bundle = calendarBundles.find((b) => b.calendarId === state.calendarId);
+		const bundle = findBundleById(calendarBundles, state.calendarId);
 		if (!bundle) {
 			this.clear();
 			return;
@@ -483,7 +484,7 @@ class MinimizedModalManagerClass {
 			return;
 		}
 
-		const bundle = calendarBundles.find((b) => b.calendarId === state.calendarId);
+		const bundle = findBundleById(calendarBundles, state.calendarId);
 		if (!bundle) {
 			new Notice("Planning system not found for minimized modal. This should not happen, please report this as a bug.");
 			this.clear();

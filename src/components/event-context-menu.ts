@@ -763,7 +763,7 @@ export class EventContextMenu {
 			);
 			if (!targetId) return;
 
-			const target = this.bundle.plugin.calendarBundles.find((b) => b.calendarId === targetId);
+			const target = this.bundle.plugin.getBundleById(targetId);
 			if (!target) {
 				new Notice("Destination planning system not found");
 				return;

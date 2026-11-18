@@ -203,7 +203,7 @@ const CalDAVSection = memo(function CalDAVSection({ mainSettingsStore, plugin, c
 				setCaldav((prev) => ({ ...prev, accounts: prev.accounts.filter((a) => a.id !== account.id) }));
 			};
 
-			const bundle = plugin.calendarBundles.find((b) => b.calendarId === account.calendarId);
+			const bundle = plugin.getBundleById(account.calendarId);
 			if (!bundle) {
 				showConfirmDeleteModal(app, account.name, "account", () => removeAccount());
 				return;
@@ -391,7 +391,7 @@ const ICSSection = memo(function ICSSection({ mainSettingsStore, plugin, calenda
 				}));
 			};
 
-			const bundle = plugin.calendarBundles.find((b) => b.calendarId === subscription.calendarId);
+			const bundle = plugin.getBundleById(subscription.calendarId);
 			const events = bundle?.icsSubscriptionSyncStateManager.getAllForSubscription(subscription.id) ?? [];
 			if (!bundle || events.length === 0) {
 				showConfirmDeleteModal(app, subscription.name, "subscription", () => removeSubscription());

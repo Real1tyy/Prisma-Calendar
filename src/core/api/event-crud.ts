@@ -118,7 +118,7 @@ export async function moveEventToCalendar(
 				return { success: false, error: "Source and destination planning systems must differ" };
 			}
 
-			const target = plugin.calendarBundles.find((b) => b.calendarId === input.targetCalendarId);
+			const target = plugin.getBundleById(input.targetCalendarId);
 			if (!target) {
 				new Notice(`Destination planning system not found: ${input.targetCalendarId}`);
 				return { success: false, error: `Destination planning system not found: ${input.targetCalendarId}` };
