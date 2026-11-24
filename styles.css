@@ -2563,9 +2563,10 @@ button[class*=prisma-]:focus-visible {
 .prisma-calendar-container .prisma-calendar-event.prisma-event-tracked.prisma-event-tracked-break {
   --prisma-tracking-ring: var(--prisma-tracking-break-color, var(--color-orange));
 }
-.prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked {
+.prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked, .prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked:hover, .prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked:active, .prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked:focus {
   z-index: 12;
   box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 4px var(--prisma-tracking-ring);
+  filter: none;
   transition: box-shadow 0.2s ease;
 }
 .prisma-calendar-container .fc-list-event.prisma-calendar-event.prisma-event-tracked {
