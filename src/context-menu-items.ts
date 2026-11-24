@@ -33,6 +33,7 @@ export const CONTEXT_MENU_BUTTON_LABELS = {
 	openFileNewWindow: "Open file in new window",
 	toggleRecurring: "Enable/Disable recurring event",
 	triggerStopwatch: "Trigger stopwatch",
+	continueStopwatch: "Continue stopwatch",
 	duplicateRemainingWeekDays: "Duplicate remaining week days",
 	makeVirtual: "Make virtual",
 	makeReal: "Make real",

@@ -108,9 +108,17 @@ const GeneralSettingsSchema = z
 			.boolean()
 			.catch(true)
 			.describe(
-				"Display a stopwatch in the event creation/edit modal for precise time tracking. Start fills the start date, stop fills the end date, and break time is tracked automatically."
+				"Track time on an event: Trigger stopwatch and Continue stopwatch in the event context menu, a live session button in the view header, and the Active Session modal. Start fills the start date, stop fills the end date, and break time is tracked automatically."
 			)
-			.meta({ title: "Show time tracker in event modal" }),
+			.meta({ title: "Enable time tracker" }),
+		stopwatchColor: ColorSchema.catch("#22c55e")
+			.describe("Color of the active session button in the view header and of the ring around the tracked event")
+			.meta({ title: "Tracking color", widget: "color" }),
+		stopwatchBreakColor: ColorSchema.catch("#f59e0b")
+			.describe(
+				"Replaces the tracking color on the header button and the tracked event's ring while you are on a break"
+			)
+			.meta({ title: "Break color", widget: "color" }),
 		showRibbonIcon: z
 			.boolean()
 			.catch(true)

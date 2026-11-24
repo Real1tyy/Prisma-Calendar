@@ -1479,6 +1479,16 @@
 		}
 	}
 
+	// Notes are what you write while tracking, so they get the spare room:
+	// 100px over the base height when the viewport has it. The rest of the modal
+	// is ~560px tall, so the clamp gives the notes back to a short viewport
+	// rather than making the modal scroll.
+	&-notes {
+		width: 100%;
+		height: clamp(6rem, calc(100dvh - 560px), calc(6rem + 100px));
+		resize: vertical;
+	}
+
 	&-footer {
 		display: flex;
 		justify-content: flex-end;

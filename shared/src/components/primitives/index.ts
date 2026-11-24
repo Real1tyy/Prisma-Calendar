@@ -1,7 +1,6 @@
 export * from "./chip-list";
 export * from "./collapsible-section";
 export * from "./frontmatter-propagation-modal";
-export * from "./gesture-isolated-button";
 export * from "./icon-picker";
 export * from "./manager-edit-form";
 export * from "./manager-row";

@@ -393,6 +393,7 @@ export type PrismaCalendarGetSettingsOutput = {
 		| "openFileNewWindow"
 		| "toggleRecurring"
 		| "triggerStopwatch"
+		| "continueStopwatch"
 		| "duplicateRemainingWeekDays"
 		| "makeVirtual"
 		| "makeReal"
@@ -759,7 +760,7 @@ export type PrismaCalendarGetSettingsOutput = {
 	 * Display a marker indicator on source recurring events (the original event that generates instances).
 	 */
 	showSourceRecurringMarker: boolean;
-	showStopwatch: ShowTimeTrackerInEventModal;
+	showStopwatch: EnableTimeTracker;
 	skipNewlyCreatedNotifications: SkipNewlyCreatedEvents;
 	/**
 	 * Frontmatter property name to hide events from the planning system (when set to true)
@@ -806,6 +807,8 @@ export type PrismaCalendarGetSettingsOutput = {
 	 * Keep day/date headers visible at the top when scrolling down in weekly and daily views
 	 */
 	stickyDayHeaders: boolean;
+	stopwatchBreakColor: BreakColor;
+	stopwatchColor: TrackingColor;
 	syncedNoteNaming: SyncedNoteNaming;
 	/**
 	 * Path to Templater template file for new events (optional, requires Templater plugin)
@@ -1085,9 +1088,9 @@ export type ShowOverflowColorDots = boolean;
  */
 export type ShowEventActionsInTheFileMenu = boolean;
 /**
- * Display a stopwatch in the event creation/edit modal for precise time tracking. Start fills the start date, stop fills the end date, and break time is tracked automatically.
+ * Track time on an event: Trigger stopwatch and Continue stopwatch in the event context menu, a live session button in the view header, and the Active Session modal. Start fills the start date, stop fills the end date, and break time is tracked automatically.
  */
-export type ShowTimeTrackerInEventModal = boolean;
+export type EnableTimeTracker = boolean;
 /**
  * Automatically mark events as notified if they were created within the last minute. Prevents notifications for events created via Create Event, Stopwatch, or other creation methods.
  */
@@ -1118,6 +1121,14 @@ export type StartDateProperty = string;
  * Frontmatter property for the first day of all-day events (date only, no time)
  */
 export type StartDayProperty = string;
+/**
+ * Replaces the tracking color on the header button and the tracked event's ring while you are on a break
+ */
+export type BreakColor = string;
+/**
+ * Color of the active session button in the view header and of the ring around the tracked event
+ */
+export type TrackingColor = string;
 /**
  * Choose stable UID-derived names so every device creates the same path, or creation-time ZettelIDs for compatibility
  */
@@ -1485,7 +1496,7 @@ export type PrismaCalendarToggleSkipOutput = boolean;
  */
 
 /**
- * Display a stopwatch in the event creation/edit modal for precise time tracking. Start fills the start date, stop fills the end date, and break time is tracked automatically.
+ * Track time on an event: Trigger stopwatch and Continue stopwatch in the event context menu, a live session button in the view header, and the Active Session modal. Start fills the start date, stop fills the end date, and break time is tracked automatically.
  */
 
 /**
@@ -1510,6 +1521,14 @@ export type PrismaCalendarToggleSkipOutput = boolean;
 
 /**
  * Frontmatter property for the first day of all-day events (date only, no time)
+ */
+
+/**
+ * Replaces the tracking color on the header button and the tracked event's ring while you are on a break
+ */
+
+/**
+ * Color of the active session button in the view header and of the ring around the tracked event
  */
 
 /**
@@ -1685,6 +1704,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 			| "openFileNewWindow"
 			| "toggleRecurring"
 			| "triggerStopwatch"
+			| "continueStopwatch"
 			| "duplicateRemainingWeekDays"
 			| "makeVirtual"
 			| "makeReal"
@@ -2051,7 +2071,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 * Display a marker indicator on source recurring events (the original event that generates instances).
 		 */
 		showSourceRecurringMarker?: boolean;
-		showStopwatch?: ShowTimeTrackerInEventModal;
+		showStopwatch?: EnableTimeTracker;
 		skipNewlyCreatedNotifications?: SkipNewlyCreatedEvents;
 		/**
 		 * Frontmatter property name to hide events from the planning system (when set to true)
@@ -2098,6 +2118,8 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 * Keep day/date headers visible at the top when scrolling down in weekly and daily views
 		 */
 		stickyDayHeaders?: boolean;
+		stopwatchBreakColor?: BreakColor;
+		stopwatchColor?: TrackingColor;
 		syncedNoteNaming?: SyncedNoteNaming;
 		/**
 		 * Path to Templater template file for new events (optional, requires Templater plugin)

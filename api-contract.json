@@ -1537,6 +1537,7 @@
 									"openFile",
 									"toggleRecurring",
 									"triggerStopwatch",
+									"continueStopwatch",
 									"makeVirtual",
 									"makeReal",
 									"makeUntracked"
@@ -1572,6 +1573,7 @@
 										"openFileNewWindow",
 										"toggleRecurring",
 										"triggerStopwatch",
+										"continueStopwatch",
 										"duplicateRemainingWeekDays",
 										"makeVirtual",
 										"makeReal",
@@ -2756,8 +2758,8 @@
 							},
 							"showStopwatch": {
 								"default": true,
-								"description": "Display a stopwatch in the event creation/edit modal for precise time tracking. Start fills the start date, stop fills the end date, and break time is tracked automatically.",
-								"title": "Show time tracker in event modal",
+								"description": "Track time on an event: Trigger stopwatch and Continue stopwatch in the event context menu, a live session button in the view header, and the Active Session modal. Start fills the start date, stop fills the end date, and break time is tracked automatically.",
+								"title": "Enable time tracker",
 								"type": "boolean"
 							},
 							"skipNewlyCreatedNotifications": {
@@ -2867,6 +2869,20 @@
 								"default": true,
 								"description": "Keep day/date headers visible at the top when scrolling down in weekly and daily views",
 								"type": "boolean"
+							},
+							"stopwatchBreakColor": {
+								"default": "#f59e0b",
+								"description": "Replaces the tracking color on the header button and the tracked event's ring while you are on a break",
+								"title": "Break color",
+								"type": "string",
+								"widget": "color"
+							},
+							"stopwatchColor": {
+								"default": "#22c55e",
+								"description": "Color of the active session button in the view header and of the ring around the tracked event",
+								"title": "Tracking color",
+								"type": "string",
+								"widget": "color"
 							},
 							"syncedNoteNaming": {
 								"default": "uid",
@@ -3005,6 +3021,8 @@
 							"defaultDurationMinutes",
 							"showDurationField",
 							"showStopwatch",
+							"stopwatchColor",
+							"stopwatchBreakColor",
 							"showRibbonIcon",
 							"showFileMenuActions",
 							"locale",
@@ -4194,6 +4212,7 @@
 									"openFile",
 									"toggleRecurring",
 									"triggerStopwatch",
+									"continueStopwatch",
 									"makeVirtual",
 									"makeReal",
 									"makeUntracked"
@@ -4229,6 +4248,7 @@
 										"openFileNewWindow",
 										"toggleRecurring",
 										"triggerStopwatch",
+										"continueStopwatch",
 										"duplicateRemainingWeekDays",
 										"makeVirtual",
 										"makeReal",
@@ -5413,8 +5433,8 @@
 							},
 							"showStopwatch": {
 								"default": true,
-								"description": "Display a stopwatch in the event creation/edit modal for precise time tracking. Start fills the start date, stop fills the end date, and break time is tracked automatically.",
-								"title": "Show time tracker in event modal",
+								"description": "Track time on an event: Trigger stopwatch and Continue stopwatch in the event context menu, a live session button in the view header, and the Active Session modal. Start fills the start date, stop fills the end date, and break time is tracked automatically.",
+								"title": "Enable time tracker",
 								"type": "boolean"
 							},
 							"skipNewlyCreatedNotifications": {
@@ -5524,6 +5544,20 @@
 								"default": true,
 								"description": "Keep day/date headers visible at the top when scrolling down in weekly and daily views",
 								"type": "boolean"
+							},
+							"stopwatchBreakColor": {
+								"default": "#f59e0b",
+								"description": "Replaces the tracking color on the header button and the tracked event's ring while you are on a break",
+								"title": "Break color",
+								"type": "string",
+								"widget": "color"
+							},
+							"stopwatchColor": {
+								"default": "#22c55e",
+								"description": "Color of the active session button in the view header and of the ring around the tracked event",
+								"title": "Tracking color",
+								"type": "string",
+								"widget": "color"
 							},
 							"syncedNoteNaming": {
 								"default": "uid",
