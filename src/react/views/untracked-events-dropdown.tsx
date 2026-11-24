@@ -56,11 +56,7 @@ export const UntrackedEventsDropdown = memo(
 		ref
 	) {
 		const app = useApp();
-		const [settings] = useSettingsFields(bundle.settingsStore, [
-			"showStopwatch",
-			"colorRules",
-			"frontmatterDisplayPropertiesUntracked",
-		]);
+		const [settings] = useSettingsFields(bundle.settingsStore, ["colorRules", "frontmatterDisplayPropertiesUntracked"]);
 		const [isOpen, setIsOpen] = useState(false);
 		const [searchQuery, setSearchQuery] = useState("");
 		const deferredQuery = useDeferredValue(searchQuery);
@@ -195,7 +191,6 @@ export const UntrackedEventsDropdown = memo(
 					event={event}
 					settings={settings}
 					colorEvaluator={colorEvaluator}
-					showStopwatch={settings.showStopwatch}
 					onStartStopwatch={handleStartStopwatch}
 					onDoubleClick={handleDoubleClick}
 					onClose={close}
@@ -278,7 +273,6 @@ interface UntrackedEventItemProps {
 	event: ParsedEvent;
 	settings: UntrackedEventItemSettings;
 	colorEvaluator: ColorEvaluator<SingleCalendarConfig>;
-	showStopwatch: boolean;
 	onStartStopwatch: (event: ParsedEvent) => void;
 	onDoubleClick: (filePath: string) => void;
 	onClose: () => void;
@@ -288,7 +282,6 @@ const UntrackedEventItem = memo(function UntrackedEventItem({
 	event,
 	settings,
 	colorEvaluator,
-	showStopwatch,
 	onStartStopwatch,
 	onDoubleClick,
 	onClose,
@@ -337,24 +330,22 @@ const UntrackedEventItem = memo(function UntrackedEventItem({
 				</div>
 			)}
 
-			{showStopwatch && (
-				<button
-					type="button"
-					className={cls("untracked-dropdown-item-stopwatch")}
-					title="Start tracking"
-					aria-label="Start tracking"
-					data-testid={tid("untracked-dropdown-item-start")}
-					onPointerDown={(e) => e.stopPropagation()}
-					onMouseDown={(e) => e.stopPropagation()}
-					onTouchStart={(e) => e.stopPropagation()}
-					onClick={(e) => {
-						e.stopPropagation();
-						onStartStopwatch(event);
-					}}
-				>
-					▶
-				</button>
-			)}
+			<button
+				type="button"
+				className={cls("untracked-dropdown-item-stopwatch")}
+				title="Start tracking"
+				aria-label="Start tracking"
+				data-testid={tid("untracked-dropdown-item-start")}
+				onPointerDown={(e) => e.stopPropagation()}
+				onMouseDown={(e) => e.stopPropagation()}
+				onTouchStart={(e) => e.stopPropagation()}
+				onClick={(e) => {
+					e.stopPropagation();
+					onStartStopwatch(event);
+				}}
+			>
+				▶
+			</button>
 		</div>
 	);
 });
