@@ -1723,8 +1723,80 @@ button[class*=prisma-]:focus-visible {
   flex-shrink: 0;
 }
 
+.prisma-active-session-indicator-host {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.prisma-active-session-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  margin-left: 6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-green) 60%, var(--background-modifier-border));
+  background: color-mix(in srgb, var(--color-green) 14%, var(--background-secondary));
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  max-width: 240px;
+  min-width: 0;
+}
+.prisma-active-session-indicator:hover {
+  background: color-mix(in srgb, var(--color-green) 24%, var(--background-modifier-hover));
+  border-color: var(--color-green);
+  transform: translateY(-1px);
+}
+.prisma-active-session-indicator.prisma-paused {
+  border-color: color-mix(in srgb, var(--color-orange) 65%, var(--background-modifier-border));
+  background: color-mix(in srgb, var(--color-orange) 16%, var(--background-secondary));
+}
+.prisma-active-session-indicator.prisma-paused:hover {
+  background: color-mix(in srgb, var(--color-orange) 26%, var(--background-modifier-hover));
+  border-color: var(--color-orange);
+}
+.prisma-active-session-indicator-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-green);
+  flex-shrink: 0;
+}
+.prisma-active-session-indicator-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.prisma-active-session-indicator.prisma-paused .prisma-active-session-indicator-icon {
+  color: var(--color-orange);
+}
+.prisma-active-session-indicator-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.prisma-active-session-indicator-time {
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-normal);
+  flex-shrink: 0;
+}
+
 @media (width <= 768px) {
-  .view-header-title-container:has(.prisma-capacity-indicator) .view-header-title {
+  .view-header-title-container:has(.prisma-capacity-indicator) .view-header-title,
+  .view-header-title-container:has(.prisma-active-session-indicator) .view-header-title {
+    display: none;
+  }
+  .prisma-active-session-indicator {
+    padding: 2px 8px;
+    gap: 4px;
+    max-width: 140px;
+  }
+  .prisma-active-session-indicator-title {
     display: none;
   }
   .prisma-view-header-title-container {
@@ -2484,6 +2556,45 @@ button[class*=prisma-]:focus-visible {
   background: linear-gradient(90deg, color-mix(in srgb, var(--prisma-highlight-gold) 18%, var(--background-primary)) 0%, color-mix(in srgb, var(--prisma-highlight-gold) 10%, var(--background-primary)) 100%);
   border-left: 4px dashed color-mix(in srgb, var(--prisma-highlight-gold) 85%, var(--background-modifier-border));
   box-shadow: 0 0 14px 6px color-mix(in srgb, var(--prisma-highlight-gold) 35%, transparent), 0 3px 6px rgba(0, 0, 0, 0.12);
+}
+.prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked {
+  box-shadow: 0 0 18px 6px color-mix(in srgb, var(--color-green) 55%, transparent), 0 0 32px 12px color-mix(in srgb, var(--color-green) 30%, transparent), 0 2px 8px rgba(0, 0, 0, 0.18);
+  z-index: 12;
+  border: 2px solid var(--color-green);
+}
+.prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked .fc-event-main {
+  border: 2px solid color-mix(in srgb, var(--color-green) 85%, white);
+  border-radius: var(--radius-s);
+}
+.prisma-calendar-container .fc-list-event.prisma-calendar-event.prisma-event-tracked {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-green) 22%, var(--background-primary)) 0%, color-mix(in srgb, var(--color-green) 10%, var(--background-primary)) 100%);
+  border-left: 4.5px solid var(--color-green);
+  box-shadow: 0 0 14px 5px color-mix(in srgb, var(--color-green) 35%, transparent);
+}
+.prisma-calendar-container .prisma-event-stop-tracking-btn {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: var(--radius-s);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: color-mix(in srgb, var(--color-red) 85%, black);
+  color: white;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 15;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.prisma-calendar-container .prisma-event-stop-tracking-btn:hover {
+  background: var(--color-red);
+  transform: scale(1.08);
 }
 
 @keyframes prisma-event-highlight-pulse {
@@ -4080,6 +4191,110 @@ button[class*=prisma-]:focus-visible {
     min-width: 80px;
   }
 }
+.prisma-active-session-modal-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 0;
+}
+.prisma-active-session-empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+}
+.prisma-active-session-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.prisma-active-session-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.prisma-active-session-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.prisma-active-session-status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--color-green);
+  box-shadow: 0 0 8px var(--color-green);
+  flex-shrink: 0;
+}
+.prisma-active-session-status-dot.prisma-paused {
+  background-color: var(--color-orange);
+  box-shadow: 0 0 8px var(--color-orange);
+}
+.prisma-active-session-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.prisma-active-session-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.prisma-active-session-action-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.prisma-active-session-action-btn:hover {
+  background: var(--background-modifier-hover);
+  border-color: var(--interactive-accent);
+}
+.prisma-active-session-delete-btn {
+  color: var(--text-error);
+}
+.prisma-active-session-delete-btn:hover {
+  border-color: var(--text-error);
+  background: color-mix(in srgb, var(--text-error) 12%, var(--background-modifier-hover));
+}
+.prisma-active-session-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.prisma-active-session-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.prisma-active-session-field-label {
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-muted);
+}
+.prisma-active-session-field input.prisma-setting-item-control {
+  text-align: left;
+}
+.prisma-active-session-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.prisma-active-session-modal .prisma-stopwatch-container {
+  padding: 16px;
+}
+
 @media (width <= 768px) {
   .prisma-weekday-grid {
     grid-template-columns: 1fr;
@@ -9765,5 +9980,9 @@ div.vis-tooltip {
 }
 
 .prisma-indexing-overlay-mount {
+  /* intentional stub */
+}
+
+.prisma-running {
   /* intentional stub */
 }

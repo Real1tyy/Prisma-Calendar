@@ -18,10 +18,9 @@ import type { Frontmatter } from "../../types";
 import { isTimedEvent } from "../../types/calendar";
 import { findAdjacentEvent } from "../../utils/events/matching";
 import { validateEventTitle } from "../../utils/events/title-validation";
-import { Stopwatch, type StopwatchSnapshot } from "../views/stopwatch";
+import type { StopwatchSnapshot } from "../views/stopwatch";
 import { useEventFormCategories } from "./hooks/use-event-form-categories";
 import { useEventFormLifecycle } from "./hooks/use-event-form-lifecycle";
-import { useStopwatch } from "./hooks/use-stopwatch";
 import { PrismaSettingItem } from "./prisma-setting-item";
 import {
 	CategorySection,
@@ -78,7 +77,6 @@ export const EventForm = memo(function EventForm({
 	initialState,
 	initialCustomProperties,
 	initialStopwatchSnapshot,
-	autoStartStopwatch = false,
 	currentFilePath,
 	isVirtualEvent = false,
 	initialContentDirty = false,
@@ -128,22 +126,7 @@ export const EventForm = memo(function EventForm({
 		skip: initialState?.skip ?? false,
 	}));
 
-	const {
-		snapshotRef: stopwatchSnapshotRef,
-		setHandle: setStopwatchHandle,
-		refreshSnapshot: refreshStopwatchSnapshot,
-		reset: resetStopwatch,
-		onStart: onStopwatchStart,
-		onContinueRequested: onStopwatchContinueRequested,
-		onResumeRequested: onStopwatchResumeRequested,
-		onStop: onStopwatchStop,
-		onBreakUpdate: onStopwatchBreakUpdate,
-	} = useStopwatch({
-		form,
-		initialSnapshot: initialStopwatchSnapshot ?? null,
-		autoStart: autoStartStopwatch,
-		setMetadataValues,
-	});
+	const stopwatchSnapshotRef = useRef<StopwatchSnapshot | null>(initialStopwatchSnapshot ?? null);
 
 	const categoriesApi = useEventFormCategories({
 		bundle,
@@ -154,7 +137,6 @@ export const EventForm = memo(function EventForm({
 	});
 
 	const collectFormValues = useCallback((): EventFormValues => {
-		refreshStopwatchSnapshot();
 		const state = applyMetadataToState(form.getValues(), metadataValues);
 		const displayRecord = customPropertiesToRecord(state.customPropertiesDisplay);
 		const otherRecord = customPropertiesToRecord(state.customPropertiesOther);
@@ -167,15 +149,7 @@ export const EventForm = memo(function EventForm({
 			contentDirty,
 			contentChangedOnDisk,
 		};
-	}, [
-		refreshStopwatchSnapshot,
-		stopwatchSnapshotRef,
-		form,
-		metadataValues,
-		initialMarkAsDone,
-		contentDirty,
-		contentChangedOnDisk,
-	]);
+	}, [form, metadataValues, initialMarkAsDone, contentDirty, contentChangedOnDisk]);
 
 	const handleSubmit = useCallback(() => {
 		const titleCheck = validateEventTitle(form.getValues("title"));
@@ -227,13 +201,10 @@ export const EventForm = memo(function EventForm({
 			skip: false,
 		});
 		setSuppressAutoCategories(false);
-		// Mirror base-event-modal.ts:1299 — wipe the stopwatch alongside the rest
-		// of the form. Without this, a running stopwatch survives Clear and the
-		// next onBreakUpdate writes into the just-cleared breakMinutes field.
-		resetStopwatch();
+		stopwatchSnapshotRef.current = null;
 		setContentDirty(false);
 		setContentChangedOnDisk(false);
-	}, [form, resetStopwatch]);
+	}, [form]);
 
 	const handleSavePreset = useCallback(() => {
 		const values = collectFormValues();
@@ -308,7 +279,6 @@ export const EventForm = memo(function EventForm({
 		[bundle, form, currentFilePath]
 	);
 
-	const allDay = useWatch({ control: form.control, name: "allDay" });
 	const virtual = useWatch({ control: form.control, name: "virtual" });
 	const showContent = !isVirtualEvent && !virtual;
 	const bodyRef = useRef<HTMLDivElement>(null);
@@ -350,20 +320,6 @@ export const EventForm = memo(function EventForm({
 			<div ref={bodyRef} className="prisma-event-modal-body">
 				{/* Timing */}
 				<TimingSection form={form} showDurationField={settings.showDurationField} onFill={fillFromAdjacent} />
-
-				{/* Stopwatch */}
-				{settings.showStopwatch && !allDay && (
-					<div className="prisma-stopwatch-field">
-						<Stopwatch
-							ref={setStopwatchHandle}
-							onStart={onStopwatchStart}
-							onContinueRequested={onStopwatchContinueRequested}
-							onResumeRequested={onStopwatchResumeRequested}
-							onStop={onStopwatchStop}
-							onBreakUpdate={onStopwatchBreakUpdate}
-						/>
-					</div>
-				)}
 
 				{/* Recurrence */}
 				<RecurrenceSection form={form} />

@@ -262,3 +262,9 @@
 .prisma-indexing-overlay-mount {
 	/* intentional stub */
 }
+
+// Active session running modifier — base styles in _base-3.scss and _modals.scss
+// default to running state; .prisma-paused overrides them.
+.prisma-running {
+	/* intentional stub */
+}

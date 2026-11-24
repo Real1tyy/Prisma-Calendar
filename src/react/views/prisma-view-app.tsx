@@ -23,6 +23,7 @@ import type CustomCalendarPlugin from "../../main";
 import { getLeafContainerEl } from "../../utils/obsidian";
 import { BundleContext } from "../contexts/bundle-context";
 import { PluginContext } from "../contexts/plugin-context";
+import { ActiveSessionIndicator } from "./active-session-indicator";
 import { CapacityIndicator, type CapacityIndicatorHandle } from "./capacity-indicator";
 import { DailyStatsTab, type DailyStatsTabHandle } from "./daily-stats-tab";
 import { buildDashboardChildren } from "./dashboard-tab";
@@ -315,6 +316,25 @@ function setupCapacityIndicator(titleContainer: HTMLElement, mountCtx: MountCtx,
 	};
 }
 
+function setupActiveSessionIndicator(titleContainer: HTMLElement, mountCtx: MountCtx): () => void {
+	const { app, plugin, bundle } = mountCtx;
+	const host = titleContainer.createDiv(`${CSS_PREFIX}active-session-indicator-host`);
+	const unmount = renderReactInline(
+		host,
+		<PluginContext value={plugin}>
+			<BundleContext value={bundle}>
+				<ActiveSessionIndicator />
+			</BundleContext>
+		</PluginContext>,
+		app,
+		{ cssPrefix: CSS_PREFIX }
+	);
+	return () => {
+		unmount();
+		host.remove();
+	};
+}
+
 function setupHeaderExpandChevron(titleContainer: HTMLElement, mountCtx: MountCtx, viewRef: PrismaViewRef): () => void {
 	const host = titleContainer.createDiv(`${CSS_PREFIX}header-expand-chevron-host`);
 	const unmount = renderReactInline(
@@ -385,6 +405,7 @@ export const PrismaViewApp = memo(function PrismaViewApp({
 			refs,
 		});
 		const teardownCapacity = titleContainer ? setupCapacityIndicator(titleContainer, mountCtx, viewRef) : null;
+		const teardownActiveSession = titleContainer ? setupActiveSessionIndicator(titleContainer, mountCtx) : null;
 		const teardownChevron = titleContainer ? setupHeaderExpandChevron(titleContainer, mountCtx, viewRef) : null;
 		const teardownPageHeader = setupPageHeader(mountCtx, viewRef);
 
@@ -392,6 +413,7 @@ export const PrismaViewApp = memo(function PrismaViewApp({
 			viewRef.calendarComponent?.unload();
 			viewRef.calendarComponent = null;
 			teardownChevron?.();
+			teardownActiveSession?.();
 			teardownCapacity?.();
 			viewRef.capacityIndicatorHandle = null;
 			teardownPageHeader();

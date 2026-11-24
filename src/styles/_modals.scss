@@ -1363,6 +1363,134 @@
 	}
 }
 
+// ===================================
+// Active Session Modal
+// ===================================
+.prisma-active-session {
+	&-modal-content {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		padding: 4px 0;
+	}
+
+	&-empty {
+		padding: 24px;
+		text-align: center;
+		color: var(--text-muted);
+	}
+
+	&-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
+		padding-bottom: 12px;
+		border-bottom: 1px solid var(--background-modifier-border);
+
+		h2 {
+			margin: 0;
+			font-size: 1.25rem;
+		}
+	}
+
+	&-title-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	&-status-dot {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background-color: var(--color-green);
+		box-shadow: 0 0 8px var(--color-green);
+		flex-shrink: 0;
+
+		&.prisma-paused {
+			background-color: var(--color-orange);
+			box-shadow: 0 0 8px var(--color-orange);
+		}
+	}
+
+	&-quick-actions {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+
+	&-action-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 5px 10px;
+		border-radius: var(--radius-s);
+		border: 1px solid var(--background-modifier-border);
+		background: var(--background-secondary);
+		color: var(--text-normal);
+		font-size: var(--font-ui-smaller);
+		cursor: pointer;
+		transition:
+			background-color 0.15s ease,
+			border-color 0.15s ease;
+
+		svg {
+			width: 14px;
+			height: 14px;
+		}
+
+		&:hover {
+			background: var(--background-modifier-hover);
+			border-color: var(--interactive-accent);
+		}
+	}
+
+	&-delete-btn {
+		color: var(--text-error);
+
+		&:hover {
+			border-color: var(--text-error);
+			background: color-mix(in srgb, var(--text-error) 12%, var(--background-modifier-hover));
+		}
+	}
+
+	&-fields {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	&-field {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+
+		&-label {
+			font-size: var(--font-ui-small);
+			font-weight: var(--font-weight-medium);
+			color: var(--text-muted);
+		}
+
+		input.prisma-setting-item-control {
+			text-align: left;
+		}
+	}
+
+	&-footer {
+		display: flex;
+		justify-content: flex-end;
+		padding-top: 8px;
+		border-top: 1px solid var(--background-modifier-border);
+	}
+}
+
+.prisma-active-session-modal .prisma-stopwatch-container {
+	padding: 16px;
+}
+
 // Event Modal Responsive
 @media (width <= 768px) {
 	.prisma-weekday-grid {

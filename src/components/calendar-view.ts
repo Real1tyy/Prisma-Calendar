@@ -311,6 +311,11 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			this.scheduleRefreshEvents()
 		);
 		this.register(() => recurringEventManagerSubscription.unsubscribe());
+
+		const activeSessionSubscription = MinimizedModalManager.state$.subscribe(() => {
+			this.updateTrackedEventHighlight();
+		});
+		this.register(() => activeSessionSubscription.unsubscribe());
 	}
 
 	override unmount(): Promise<void> {
@@ -583,6 +588,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				this.batchSelectionManager?.refreshSelectionStyling();
 				if (this.showConnections) this.renderConnections();
 				this.updateUpcomingEventHighlight();
+				this.updateTrackedEventHighlight();
 			},
 
 			height: "auto",
@@ -1829,6 +1835,10 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			settings: this.bundle.settingsStore.currentSettings,
 			isMobile: this.isMobileView(),
 			calendarIconCache: this.calendarIconCache,
+			trackedFilePath: MinimizedModalManager.getActiveFilePath(),
+			onStopTrackedEvent: () => {
+				MinimizedModalManager.stopAndSaveCurrentEvent(this.app, this.bundle.plugin.calendarBundles);
+			},
 		};
 	}
 
@@ -1857,6 +1867,56 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		const filePath = event.extendedProps["filePath"];
 		if (filePath && isFileBackedEvent(event)) {
 			attachLazyNotePreview(element, filePath, this.app);
+		}
+
+		this.syncTrackedElementState(element, typeof filePath === "string" ? filePath : null);
+	}
+
+	private updateTrackedEventHighlight(): void {
+		const activeFilePath = MinimizedModalManager.getActiveFilePath();
+		const elements = this.container.querySelectorAll<HTMLElement>('[data-testid="prisma-cal-event"]');
+		for (let i = 0; i < elements.length; i++) {
+			const el = elements[i];
+			const filePath = el.getAttribute("data-event-file-path");
+			this.syncTrackedElementState(el, filePath, activeFilePath);
+		}
+	}
+
+	private syncTrackedElementState(
+		element: HTMLElement,
+		filePath: string | null,
+		activeFilePath: string | null = MinimizedModalManager.getActiveFilePath()
+	): void {
+		const isTracked = Boolean(filePath && activeFilePath && filePath === activeFilePath);
+		element.classList.toggle(cls("event-tracked"), isTracked);
+
+		const existingBtn = element.querySelector<HTMLButtonElement>(`.${cls("event-stop-tracking-btn")}`);
+		if (isTracked && !existingBtn) {
+			const wrapper = element.querySelector<HTMLElement>(`.${cls("fc-event-content-wrapper")}`) ?? element;
+			const stopBtn = wrapper.createEl("button", {
+				cls: cls("event-stop-tracking-btn"),
+				attr: {
+					type: "button",
+					title: "Stop tracking",
+					"aria-label": "Stop tracking",
+					"data-testid": "prisma-cal-event-stop-tracking",
+				},
+				text: "⏹",
+			});
+			const stopEvent = (e: Event) => {
+				e.preventDefault();
+				e.stopPropagation();
+			};
+			stopBtn.addEventListener("pointerdown", stopEvent);
+			stopBtn.addEventListener("mousedown", stopEvent);
+			stopBtn.addEventListener("touchstart", stopEvent);
+			stopBtn.addEventListener("click", (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				MinimizedModalManager.stopAndSaveCurrentEvent(this.app, this.bundle.plugin.calendarBundles);
+			});
+		} else if (!isTracked && existingBtn) {
+			existingBtn.remove();
 		}
 	}
 
@@ -2051,8 +2111,9 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	}
 
 	openCreateEventModal(autoStartStopwatch = false): void {
-		if (autoStartStopwatch && MinimizedModalManager.hasMinimizedModal()) {
-			MinimizedModalManager.stopAndSaveCurrentEvent(this.app, this.bundle.plugin.calendarBundles);
+		if (autoStartStopwatch) {
+			MinimizedModalManager.startNewStopwatchSessionAndOpenModal(this.app, this.bundle);
+			return;
 		}
 
 		const settings = this.bundle.settingsStore.currentSettings;
@@ -2072,9 +2133,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			},
 		};
 
-		openEventCreateModal(this.app, this.bundle, newEvent, {
-			autoStartStopwatch,
-		});
+		openEventCreateModal(this.app, this.bundle, newEvent);
 	}
 
 	openEditModalForFocusedEvent(): void {

@@ -33,6 +33,7 @@ export const CustomPropertiesSection = memo(function CustomPropertiesSection({
 		<div data-testid={`prisma-event-custom-props-${section}`}>
 			<CollapsibleSection
 				label={title}
+				testIdSlug={`custom-props-${section}`}
 				collapsed={collapsed}
 				onToggle={setCollapsed}
 				actions={

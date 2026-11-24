@@ -23,6 +23,8 @@ export interface EventRenderContext {
 	settings: SingleCalendarConfig;
 	isMobile: boolean;
 	calendarIconCache: Map<string, string | undefined>;
+	trackedFilePath?: string | null;
+	onStopTrackedEvent?: () => void;
 }
 
 type EventTimeDisplayDecision = "omit" | "render" | "render-small" | "render-auto";
@@ -122,6 +124,32 @@ export function renderEventContent(arg: EventContentArg, context: EventRenderCon
 	// CONNECTION_PATH_ATTR.
 	const filePath = getFilePath(event);
 	if (filePath) container.setAttribute(CONNECTION_PATH_ATTR, filePath);
+
+	const isTracked = Boolean(filePath && context.trackedFilePath === filePath);
+	if (isTracked) {
+		const stopBtn = container.createEl("button", {
+			cls: cls("event-stop-tracking-btn"),
+			attr: {
+				type: "button",
+				title: "Stop tracking",
+				"aria-label": "Stop tracking",
+				"data-testid": "prisma-cal-event-stop-tracking",
+			},
+			text: "⏹",
+		});
+		const stopEvent = (e: Event) => {
+			e.preventDefault();
+			e.stopPropagation();
+		};
+		stopBtn.addEventListener("pointerdown", stopEvent);
+		stopBtn.addEventListener("mousedown", stopEvent);
+		stopBtn.addEventListener("touchstart", stopEvent);
+		stopBtn.addEventListener("click", (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			context.onStopTrackedEvent?.();
+		});
+	}
 
 	const displayData = event.extendedProps["frontmatterDisplayData"] as Record<string, unknown> | undefined;
 	const isSourceRecurring = displayData?.[settings.rruleProp];

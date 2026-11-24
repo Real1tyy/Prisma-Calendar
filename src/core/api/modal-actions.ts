@@ -145,8 +145,9 @@ export async function openCreateEventModal(
 	openCreatedInNewTab = false
 ): Promise<boolean> {
 	return withBundle(plugin, calendarId, (bundle) => {
-		if (autoStartStopwatch && MinimizedModalManager.hasMinimizedModal()) {
-			MinimizedModalManager.stopAndSaveCurrentEvent(plugin.app, plugin.calendarBundles);
+		if (autoStartStopwatch) {
+			MinimizedModalManager.startNewStopwatchSessionAndOpenModal(plugin.app, bundle);
+			return true;
 		}
 
 		const settings = bundle.settingsStore.currentSettings;
@@ -166,7 +167,6 @@ export async function openCreateEventModal(
 		};
 
 		openEventCreateModal(plugin.app, bundle, newEvent, {
-			autoStartStopwatch,
 			openCreatedInNewTab: openCreatedInNewTab && !isCalendarViewFocused(plugin),
 		});
 		return true;
