@@ -43,3 +43,28 @@ export function renderReactInline(
 		root.unmount();
 	};
 }
+
+export interface RenderReactInHostOptions extends RenderReactInlineOptions {
+	/** Class stamped on the created host element. */
+	hostClass?: string | undefined;
+}
+
+/**
+ * Mounts `content` into a fresh child of `parent` and removes that child on teardown.
+ * A dedicated host keeps two React roots from ever sharing one DOM container — two
+ * roots unmounting over shared children throw `removeChild: not a child of this node`.
+ */
+export function renderReactInHost(
+	parent: HTMLElement,
+	content: ReactNode,
+	app: App,
+	options?: RenderReactInHostOptions
+): () => void {
+	const { hostClass, ...inlineOptions } = options ?? {};
+	const host = hostClass ? parent.createDiv(hostClass) : parent.createDiv();
+	const unmount = renderReactInline(host, content, app, inlineOptions);
+	return () => {
+		unmount();
+		host.remove();
+	};
+}
