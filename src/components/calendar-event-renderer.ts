@@ -59,22 +59,68 @@ export function projectTrackedEnd(start: Date, now: number): Date {
 }
 
 const TRACKED_TILE_CLASSES = [cls("event-tracked"), cls("event-tracked-break")] as const;
+const TRACKED_FRESH_CLASS = cls("event-tracked-fresh");
+
+/** How long the ring pulses after a work stretch starts, so the start is noticed. */
+export const TRACKED_PULSE_MS = MINUTE_MS;
 
 /** Event extendedProp mirroring a tile's tracking classes; changing it makes FullCalendar re-render the tile. */
 export const TRACKING_CLASSES_PROP = "trackingClasses";
+
+type TrackedSession = {
+	filePath: string | null;
+	stopwatch: { state: string; startTime?: number | null; sessionStartTime?: number | null };
+} | null;
+
+/**
+ * Milliseconds the tracked tile still pulses for, or 0. A work stretch starts on
+ * Trigger, Continue, a new session, and on coming back from a break — each
+ * resets `sessionStartTime`, so each gets its minute.
+ */
+export function trackedPulseRemainingMs(session: TrackedSession, now: number): number {
+	const startedAt = session?.stopwatch.sessionStartTime;
+	if (session?.stopwatch.state !== "running" || startedAt == null) return 0;
+	return Math.max(0, startedAt + TRACKED_PULSE_MS - now);
+}
 
 /**
  * The tracking classes a tile carries. Returned from FullCalendar's
  * `eventClassNames` so they survive its re-renders (resize, viewport switch),
  * which rewrite `className` without re-firing `eventDidMount`.
  */
-export function trackedTileClassNames(
-	filePath: string | null,
-	session: Parameters<typeof resolveTrackedTileState>[1]
-): string[] {
+export function trackedTileClassNames(filePath: string | null, session: TrackedSession, now: number): string[] {
 	const { tracked, onBreak } = resolveTrackedTileState(filePath, session);
 	if (!tracked) return [];
-	return onBreak ? [...TRACKED_TILE_CLASSES] : [TRACKED_TILE_CLASSES[0]];
+	if (onBreak) return [...TRACKED_TILE_CLASSES];
+	return trackedPulseRemainingMs(session, now) > 0
+		? [TRACKED_TILE_CLASSES[0], TRACKED_FRESH_CLASS]
+		: [TRACKED_TILE_CLASSES[0]];
+}
+
+/**
+ * Identifies one tracking session across its updates (renames, breaks, the
+ * create→edit upgrade): only a new session changes it.
+ */
+export function trackedSessionKey(session: TrackedSession): string | null {
+	const state = session?.stopwatch.state;
+	if (state !== "running" && state !== "paused") return null;
+	return String(session?.stopwatch.startTime ?? "");
+}
+
+/**
+ * The time-grid slot (`data-time`, `HH:MM:SS`, ascending) that holds `at`: the
+ * last slot starting at or before it, else the first one when `at` is before
+ * the grid opens. Null for a grid with no slots.
+ */
+export function pickTrackedSlotTime(slotTimes: readonly string[], at: Date): string | null {
+	const pad = (n: number) => String(n).padStart(2, "0");
+	const target = `${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}`;
+	let picked: string | null = slotTimes[0] ?? null;
+	for (const time of slotTimes) {
+		if (time > target) break;
+		picked = time;
+	}
+	return picked;
 }
 
 type EventTimeDisplayDecision = "omit" | "render" | "render-small" | "render-auto";
