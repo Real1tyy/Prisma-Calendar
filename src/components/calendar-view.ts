@@ -114,6 +114,7 @@ import {
 	applyEventMountStyling,
 	attachLazyNotePreview,
 	buildColorDotsContainer,
+	createStopTrackingButton,
 	getEventTimeAutoRootClass,
 	renderEventContent,
 	type EventRenderContext,
@@ -1829,10 +1830,12 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			isMobile: this.isMobileView(),
 			calendarIconCache: this.calendarIconCache,
 			trackedFilePath: MinimizedModalManager.getActiveFilePath(),
-			onStopTrackedEvent: () => {
-				MinimizedModalManager.stopAndSaveCurrentEvent(this.app, this.bundle.plugin.calendarBundles);
-			},
+			onStopTrackedEvent: () => this.stopTrackedEvent(),
 		};
+	}
+
+	private stopTrackedEvent(): void {
+		MinimizedModalManager.stopAndSaveCurrentEvent(this.app, this.bundle.plugin.calendarBundles);
 	}
 
 	private getEventColor(event: Pick<CalendarEvent, "meta">): string {
@@ -1886,28 +1889,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		const existingBtn = element.querySelector<HTMLButtonElement>(`.${cls("event-stop-tracking-btn")}`);
 		if (isTracked && !existingBtn) {
 			const wrapper = element.querySelector<HTMLElement>(`.${cls("fc-event-content-wrapper")}`) ?? element;
-			const stopBtn = wrapper.createEl("button", {
-				cls: cls("event-stop-tracking-btn"),
-				attr: {
-					type: "button",
-					title: "Stop tracking",
-					"aria-label": "Stop tracking",
-					"data-testid": "prisma-cal-event-stop-tracking",
-				},
-				text: "⏹",
-			});
-			const stopEvent = (e: Event) => {
-				e.preventDefault();
-				e.stopPropagation();
-			};
-			stopBtn.addEventListener("pointerdown", stopEvent);
-			stopBtn.addEventListener("mousedown", stopEvent);
-			stopBtn.addEventListener("touchstart", stopEvent);
-			stopBtn.addEventListener("click", (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				MinimizedModalManager.stopAndSaveCurrentEvent(this.app, this.bundle.plugin.calendarBundles);
-			});
+			createStopTrackingButton(wrapper, () => this.stopTrackedEvent());
 		} else if (!isTracked && existingBtn) {
 			existingBtn.remove();
 		}
