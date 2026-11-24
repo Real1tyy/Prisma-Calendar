@@ -419,7 +419,7 @@ The **Open Current Note in Calendar** command provides quick navigation from any
 
 -   **Function**: Restores a previously minimized Create or Edit Event modal
 -   **Use Case**: Resume creating or editing an event after minimizing the modal
--   **Availability**: Hidden while a time-tracking session runs — use **Restore Time-Tracking Session** for that
+-   **Availability**: Whenever a minimized Create or Edit Event draft exists — independent of a running time-tracking session, which has its own **Restore Time-Tracking Session** command
 
 ### Restore Time-Tracking Session
 

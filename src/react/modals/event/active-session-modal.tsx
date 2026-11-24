@@ -200,7 +200,7 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 	const handleAssignCategories = useCallback(async () => {
 		const ok = await persistPendingEdits();
 		if (!ok) return;
-		MinimizedModalManager.assignCategories(app, bundle.plugin.calendarBundles);
+		MinimizedModalManager.assignCategories(app, bundle.plugin.calendarBundles, "session");
 	}, [app, bundle, persistPendingEdits]);
 	// Same shortcut as the event form's Assign categories, so the habit carries over.
 	useHandleKeyDown({ key: "c", shift: true, mod: true }, () => void handleAssignCategories());
@@ -253,7 +253,7 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 	const handleDelete = async () => {
 		skipUnmountPersistRef.current = true;
 		const targetPath = MinimizedModalManager.getState()?.filePath;
-		MinimizedModalManager.clear();
+		MinimizedModalManager.clearSession();
 		onClose();
 		if (targetPath) {
 			try {

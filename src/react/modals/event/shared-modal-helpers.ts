@@ -28,17 +28,14 @@ export interface MinimizedStateOptions {
 }
 
 /**
- * Project an `EventFormValues` into a `MinimizedModalState` for the Minimize
- * button. A form minimized over the event the session is tracking keeps the
- * session's live clock — the form never owns a stopwatch, so anything else
- * would silently end the session.
+ * Project an `EventFormValues` into a minimized draft. The form never owns a
+ * stopwatch, so the draft's is idle: it lands in the draft slot and a running
+ * session — even on the same event — is left alone.
  */
 export function buildMinimizedState(
 	values: EventFormValues,
 	{ modalType, filePath, originalFrontmatter, bundle }: MinimizedStateOptions
 ): MinimizedModalState {
-	const live = MinimizedModalManager.getState();
-	const continuesSession = live !== null && MinimizedModalManager.isSessionActive() && live.filePath === filePath;
 	return {
 		formState: values.formState,
 		contentDirty: values.contentDirty,
@@ -46,7 +43,7 @@ export function buildMinimizedState(
 		...(Object.keys(values.customProperties).length > 0 && {
 			customProperties: values.customProperties,
 		}),
-		stopwatch: continuesSession ? live.stopwatch : IDLE_STOPWATCH,
+		stopwatch: IDLE_STOPWATCH,
 		modalType,
 		filePath,
 		originalFrontmatter,
