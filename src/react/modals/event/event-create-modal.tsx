@@ -14,7 +14,6 @@ import { openFileInNewTab } from "../../../utils/obsidian";
 import { buildEventSaveData } from "../../event-form/build-event-save-data";
 import { EventForm, type EventFormValues } from "../../event-form/event-form";
 import {
-	buildMinimizedState,
 	openSavePresetFlow,
 	saveMinimizedModalState,
 	serializeProps,
@@ -73,7 +72,6 @@ export function openEventCreateModal(
 				mode="create"
 				bundle={bundle}
 				initialState={initialState}
-				initialStopwatchSnapshot={restoreState?.stopwatch}
 				initialCustomProperties={
 					restoreState?.customProperties ? serializeProps(restoreState.customProperties) : undefined
 				}
@@ -92,14 +90,6 @@ export function openEventCreateModal(
 					close();
 				}}
 				onSavePreset={(state, customProps) => openSavePresetFlow(app, bundle, state, customProps)}
-				onUnmountWithActiveStopwatch={(values) =>
-					buildMinimizedState(values, {
-						modalType: "create",
-						filePath: null,
-						originalFrontmatter: {},
-						bundle,
-					})
-				}
 			/>
 		),
 	});
@@ -125,11 +115,10 @@ function handleCreateSubmit(
 		.then(async (filePath) => {
 			if (!filePath) return;
 			setExtendedPropSafe(eventData, "filePath", filePath);
-			// If submit ran with a live stopwatch, EventForm's unmount-cleanup
-			// already auto-saved a {create, filePath: null} state. Without this
-			// upgrade, restoring opens a fresh create modal and a second Save
-			// duplicates the just-created file. Rebind to {edit, <new path>}
-			// so further edits propagate. No-op when no such pending state.
+			// A pending "Create new event with stopwatch" session is still a
+			// {create, filePath: null} state; rebind it to the new file so Stop,
+			// Edit Event and the ring target it instead of creating a duplicate.
+			// No-op when no such pending state.
 			MinimizedModalManager.upgradeCreateToEdit(filePath, saveData.preservedFrontmatter);
 			if (options.openCreatedInNewTab) {
 				await openFileInNewTab(app, filePath);

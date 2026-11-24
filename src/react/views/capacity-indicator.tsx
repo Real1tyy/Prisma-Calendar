@@ -5,6 +5,7 @@ import { combineLatest, from, of } from "rxjs";
 import { debounceTime, map, startWith, switchMap } from "rxjs/operators";
 
 import { cls, tid } from "../../constants";
+import { isActiveSessionState, MinimizedModalManager } from "../../core/minimized-modal-manager";
 import type { CalendarEvent } from "../../types/calendar";
 import type { SingleCalendarConfig } from "../../types/settings";
 import { getDayBounds, pickDurationFormatter } from "../../utils/stats";
@@ -92,7 +93,10 @@ export const CapacityIndicator = memo(function CapacityIndicator({
 	}, [bundle.eventStore, bundle.settingsStore, startMs, endMs, compact]);
 
 	const vm = useObservable(vm$);
-	if (!vm) return null;
+	// A running session takes this slot (the session pill mounts right after it):
+	// on a phone header there is room for only one readout, and the live one wins.
+	const session = useObservable(MinimizedModalManager.state$, MinimizedModalManager.getState());
+	if (!vm || isActiveSessionState(session)) return null;
 
 	return (
 		<div className={cls("capacity-indicator")} title={vm.tooltip} data-testid={tid("capacity-indicator")}>

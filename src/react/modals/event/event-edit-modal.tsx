@@ -25,7 +25,6 @@ import { EventForm, type EventFormValues } from "../../event-form/event-form";
 import { decideNoteContentSave } from "../../event-form/note-content-save-decision";
 import type { EventModalData } from "./event-create-modal";
 import {
-	buildMinimizedState,
 	openSavePresetFlow,
 	saveMinimizedModalState,
 	serializeProps,
@@ -135,7 +134,6 @@ export function openEventEditModal(
 	eventData: EventModalData,
 	options: OpenEditModalOptions = {}
 ): void {
-	const filePath = eventData.extendedProps?.filePath ?? null;
 	const {
 		initialState,
 		originalFrontmatter,
@@ -160,7 +158,6 @@ export function openEventEditModal(
 				mode="edit"
 				bundle={bundle}
 				initialState={initialState}
-				initialStopwatchSnapshot={restoreState?.stopwatch}
 				initialCustomProperties={
 					restoreState?.customProperties ? serializeProps(restoreState.customProperties) : customPropsInit
 				}
@@ -187,18 +184,16 @@ export function openEventEditModal(
 				}}
 				onCancel={close}
 				onMinimize={(values) => {
-					saveMinimizedModalState(values, "edit", filePath ?? null, originalFrontmatter, bundle);
+					saveMinimizedModalState(
+						values,
+						"edit",
+						eventData.extendedProps?.filePath ?? null,
+						originalFrontmatter,
+						bundle
+					);
 					close();
 				}}
 				onSavePreset={(state, customProps) => openSavePresetFlow(app, bundle, state, customProps)}
-				onUnmountWithActiveStopwatch={(values) =>
-					buildMinimizedState(values, {
-						modalType: "edit",
-						filePath: filePath ?? null,
-						originalFrontmatter,
-						bundle,
-					})
-				}
 			/>
 		),
 	});
@@ -316,14 +311,13 @@ async function handleEditSubmit(
 		const newFilePath = await bundle.updateEvent(updateData, { ensureZettelId: ensureZettelIdOnSave });
 		if (newFilePath && newFilePath !== saveData.filePath) {
 			setExtendedPropSafe(eventData, "filePath", newFilePath);
-			// Mirror base-event-modal-edit-modal.ts:314-321 — if the user
-			// saved with a still-active stopwatch, the modal is closing now
-			// and EventForm's unmount-cleanup will save state under the OLD
-			// filePath. Patch the manager state so subsequent persists hit
-			// the renamed file.
+			// The save renamed the file; a session (or draft) bound to the old path
+			// must follow it, or its next write or Edit Event hits a missing file.
 			const minState = MinimizedModalManager.getState();
 			if (minState && minState.modalType === "edit" && minState.filePath === saveData.filePath) {
-				MinimizedModalManager.saveState({ ...minState, filePath: newFilePath }, bundle);
+				// Title too: the indexer's rename echo can land before this patch and
+				// is then ignored as "not our file", leaving the pill on the old name.
+				MinimizedModalManager.updateSessionDetails({ filePath: newFilePath, title: values.formState.title });
 			}
 		}
 		return newFilePath !== null;

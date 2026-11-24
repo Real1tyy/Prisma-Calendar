@@ -30,7 +30,7 @@ A compact badge in the view header shows today's capacity at a glance:
 
 > ⏱ 7h 30m / 11h (68%)
 
-The indicator updates automatically when events change. Hover to see the inferred time boundaries and remaining hours.
+The indicator updates automatically when events change. Hover to see the inferred time boundaries and remaining hours. While a [time-tracking session](../management/time-tracker.md) is running, its live session button takes this place in the header.
 
 ### Daily + Stats Tab
 
