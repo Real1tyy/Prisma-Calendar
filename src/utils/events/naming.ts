@@ -38,6 +38,17 @@ export const extractCleanDisplayName = (pathOrLink: string): string => {
 };
 
 /**
+ * The calendar title link is rewritten in a deferred background pass, so right
+ * after a rename it still points at the old file and names the old title. A
+ * link that targets another path is stale; the filename is the truth then.
+ */
+function isStaleTitleLink(raw: string, filePath: string | null | undefined): boolean {
+	if (!filePath) return false;
+	const target = /^\[\[([^|\]]+)/.exec(raw)?.[1];
+	return target !== undefined && target !== removeMarkdownExtension(filePath);
+}
+
+/**
  * Gets the event name from the title property, calendar title property, or the filename.
  * Priority: titleProp (manual) > calendarTitleProp (auto-computed wiki link) > filename derived from filePath.
  */
@@ -53,7 +64,7 @@ export const getEventName = (
 
 	if (calendarTitleProp && frontmatter[calendarTitleProp]) {
 		const raw = toSafeString(frontmatter[calendarTitleProp]);
-		if (raw !== null) return extractDisplayName(raw);
+		if (raw !== null && !isStaleTitleLink(raw, filePath)) return extractDisplayName(raw);
 	}
 
 	if (filePath) {
