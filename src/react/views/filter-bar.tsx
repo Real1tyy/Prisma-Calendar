@@ -1,8 +1,16 @@
-import { CommittedFilterInput, type CommittedFilterInputHandle } from "@real1ty/obsidian-plugins-react";
-import { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import {
+	CommittedFilterInput,
+	renderReactInline,
+	type CommittedFilterInputHandle,
+} from "@real1ty/obsidian-plugins-react";
+import type { App } from "obsidian";
+import { memo, useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 
+import { CSS_PREFIX } from "../../constants";
+import type { CalendarBundle } from "../../core/calendar-bundle";
 import type { CalendarEvent } from "../../types/calendar";
 import { createExpressionMatcher, matchesSearch } from "../../utils/filters/logic";
+import { BundleContext } from "../contexts/bundle-context";
 import { FilterPresetSelector } from "./filter-preset-selector";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -15,6 +23,27 @@ export interface FilterBarHandle {
 interface FilterBarProps {
 	onFilterChange: () => void;
 	onHandleReady: (handle: FilterBarHandle) => void;
+}
+
+export const PASS_ALL_FILTER: FilterBarHandle = { shouldInclude: () => true };
+
+/**
+ * Holds the live FilterBar handle for an imperative view. The ref reads as pass-all until the
+ * bar reports ready, and `resetFilter` restores that before the bar's root is torn down.
+ */
+export function useFilterBarHandle(): {
+	filterRef: RefObject<FilterBarHandle>;
+	onHandleReady: (handle: FilterBarHandle) => void;
+	resetFilter: () => void;
+} {
+	const filterRef = useRef<FilterBarHandle>(PASS_ALL_FILTER);
+	const onHandleReady = useCallback((handle: FilterBarHandle) => {
+		filterRef.current = handle;
+	}, []);
+	const resetFilter = useCallback(() => {
+		filterRef.current = PASS_ALL_FILTER;
+	}, []);
+	return { filterRef, onHandleReady, resetFilter };
 }
 
 export const FilterBar = memo(function FilterBar({ onFilterChange, onHandleReady }: FilterBarProps) {
@@ -63,3 +92,20 @@ export const FilterBar = memo(function FilterBar({ onFilterChange, onHandleReady
 		</div>
 	);
 });
+
+/** Mounts a FilterBar into an imperative renderer's toolbar slot. */
+export function mountFilterBarToolbar(
+	toolbarEl: HTMLElement,
+	app: App,
+	bundle: CalendarBundle,
+	props: FilterBarProps
+): () => void {
+	return renderReactInline(
+		toolbarEl,
+		<BundleContext value={bundle}>
+			<FilterBar {...props} />
+		</BundleContext>,
+		app,
+		{ cssPrefix: CSS_PREFIX }
+	);
+}

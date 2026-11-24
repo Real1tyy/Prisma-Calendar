@@ -50,7 +50,7 @@ import { getFileAndFrontmatter, openFileInNewWindow } from "../../utils/obsidian
 import { BundleContext, useBundle } from "../contexts/bundle-context";
 import { openEventCreateModal } from "../modals/event/event-create-modal";
 import { openEventEditModal } from "../modals/event/event-edit-modal";
-import { FilterBar, type FilterBarHandle } from "./filter-bar";
+import { FilterBar, useFilterBarHandle, type FilterBarHandle } from "./filter-bar";
 import { ProGatedContent } from "./pro-gated-content";
 import { StickyBanner } from "./sticky-banner";
 
@@ -59,8 +59,6 @@ const REFRESH_DEBOUNCE_MS = 100;
 interface PrereqState {
 	targetFilePath: string;
 }
-
-const PASS_ALL: FilterBarHandle = { shouldInclude: () => true };
 
 function buildBarMenuItems(
 	app: App,
@@ -223,13 +221,9 @@ const GanttBody = memo(function GanttBody() {
 	const app = useApp();
 	const bundle = useBundle();
 	const containerRef = useRef<HTMLDivElement>(null);
-	const filterRef = useRef<FilterBarHandle>(PASS_ALL);
+	const { filterRef, onHandleReady: handleFilterReady, resetFilter } = useFilterBarHandle();
 	const rebuildRef = useRef<(centerOnData: boolean) => void>(() => {});
 	const prereqState$ = useMemo(() => new BehaviorSubject<PrereqState | null>(null), []);
-
-	const handleFilterReady = useCallback((handle: FilterBarHandle) => {
-		filterRef.current = handle;
-	}, []);
 
 	const handleFilterChange = useCallback(() => rebuildRef.current(false), []);
 
@@ -436,9 +430,19 @@ const GanttBody = memo(function GanttBody() {
 			renderer = null;
 			wrapperEl = null;
 			rebuildRef.current = () => {};
-			filterRef.current = PASS_ALL;
+			resetFilter();
 		};
-	}, [app, bundle, prereqState$, handleCreate, handleCancelPrereq, handleFilterChange, handleFilterReady]);
+	}, [
+		app,
+		bundle,
+		prereqState$,
+		handleCreate,
+		handleCancelPrereq,
+		handleFilterChange,
+		handleFilterReady,
+		filterRef,
+		resetFilter,
+	]);
 
 	return (
 		<div

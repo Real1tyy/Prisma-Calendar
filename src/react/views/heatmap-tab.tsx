@@ -1,4 +1,4 @@
-import { renderReactInline, useApp } from "@real1ty/obsidian-plugins-react";
+import { useApp } from "@real1ty/obsidian-plugins-react";
 import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react";
 import { distinctUntilChanged, map, skip } from "rxjs";
 
@@ -6,9 +6,9 @@ import { renderHeatmapInto, type HeatmapHandle } from "../../components/modals";
 import { CSS_PREFIX } from "../../constants";
 import { PRO_FEATURES } from "../../core/license";
 import { getHeatmapRenderingKey } from "../../utils/calendar/settings";
-import { BundleContext, useBundle } from "../contexts/bundle-context";
+import { useBundle } from "../contexts/bundle-context";
 import { useBundleChangeEffect } from "../hooks/use-bundle-changes";
-import { FilterBar, type FilterBarHandle } from "./filter-bar";
+import { mountFilterBarToolbar, useFilterBarHandle } from "./filter-bar";
 import { ProGatedContent } from "./pro-gated-content";
 
 export interface HeatmapTabHandle {
@@ -19,7 +19,6 @@ interface HeatmapTabProps {
 	handleRef?: Ref<HeatmapTabHandle>;
 }
 
-const PASS_ALL: FilterBarHandle = { shouldInclude: () => true };
 const REFRESH_DEBOUNCE_MS = 100;
 
 const HeatmapBody = memo(function HeatmapBody({ handleRef }: HeatmapTabProps) {
@@ -27,15 +26,11 @@ const HeatmapBody = memo(function HeatmapBody({ handleRef }: HeatmapTabProps) {
 	const bundle = useBundle();
 	const containerRef = useRef<HTMLDivElement>(null);
 	const heatmapRef = useRef<HeatmapHandle | null>(null);
-	const filterRef = useRef<FilterBarHandle>(PASS_ALL);
-
-	const handleFilterReady = useCallback((handle: FilterBarHandle) => {
-		filterRef.current = handle;
-	}, []);
+	const { filterRef, onHandleReady, resetFilter } = useFilterBarHandle();
 
 	const getFilteredEvents = useCallback(
 		() => bundle.eventStore.getAllEvents().filter((event) => filterRef.current.shouldInclude(event)),
-		[bundle]
+		[bundle, filterRef]
 	);
 
 	const handleFilterChange = useCallback(() => {
@@ -51,22 +46,18 @@ const HeatmapBody = memo(function HeatmapBody({ handleRef }: HeatmapTabProps) {
 		});
 		heatmapRef.current = handle;
 
-		const unmountToolbar = renderReactInline(
-			handle.toolbarLeft,
-			<BundleContext value={bundle}>
-				<FilterBar onFilterChange={handleFilterChange} onHandleReady={handleFilterReady} />
-			</BundleContext>,
-			app,
-			{ cssPrefix: CSS_PREFIX }
-		);
+		const unmountToolbar = mountFilterBarToolbar(handle.toolbarLeft, app, bundle, {
+			onFilterChange: handleFilterChange,
+			onHandleReady,
+		});
 
 		return () => {
 			unmountToolbar();
 			handle.destroy();
 			heatmapRef.current = null;
-			filterRef.current = PASS_ALL;
+			resetFilter();
 		};
-	}, [app, bundle, getFilteredEvents, handleFilterChange, handleFilterReady]);
+	}, [app, bundle, getFilteredEvents, handleFilterChange, onHandleReady, resetFilter]);
 
 	const extra = useMemo(
 		() => [bundle.settingsStore.settings$.pipe(skip(1), map(getHeatmapRenderingKey), distinctUntilChanged())],

@@ -1,4 +1,4 @@
-import { renderReactInline } from "@real1ty/obsidian-plugins-react";
+import { renderReactInHost } from "@real1ty/obsidian-plugins-react";
 import { Component, type App } from "obsidian";
 
 import { CSS_PREFIX } from "../../constants";
@@ -25,10 +25,8 @@ export function renderProUpgradeBanner(
 ): void {
 	// The Bases view re-renders the gate into the same container on every data update.
 	clearProUpgradeBanner(containerEl);
-	const host = containerEl.createDiv();
 	const gate = new Component();
-	gate.register(renderReactInline(host, <ProUpgradeBanner {...content} />, app, { cssPrefix: CSS_PREFIX }));
-	gate.register(() => host.remove());
+	gate.register(renderReactInHost(containerEl, <ProUpgradeBanner {...content} />, app, { cssPrefix: CSS_PREFIX }));
 	gates.set(containerEl, { owner, gate });
 	owner.addChild(gate);
 }
