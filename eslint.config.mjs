@@ -188,6 +188,29 @@ export default defineConfig([
 		},
 	},
 
+	// React renders and edits note Markdown only through the shared primitives —
+	// [[decision-markdown-content-renders-and-edits-natively-through-shared-primitives]].
+	// The core rule, not the typescript-eslint one the runtime config already sets,
+	// so neither block replaces the other's options.
+	{
+		files: ["src/react/**/*.{ts,tsx}"],
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					paths: [
+						{
+							name: "obsidian",
+							importNames: ["MarkdownRenderer"],
+							message:
+								"Render Markdown with MarkdownContent and edit it with MarkdownNoteInput from @real1ty/obsidian-plugins-react.",
+						},
+					],
+				},
+			],
+		},
+	},
+
 	// Test files and testing utilities — relax strict rules for mocks/test doubles.
 	{
 		files: [

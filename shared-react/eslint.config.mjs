@@ -155,6 +155,31 @@ export default defineConfig([
 		},
 	}),
 
+	// Only the markdown primitives call MarkdownRenderer —
+	// [[decision-markdown-content-renders-and-edits-natively-through-shared-primitives]].
+	// The two modals are migrated by
+	// [[spec-migrate-remaining-markdown-renderers-to-the-shared-markdown-primitives]].
+	// The core rule, not the typescript-eslint one the runtime config already sets,
+	// so neither block replaces the other's options.
+	{
+		files: ["src/**/*.{ts,tsx}"],
+		ignores: ["src/markdown/**", "src/modals/whats-new-modal.tsx", "src/modals/help-center-modal.tsx"],
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					paths: [
+						{
+							name: "obsidian",
+							importNames: ["MarkdownRenderer"],
+							message: "Render Markdown with MarkdownContent and edit it with MarkdownNoteInput (src/markdown).",
+						},
+					],
+				},
+			],
+		},
+	},
+
 	// Test files and testing utilities — relax strict rules for mocks/test doubles.
 	{
 		files: [
