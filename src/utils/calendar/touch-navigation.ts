@@ -5,7 +5,6 @@ export const SWIPE_MIN_DISTANCE_PX = 50;
 export const SWIPE_HORIZONTAL_RATIO = 1.2;
 export const SWIPE_MAX_DURATION_MS = 1400;
 export const SWIPE_LOCK_DISTANCE_PX = 6;
-export const SWIPE_LOCK_MAX_DELAY_MS = 1000;
 export const SWIPE_EDGE_MARGIN_PX = 20;
 export const TAP_MAX_MOVE_PX = 15;
 export const DOUBLE_TAP_MAX_DELAY_MS = 350;
@@ -85,6 +84,26 @@ export function attachCalendarTouchNavigation({
 		activeTouch = null;
 	};
 
+	const inSidebarEdgeZone = (touch: TouchCoords): boolean => {
+		const viewportWidth = typeof window !== "undefined" ? window.innerWidth : 0;
+		return (
+			viewportWidth > 0 &&
+			(touch.clientX <= SWIPE_EDGE_MARGIN_PX || viewportWidth - touch.clientX <= SWIPE_EDGE_MARGIN_PX)
+		);
+	};
+
+	// Obsidian's mobile swipe detector (left/right sidebar drawer) is a bubble-phase
+	// touchstart on the workspace that bails when an ancestor of the target carries
+	// `data-ignore-swipe` — its own opt-out. Deciding it here, in capture phase and
+	// before any early return below, means a swipe that starts on the calendar is
+	// never the drawer's, however fast, blocked or multi-finger; only a touch that
+	// starts in the screen-edge zone is handed to the sidebar.
+	const claimSwipe = (e: TouchEvent): void => {
+		const touch = e.touches[0];
+		if (touch && inSidebarEdgeZone(touch)) delete container.dataset["ignoreSwipe"];
+		else container.dataset["ignoreSwipe"] = "true";
+	};
+
 	const onTouchStart = (e: TouchEvent): void => {
 		if (e.touches.length !== 1 || isBlocked()) {
 			cancelTouch();
@@ -96,16 +115,10 @@ export function attachCalendarTouchNavigation({
 			return;
 		}
 		const touch = e.touches[0];
-		const viewportWidth = typeof window !== "undefined" ? window.innerWidth : 0;
-		const inSidebarEdgeZone =
-			viewportWidth > 0 &&
-			(touch.clientX <= SWIPE_EDGE_MARGIN_PX || viewportWidth - touch.clientX <= SWIPE_EDGE_MARGIN_PX);
-		if (inSidebarEdgeZone && !target?.closest(DAY_HEADER_SELECTOR)) {
+		if (inSidebarEdgeZone(touch) && !target?.closest(DAY_HEADER_SELECTOR)) {
 			cancelTouch();
 			return;
 		}
-		// Keep touchstart inside the calendar so Obsidian's workspace drawer never starts tracking a sidebar drag.
-		e.stopPropagation();
 		activeTouch = { x: touch.clientX, y: touch.clientY, time: now(), lockedHorizontal: false };
 	};
 
@@ -127,11 +140,6 @@ export function attachCalendarTouchNavigation({
 				return;
 			}
 			if (absDx >= SWIPE_LOCK_DISTANCE_PX && absDx > absDy * SWIPE_HORIZONTAL_RATIO) {
-				if (now() - activeTouch.time > SWIPE_LOCK_MAX_DELAY_MS) {
-					// Slow horizontal drag: yield to Obsidian's workspace sidebar gesture.
-					cancelTouch();
-					return;
-				}
 				activeTouch.lockedHorizontal = true;
 			}
 		}
@@ -188,6 +196,7 @@ export function attachCalendarTouchNavigation({
 		if (dateStr) onOpenDay(dateStr);
 	};
 
+	container.addEventListener("touchstart", claimSwipe, { capture: true, passive: true });
 	container.addEventListener("touchstart", onTouchStart, { passive: true });
 	container.addEventListener("touchmove", onTouchMove, { passive: false });
 	container.addEventListener("touchend", onTouchEnd, { passive: false });
@@ -195,6 +204,8 @@ export function attachCalendarTouchNavigation({
 	container.addEventListener("dblclick", onDoubleClick);
 
 	return () => {
+		delete container.dataset["ignoreSwipe"];
+		container.removeEventListener("touchstart", claimSwipe, { capture: true });
 		container.removeEventListener("touchstart", onTouchStart);
 		container.removeEventListener("touchmove", onTouchMove);
 		container.removeEventListener("touchend", onTouchEnd);
