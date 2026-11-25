@@ -10,4 +10,4 @@
 
 ### Fixed
 
-- Editing a time-tracked event after renaming it no longer fails with "File not found".
+- Editing a time-tracked event after renaming it no longer fails with "File not found", and a renamed event shows its new name right away instead of the old one until the calendar catches up.
