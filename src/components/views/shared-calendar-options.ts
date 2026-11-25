@@ -51,6 +51,14 @@ export interface SharedCalendarDeps extends ModalContext {
 	getCalendarIconCache: () => Map<string, string | undefined>;
 }
 
+/**
+ * FullCalendar slides a refused drag's mirror back with a CSS transition and only
+ * removes it — and only accepts the next drag — on `transitionend`. Mobile WebViews
+ * can drop that event, leaving a frozen copy of the event floating over the
+ * calendar. With no revert animation the teardown runs on a timer that always fires.
+ */
+export const DRAG_REVERT_OPTIONS = { dragRevertDuration: 0 } as const satisfies Partial<CalendarOptions>;
+
 export function buildCoreCalendarOptions(
 	settings: SingleCalendarConfig,
 	findCalendarEvent: FindCalendarEvent
@@ -81,6 +89,7 @@ export function buildCoreCalendarOptions(
 		eventOverlap: buildEventOverlapRule(settings.eventOverlap, findCalendarEvent),
 		slotEventOverlap: settings.slotEventOverlap,
 		moreLinkClick: handleMoreLinkClick,
+		...DRAG_REVERT_OPTIONS,
 	};
 }
 
