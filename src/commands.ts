@@ -325,9 +325,30 @@ export function registerPrismaCalendarCommands(plugin: CustomCalendarPlugin): vo
 		callback: async () => await plugin.openCurrentNoteInCalendar(),
 	});
 
-	addMinimizedModalCommand(COMMAND_IDS.RESTORE_MINIMIZED_MODAL, "Restore minimized event modal", () =>
-		MinimizedModalManager.openActiveSession(plugin.app, plugin.calendarBundles)
-	);
+	// Drafts of the Create / Edit Event modal only. A running time-tracking
+	// session shares MinimizedModalManager's slot today, but it is not a draft:
+	// restoring it into the edit form would end the session, so it has its own
+	// command below. [[spec-migrate-prisma-calendar-modals-onto-the-shared-modal-registry]]
+	// retires this command in favour of the modal registry's restore commands.
+	plugin.addCommand({
+		id: COMMAND_IDS.RESTORE_MINIMIZED_MODAL,
+		name: "Restore minimized event modal",
+		checkCallback: (checking: boolean) => {
+			if (!MinimizedModalManager.hasMinimizedModal() || MinimizedModalManager.isSessionActive()) return false;
+			if (!checking) MinimizedModalManager.restoreModal(plugin.app, plugin.calendarBundles);
+			return true;
+		},
+	});
+
+	plugin.addCommand({
+		id: COMMAND_IDS.OPEN_TIME_TRACKING_SESSION,
+		name: "Open time-tracking session",
+		checkCallback: (checking: boolean) => {
+			if (!MinimizedModalManager.isSessionActive()) return false;
+			if (!checking) MinimizedModalManager.openActiveSession(plugin.app, plugin.calendarBundles);
+			return true;
+		},
+	});
 
 	addMinimizedModalCommand(COMMAND_IDS.ASSIGN_CATEGORIES_MINIMIZED_MODAL, "Assign categories to minimized event", () =>
 		MinimizedModalManager.assignCategories(plugin.app, plugin.calendarBundles)
