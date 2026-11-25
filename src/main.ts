@@ -10,7 +10,7 @@ import {
 	waitForCacheReady,
 	type Sequencer,
 } from "@real1ty/obsidian-plugins";
-import { showReactIconPicker, showWhatsNewReactModal } from "@real1ty/obsidian-plugins-react";
+import { registerReactCodeBlock, showReactIconPicker, showWhatsNewReactModal } from "@real1ty/obsidian-plugins-react";
 import { Notice, Plugin, TFile, type View, type WorkspaceLeaf } from "obsidian";
 
 import CHANGELOG_CONTENT from "../../docs-site/docs/changelog.md";
@@ -18,11 +18,10 @@ import { registerPrismaCalendarCommands } from "./commands";
 import { CustomCalendarSettingsTab } from "./components";
 import { AI_CHAT_VIEW_TYPE, AIChatView } from "./components/ai-chat-view";
 import type { CalendarComponent } from "./components/calendar-view";
-import { createDeletedEventsBlock } from "./components/deleted-events-block";
+import { deletedEventsCodeBlock } from "./components/deleted-events-block";
 import { showICSImportProgressModal } from "./components/modals";
 import { registerPrismaBasesView } from "./components/views/bases-calendar-view";
-import { createVirtualEventsBlock } from "./components/virtual-events-block";
-import { DELETED_EVENTS_CODE_FENCE, VIRTUAL_EVENTS_CODE_FENCE } from "./constants";
+import { virtualEventsCodeBlock } from "./components/virtual-events-block";
 import {
 	CalendarBundle,
 	DeviceRoleStore,
@@ -217,12 +216,8 @@ export default class CustomCalendarPlugin extends Plugin {
 	}
 
 	private registerDataFileCodeFences(): void {
-		this.registerMarkdownCodeBlockProcessor(VIRTUAL_EVENTS_CODE_FENCE, (source, el, ctx) => {
-			ctx.addChild(createVirtualEventsBlock(el, source, ctx.sourcePath, this));
-		});
-		this.registerMarkdownCodeBlockProcessor(DELETED_EVENTS_CODE_FENCE, (source, el, ctx) => {
-			ctx.addChild(createDeletedEventsBlock(el, source, ctx.sourcePath, this));
-		});
+		registerReactCodeBlock(this, virtualEventsCodeBlock(this));
+		registerReactCodeBlock(this, deletedEventsCodeBlock(this));
 	}
 
 	private registerAIChatView(): void {
