@@ -18,7 +18,7 @@ import {
 	roundToNearestHour,
 	toLocalISOString,
 } from "@real1ty/obsidian-plugins";
-import { renderReactInline } from "@real1ty/obsidian-plugins-react";
+import { renderReactInHost, renderReactInline } from "@real1ty/obsidian-plugins-react";
 import { Component, Menu, Notice, Platform, setIcon, TFile, type App, type WorkspaceLeaf } from "obsidian";
 import { createElement } from "react";
 import { BehaviorSubject } from "rxjs";
@@ -142,7 +142,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private viewType$ = new BehaviorSubject<string>("timeGridWeek");
 	private zoomMountEl: HTMLElement | null = null;
 	private zoomUnmount: (() => void) | null = null;
-	private indexingOverlayUnmount: (() => void) | null = null;
 	private searchFilter: ToolbarFilterHandle | null = null;
 	private expressionFilter: ToolbarFilterHandle | null = null;
 	private filterPresetSelector: FilterPresetSelectorMount | null = null;
@@ -732,20 +731,14 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		// root out of the DOM. rootEl is the bare tab host FullCalendar never owns;
 		// the positioning class makes it the overlay's containing block.
 		this.rootEl.classList.add(cls("calendar-tab-host"));
-		const mountEl = this.rootEl.createDiv(cls("indexing-overlay-mount"));
-		this.indexingOverlayUnmount = renderReactInline(
-			mountEl,
-			createElement(IndexingOverlay, {
-				indexingComplete$: this.bundle.fileRepository.indexingComplete$,
-			}),
-			this.app,
-			{ cssPrefix: CSS_PREFIX }
+		this.register(
+			renderReactInHost(
+				this.rootEl,
+				createElement(IndexingOverlay, { indexingComplete$: this.bundle.fileRepository.indexingComplete$ }),
+				this.app,
+				{ cssPrefix: CSS_PREFIX, hostClass: cls("indexing-overlay-mount") }
+			)
 		);
-		this.register(() => {
-			this.indexingOverlayUnmount?.();
-			this.indexingOverlayUnmount = null;
-			mountEl.remove();
-		});
 	}
 
 	private mountZoomControl(): void {
