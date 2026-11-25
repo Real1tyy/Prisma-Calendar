@@ -148,22 +148,20 @@ export function buildFileMenuItems(
 		},
 	];
 
-	if (settings.showStopwatch) {
-		const isTracked = MinimizedModalManager.isTrackingFile(filePath);
-		items.push({
-			id: "triggerStopwatch",
-			label: isTracked ? "Stop stopwatch" : CONTEXT_MENU_BUTTON_LABELS.triggerStopwatch,
-			icon: isTracked ? "square" : "timer",
-			onSelect: () => {
-				if (MinimizedModalManager.isTrackingFile(filePath)) {
-					MinimizedModalManager.stopAndSaveCurrentEvent(app, [...bundles]);
-					new Notice("Time tracker stopped");
-					return;
-				}
-				MinimizedModalManager.startStopwatchSession(app, bundle, toEventModalData(event));
-			},
-		});
-	}
+	const isTracked = MinimizedModalManager.isTrackingFile(filePath);
+	items.push({
+		id: "triggerStopwatch",
+		label: isTracked ? "Stop stopwatch" : CONTEXT_MENU_BUTTON_LABELS.triggerStopwatch,
+		icon: isTracked ? "square" : "timer",
+		onSelect: () => {
+			if (MinimizedModalManager.isTrackingFile(filePath)) {
+				MinimizedModalManager.stopAndSaveCurrentEvent(app, [...bundles]);
+				new Notice("Time tracker stopped");
+				return;
+			}
+			MinimizedModalManager.startStopwatchSession(app, bundle, toEventModalData(event));
+		},
+	});
 
 	const done = isEventDone(event, bundle);
 	items.push(
