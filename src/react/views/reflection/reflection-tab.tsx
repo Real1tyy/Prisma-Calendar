@@ -1,6 +1,16 @@
 import { ObsidianIcon, useApp, useSchemaField } from "@real1ty/obsidian-plugins-react";
 import { DateTime } from "luxon";
-import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
+import {
+	memo,
+	useCallback,
+	useEffect,
+	useImperativeHandle,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+	type Ref,
+} from "react";
 
 import { cls, tid } from "../../../constants";
 import type { CalendarEvent } from "../../../types/calendar";
@@ -32,7 +42,7 @@ interface ReflectionTabProps {
 }
 
 function todayIso(): string {
-	return DateTime.now().toISODate() ?? "";
+	return DateTime.now().toISODate();
 }
 
 interface IconButtonProps {
@@ -89,7 +99,9 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef }: Reflecti
 	// Read through a ref so the imperative handle (bound once by the tab's key
 	// handlers) always steps from the latest cursor and loaded count.
 	const latest = useRef({ events, cursor });
-	latest.current = { events, cursor };
+	useLayoutEffect(() => {
+		latest.current = { events, cursor };
+	});
 
 	const step = useCallback((direction: ReflectionDirection) => {
 		const { events: list, cursor: at } = latest.current;
