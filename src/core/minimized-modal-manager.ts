@@ -71,6 +71,12 @@ export interface MinimizedModalState extends FormData {
  */
 export const END_TIME_SYNC_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 
+/** Whether a `state$` emission is a live time-tracking session (running or on a break). */
+export function isActiveSessionState<T extends Pick<MinimizedModalState, "stopwatch">>(state: T | null): state is T {
+	const s = state?.stopwatch.state;
+	return s === "running" || s === "paused";
+}
+
 class MinimizedModalManagerClass {
 	private savedState: MinimizedModalState | null = null;
 	private readonly stateSubject = new BehaviorSubject<MinimizedModalState | null>(null);
@@ -142,8 +148,7 @@ class MinimizedModalManagerClass {
 	 * Check if there is an active (running or paused) stopwatch session.
 	 */
 	isSessionActive(): boolean {
-		const s = this.savedState?.stopwatch.state;
-		return s === "running" || s === "paused";
+		return isActiveSessionState(this.savedState);
 	}
 
 	/**
@@ -679,7 +684,6 @@ class MinimizedModalManagerClass {
 		const values: EventFormValues = {
 			formState,
 			customProperties,
-			stopwatchSnapshot: stoppedSnapshot,
 			// initialMarkAsDone: best-effort from the saved formState; we don't
 			// track the original explicitly in MinimizedModalState.
 			// writeMetadataToFrontmatter compares before/after, so when the saved
