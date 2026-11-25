@@ -4,7 +4,7 @@ sidebar_label: Reflection
 
 # Reflection
 
-The **Reflection** tab shows your events one at a time — the whole note, not just a tile — so you can read back what you did, what you ran into and what you learned. It's built for a simple habit: start a [stopwatch](../management/time-tracker.md), name the activity, write notes in the event's note content while you work, stop, and then reflect at the end of the day by stepping through each note.
+The **Reflection** tab shows your events one at a time — the whole note, not just a tile — so you can read back what you did, what you ran into and what you learned. It's for the end of a day you've recorded in your calendar: whether you keep personal notes in each event's body or just give your events clear titles, you step through them in order and read them one by one, without the rest of the calendar in the way.
 
 ## What each event shows
 
@@ -35,12 +35,12 @@ The **Timed / All-day / Both** switch narrows the events you step through:
 | Choice | Steps through |
 |---|---|
 | **Both** | every event of the day, all-day events first |
-| **Timed** | only events with a start and end time — your tracked sessions |
+| **Timed** | only events with a start and end time |
 | **All-day** | only all-day events |
 
 If the event you're reading is still included after switching, it stays on screen.
 
-The switch only lasts while the calendar view is open — close and reopen it and the tab starts from your default again. Set that default per calendar in **Settings → Calendar → Views → Reflection tab: default events** (Both unless you change it). If you mostly reflect on tracked sessions, set it to **Timed** once and the tab always opens that way.
+The switch only lasts while the calendar view is open — close and reopen it and the tab starts from your default again. Set that default per calendar in **Settings → Calendar → Views → Reflection tab: default events** (Both unless you change it). If you mostly reflect on timed events, set it to **Timed** once and the tab always opens that way.
 
 ## On mobile
 
