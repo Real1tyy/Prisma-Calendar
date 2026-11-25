@@ -238,10 +238,12 @@
 		display: none;
 	}
 
+	// Thumb-sized: the pill is the phone's only way back into the session.
 	.prisma-active-session-indicator {
-		padding: 2px 8px;
-		gap: 4px;
+		padding: 4px 10px;
+		gap: 5px;
 		max-width: 140px;
+		min-height: 32px;
 
 		&-title {
 			display: none;
