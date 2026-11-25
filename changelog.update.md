@@ -1,6 +1,6 @@
 ### Added
 
-- **Touch gestures on the calendar**: On a phone or tablet, spread or pinch two fingers on the day or week grid to step through zoom levels (keeping the time between your fingers anchored), swipe left or right to move to the next or previous period, and double-tap a day column header to open that day in day view. See [Calendar View](/docs/features/calendar/calendar-view#zoom-level).
+- **Touch gestures on the calendar**: On a phone or tablet, spread or pinch two fingers on the day or week grid to step through zoom levels (keeping the time between your fingers anchored), quickly swipe left or right to move to the next or previous period, and double-tap a day column header to open that day in day view. See [Calendar View](/docs/features/calendar/calendar-view#zoom-level).
 
 ### Improved
 

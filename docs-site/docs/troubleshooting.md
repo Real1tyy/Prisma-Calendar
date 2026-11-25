@@ -244,6 +244,19 @@ Prisma then renders the template itself and writes each event once, complete. Se
 
 ---
 
+## 📱 Mobile
+
+<details>
+<summary>Inspecting console logs or debugging on iOS / Android</summary>
+
+Start with **Prisma Calendar: Open doctor** and **Prisma Calendar: Open logs** — both work on mobile and capture plugin errors without extra tools.
+
+If you need live browser-style console output, network inspection, or DOM inspection on a phone or tablet, install [vConsole](https://github.com/zhouhua/obsidian-vconsole) from Obsidian's Community Plugins.
+
+</details>
+
+---
+
 ## Still stuck?
 
 If none of the above fixes your issue, I'm happy to help — [open a GitHub issue](https://github.com/Real1tyy/Prisma-Calendar/issues/new/choose) with steps to reproduce, or [send me your feedback](https://matejvavroproductivity.com/feedback?utm_campaign=prisma_calendar&utm_source=docs&utm_medium=troubleshooting&utm_content=feedback).
