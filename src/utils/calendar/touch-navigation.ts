@@ -11,6 +11,15 @@ export const DOUBLE_TAP_MAX_DISTANCE_PX = 30;
 const IGNORED_SWIPE_ORIGIN_SELECTOR = ".fc-toolbar, .prisma-mobile-controls, input, textarea, select, button";
 const DAY_HEADER_SELECTOR = ".fc-col-header-cell[data-date]";
 
+function asElement(target: EventTarget | null): Element | null {
+	if (!target) return null;
+	const node = target as Partial<Node>;
+	if (typeof node.instanceOf === "function") {
+		return node.instanceOf(Element) ? (target as Element) : null;
+	}
+	return "closest" in target && typeof (target as Element).closest === "function" ? (target as Element) : null;
+}
+
 export interface TouchCoords {
 	readonly clientX: number;
 	readonly clientY: number;
@@ -78,8 +87,8 @@ export function attachCalendarTouchNavigation({
 			cancelTouch();
 			return;
 		}
-		const target = e.target;
-		if (target instanceof Element && target.closest(IGNORED_SWIPE_ORIGIN_SELECTOR)) {
+		const target = asElement(e.target);
+		if (target?.closest(IGNORED_SWIPE_ORIGIN_SELECTOR)) {
 			cancelTouch();
 			return;
 		}
@@ -107,7 +116,7 @@ export function attachCalendarTouchNavigation({
 		const dy = end.clientY - start.y;
 
 		if (Math.hypot(dx, dy) <= TAP_MAX_MOVE_PX) {
-			const headerCell = e.target instanceof Element ? e.target.closest<HTMLElement>(DAY_HEADER_SELECTOR) : null;
+			const headerCell = asElement(e.target)?.closest<HTMLElement>(DAY_HEADER_SELECTOR) ?? null;
 			const dateStr = headerCell?.getAttribute("data-date");
 			if (!dateStr) return;
 
@@ -131,7 +140,7 @@ export function attachCalendarTouchNavigation({
 
 	const onDoubleClick = (e: MouseEvent): void => {
 		if (now() - lastTouchDoubleTapTime < 500) return;
-		const headerCell = e.target instanceof Element ? e.target.closest<HTMLElement>(DAY_HEADER_SELECTOR) : null;
+		const headerCell = asElement(e.target)?.closest<HTMLElement>(DAY_HEADER_SELECTOR) ?? null;
 		const dateStr = headerCell?.getAttribute("data-date");
 		if (dateStr) onOpenDay(dateStr);
 	};
