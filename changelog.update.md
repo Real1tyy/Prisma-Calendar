@@ -1,15 +1,3 @@
-### Improved
+### Added
 
-- **Time Tracker & Active Session Control**: Decoupled the stopwatch from the general Create/Edit Event modal into a dedicated **Active Session Control** workflow:
-  - a live ticking session button in the calendar header that takes the capacity readout's place while you track (on desktop and mobile), and a crisp static ring around the tracked event that switches to your break color while you are on a break, both in a **Tracking color** and **Break color** you choose in settings — the ring stays visible through hover, resizing and zooming, even on events too short to show a title, the tracked event grows with the clock on the calendar (at least 5 minutes, then just past the current time), and the calendar jumps and scrolls to the session when it starts;
-  - **Continue stopwatch** in the event context menu, which resumes tracking from the event's own start time instead of resetting it;
-  - an **Active Session** modal with one-click break/continue/stop, a roomy note field that has the cursor when it opens, and inline event renaming (written to your title property when one is configured, otherwise the note is renamed) — on a phone it fits on one screen with thumb-sized controls;
-  - quick actions (**Categories** on `Ctrl/Cmd+Shift+C`, **Edit Event**, **Delete**) and a separate **Restore time-tracking session** command;
-  - the **Enable time tracker** setting is gone: the tracker shows nothing until you start a session, so if you never use it, hide **Trigger stopwatch** and **Continue stopwatch** with **Manage menu items…** instead;
-  - **Restore minimized event modal** is renamed **Restore event modal** and restores only Create/Edit Event drafts (your hotkey keeps working); a minimized draft and a running session are kept side by side, so minimizing one never discards the other and **Restore event modal** stays available while you track.
-
-  See [Time Tracker](/docs/features/management/time-tracker).
-
-### Fixed
-
-- Editing a time-tracked event after renaming it no longer fails with "File not found", and a renamed event shows its new name right away instead of the old one until the calendar catches up.
+- **Deleted-events table in `Prisma.md`**: The `prisma-deleted-events` section now renders as a table of the CalDAV and ICS events you deleted locally — source, account or subscription name, calendar and event UID — instead of raw JSON, with a **Restore** button that lets the next sync import an event again.
