@@ -4,12 +4,12 @@ import {
 	type CommittedFilterInputHandle,
 } from "@real1ty/obsidian-plugins-react";
 import type { App } from "obsidian";
-import { memo, useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
+import { memo, useCallback, useEffect, useRef, type RefObject } from "react";
 
 import { CSS_PREFIX } from "../../constants";
 import type { CalendarBundle } from "../../core/calendar-bundle";
 import type { CalendarEvent } from "../../types/calendar";
-import { createExpressionMatcher, matchesSearch } from "../../utils/filters/logic";
+import { createExpressionMatcher, matchesSearch, type ExpressionMatcher } from "../../utils/filters/logic";
 import { BundleContext } from "../contexts/bundle-context";
 import { FilterPresetSelector } from "./filter-preset-selector";
 
@@ -50,23 +50,29 @@ export const FilterBar = memo(function FilterBar({ onFilterChange, onHandleReady
 	const searchHandle = useRef<CommittedFilterInputHandle>(null);
 	const expressionHandle = useRef<CommittedFilterInputHandle>(null);
 
-	const matcher = useMemo(() => createExpressionMatcher(() => expressionHandle.current?.getValue() ?? ""), []);
+	// Built lazily from callbacks: the matcher's getter reads a ref, which must never happen during render.
+	const matcherRef = useRef<ExpressionMatcher | null>(null);
+	const getMatcher = useCallback(
+		() => (matcherRef.current ??= createExpressionMatcher(() => expressionHandle.current?.getValue() ?? "")),
+		[]
+	);
 
 	const onSearchCommit = useCallback(() => onFilterChange(), [onFilterChange]);
 
 	const onExpressionCommit = useCallback(() => {
-		matcher.invalidate();
+		getMatcher().invalidate();
 		onFilterChange();
-	}, [matcher, onFilterChange]);
+	}, [getMatcher, onFilterChange]);
 
 	const onPresetSelected = useCallback((expression: string) => expressionHandle.current?.setValue(expression), []);
 
 	useEffect(() => {
 		onHandleReady({
 			shouldInclude: (event: CalendarEvent) =>
-				matchesSearch(searchHandle.current?.getValue() ?? "", { title: event.title }) && matcher.evaluate(event.meta),
+				matchesSearch(searchHandle.current?.getValue() ?? "", { title: event.title }) &&
+				getMatcher().evaluate(event.meta),
 		});
-	}, [onHandleReady, matcher]);
+	}, [onHandleReady, getMatcher]);
 
 	return (
 		<div className="prisma-view-filter-bar" data-testid="prisma-filter-bar">
