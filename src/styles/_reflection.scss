@@ -1,0 +1,211 @@
+// ─── Reflection Tab ──────────────────────────────────────────────────
+// One event at a time: a fixed toolbar, a scrolling card, a fixed step bar.
+// The panel is bounded (like Gantt) so only the card scrolls and the step
+// buttons stay reachable on a phone.
+.view-content.prisma-calendar-view-root .prisma-tab-panel[data-tab-id="reflection"] {
+	height: 100%;
+	min-height: 0;
+	flex: 1 1 auto;
+
+	> .prisma-tab-body {
+		height: 100%;
+		min-height: 0;
+		flex: 1 1 auto;
+	}
+}
+
+.prisma-reflection {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+	gap: var(--size-4-3);
+	padding: var(--size-4-3);
+
+	&-toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--size-4-2);
+	}
+
+	&-day-nav {
+		display: flex;
+		align-items: center;
+		gap: var(--size-4-1);
+		min-width: 0;
+	}
+
+	&-day-label {
+		margin-left: var(--size-4-2);
+		font-weight: var(--font-semibold);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	&-nav-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: var(--size-4-1) var(--size-4-2);
+	}
+
+	&-scope {
+		display: inline-flex;
+		border: 1px solid var(--background-modifier-border);
+		border-radius: var(--radius-m);
+		overflow: hidden;
+	}
+
+	// Obsidian styles every `button:not(.clickable-icon)` with a fill and shadow;
+	// the descendant selector outranks it without `!important`.
+	& &-scope-option {
+		border: none;
+		border-radius: 0;
+		box-shadow: none;
+		background: transparent;
+		color: var(--text-muted);
+
+		&[aria-pressed="true"] {
+			background: var(--interactive-accent);
+			color: var(--text-on-accent);
+		}
+	}
+
+	&-body {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow-y: auto;
+	}
+
+	&-card {
+		max-width: 820px;
+		margin: 0 auto;
+		display: flex;
+		flex-direction: column;
+		gap: var(--size-4-4);
+	}
+
+	&-card-header {
+		display: flex;
+		flex-direction: column;
+		gap: var(--size-4-1);
+		padding-bottom: var(--size-4-3);
+		border-bottom: 1px solid var(--background-modifier-border);
+	}
+
+	&-title {
+		margin: 0;
+		font-size: var(--h2-size);
+		line-height: 1.25;
+	}
+
+	&-title-link {
+		color: inherit;
+		cursor: pointer;
+
+		&:hover {
+			color: var(--text-accent);
+		}
+	}
+
+	&-time {
+		color: var(--text-muted);
+	}
+
+	&-categories {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--size-4-1);
+	}
+
+	&-category {
+		padding: 0 var(--size-4-2);
+		border: 1px solid var(--background-modifier-border);
+		border-left-width: 4px;
+		border-radius: var(--radius-s);
+		font-size: var(--font-ui-small);
+	}
+
+	&-section {
+		display: flex;
+		flex-direction: column;
+		gap: var(--size-4-2);
+	}
+
+	&-section-title {
+		font-size: var(--font-ui-smaller);
+		font-weight: var(--font-semibold);
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		color: var(--text-faint);
+	}
+
+	&-note-body {
+		user-select: text;
+	}
+
+	&-empty,
+	&-empty-note {
+		color: var(--text-muted);
+		font-style: italic;
+	}
+
+	&-empty {
+		text-align: center;
+		padding: var(--size-4-8) 0;
+	}
+
+	&-event-nav {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--size-4-2);
+		padding-top: var(--size-4-2);
+		border-top: 1px solid var(--background-modifier-border);
+	}
+
+	&-step {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--size-4-1);
+	}
+
+	&-counter {
+		font-variant-numeric: tabular-nums;
+		color: var(--text-muted);
+	}
+}
+
+@media (width <= 768px) {
+	.prisma-reflection {
+		padding: var(--size-4-2);
+
+		&-toolbar {
+			flex-direction: column;
+			align-items: stretch;
+		}
+
+		&-scope {
+			align-self: stretch;
+		}
+
+		&-scope-option {
+			flex: 1 1 0;
+		}
+
+		&-nav-button,
+		&-today,
+		&-scope-option,
+		&-step {
+			min-height: 44px;
+		}
+
+		&-step {
+			flex: 1 1 0;
+			justify-content: center;
+		}
+	}
+}

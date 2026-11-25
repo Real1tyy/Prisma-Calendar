@@ -2,7 +2,7 @@
 
 import useBaseUrl from "@docusaurus/useBaseUrl";
 
-The calendar view features a tab bar in the view header with eight tabs. Each tab provides a different perspective on your calendar data. Tabs render lazily — content loads only when you switch to a tab for the first time.
+The calendar view features a tab bar in the view header with nine tabs. Each tab provides a different perspective on your calendar data. Tabs render lazily — content loads only when you switch to a tab for the first time.
 
 <div className="video-container" style={{"textAlign": "center", "marginBottom": "2em"}}>
   <video controls autoPlay loop muted playsInline style={{"width": "100%", "maxWidth": "800px", "borderRadius": "8px"}}>
@@ -47,6 +47,10 @@ A two-column resizable layout pairing a month-locked heatmap on the left with a 
 ## [Dual Daily](./dual-daily.md)
 
 Two independent daily calendars side by side for comparing days or dragging events between dates.
+
+## [Reflection](./reflection.md)
+
+One event at a time, with its properties and the full note rendered as Markdown — step through a day's notes with the arrow keys or the Previous / Next buttons to reflect on what you did.
 
 ## [Dashboard](./dashboard.md) (Pro)
 

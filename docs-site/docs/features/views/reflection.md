@@ -1,0 +1,47 @@
+---
+sidebar_label: Reflection
+---
+
+# Reflection
+
+The **Reflection** tab shows your events one at a time — the whole note, not just a tile — so you can read back what you did, what you ran into and what you learned. It's built for a simple habit: start a [stopwatch](../management/time-tracker.md), name the activity, write notes in the event's note content while you work, stop, and then reflect at the end of the day by stepping through each note.
+
+## What each event shows
+
+- **Title**, with its icon — click it to open the note.
+- **Time**: start, end and duration for a timed event; the date or date range for an all-day event.
+- **Categories**, each marked with its category color.
+- **Properties**: the properties you chose as display properties for timed or all-day events (Settings → Properties), the same split the **Enlarge** preview uses.
+- **Other properties**: every remaining non-empty property that isn't one Prisma manages itself.
+- **Notes**: the note's body, rendered exactly like Obsidian's reading view — headings, lists, callouts, embeds and clickable links. A note with nothing below its frontmatter says so.
+
+Only events with their own note appear. Recurring occurrences that haven't been turned into a note, holidays and virtual events are left out, as are skipped events.
+
+## Navigating
+
+- **Previous / Next** buttons at the bottom move to the previous or next event; the counter between them shows where you are, like `2 / 6`.
+- **← / →** do the same on desktop once you've clicked anywhere inside the tab.
+- Moving past the last event of a day continues with the next day's first event, and moving back from the first goes to the previous day's last event — so you can skim a whole week without leaving the tab. A day with nothing to show says so, and the buttons keep moving past it.
+- The day controls at the top jump a whole day back or forward, and **Today** returns to today.
+
+The tab opens on today.
+
+## Choosing which events to include
+
+The **Timed / All-day / Both** switch narrows the events you step through:
+
+| Choice | Steps through |
+|---|---|
+| **Both** | every event of the day, all-day events first |
+| **Timed** | only events with a start and end time — your tracked sessions |
+| **All-day** | only all-day events |
+
+If the event you're reading is still included after switching, it stays on screen. The choice is saved per calendar.
+
+## On mobile
+
+All controls are buttons sized for touch. At phone width the day controls and the scope switch stack above the note, the note scrolls on its own, and the **Previous / Next** bar stays at the bottom of the screen.
+
+## Showing the tab
+
+The tab is visible by default. If you've customized your tab layout, turn it on from the tab manager — see [Tabbed Views](./tabbed-views.md#managing-tabs).

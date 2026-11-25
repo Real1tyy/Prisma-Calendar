@@ -36,7 +36,7 @@ JavaScript expressions map frontmatter to colors (`Priority === 'High'` → `#ef
 Daily, weekly, monthly, and all-time views with pie charts and breakdown tables. Dual aggregation modes (Event Name vs Category), break time support, smart grouping, period navigation, and paginated tables (20 entries per page).
 
 ### [Tabbed Views](./views/tabbed-views)
-Persistent tab bar with Calendar (month/week/day/list), [Timeline](./views/timeline), [Daily+Stats](./views/daily-stats), and [Dual Daily](./views/dual-daily) — plus Pro-only [Heatmap](./views/heatmap), [Gantt](./views/gantt), and [Dashboard](./views/dashboard). Tabs can be reordered, renamed, and hidden. Group tabs support nested subtabs.
+Persistent tab bar with Calendar (month/week/day/list), [Timeline](./views/timeline), [Daily+Stats](./views/daily-stats), [Dual Daily](./views/dual-daily), and [Reflection](./views/reflection) — plus Pro-only [Heatmap](./views/heatmap), [Gantt](./views/gantt), and [Dashboard](./views/dashboard). Tabs can be reordered, renamed, and hidden. Group tabs support nested subtabs.
 
 ### [Calendar View](./calendar/calendar-view)
 Month, week, day, and list views with a fully customizable toolbar, CTRL+scroll zoom, display density options, event text coloring, sticky headers, event overlap control, and customizable time ranges.

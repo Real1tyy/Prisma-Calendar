@@ -30,6 +30,7 @@ import {
 	computeNotificationSystemPropKeys,
 	computeSystemPropKeys,
 } from "../utils/frontmatter/classifications";
+import { ReflectionScopeSchema } from "../utils/reflection/reflection-navigation";
 import { AI_DEFAULTS } from "./ai";
 import { CalDAVSettingsSchema, ICSSubscriptionSettingsSchema } from "./integrations";
 import {
@@ -799,6 +800,7 @@ const CalendarSettingsSchema = z
 		categoryAssignmentPresets: z.array(CategoryAssignmentPresetSchema).catch([]), // Custom category assignment rules based on event name
 		activeTab: TabbedContainerStateSchema.optional().catch(undefined), // Persisted tab state (active tab, visibility, order)
 		pageHeaderState: PageHeaderStateSchema.optional().catch(undefined), // Persisted page header button state
+		reflectionEventScope: ReflectionScopeSchema.catch("both"), // Which events the Reflection tab walks through
 		contextMenuItems: z.array(ContextMenuItemSchema).catch([...DEFAULT_CONTEXT_MENU_ITEMS]), // Legacy: simple list of enabled item IDs (kept for backward compatibility)
 		contextMenuState: ContextMenuStateSchema.optional().catch(undefined), // Persisted context menu state (order, renames, icons, colors)
 		ganttContextMenuState: ContextMenuStateSchema.optional().catch(undefined), // Persisted gantt bar context menu state

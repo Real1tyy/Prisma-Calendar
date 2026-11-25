@@ -46,6 +46,7 @@ const sidebars: SidebarsConfig = {
 						"features/views/monthly-calendar-stats",
 						"features/views/heatmap-monthly-stats",
 						"features/views/dual-daily",
+						"features/views/reflection",
 						"features/views/dashboard",
 						"features/views/gantt",
 						"features/views/bases-calendar-view",

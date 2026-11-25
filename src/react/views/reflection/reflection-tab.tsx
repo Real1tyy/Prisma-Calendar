@@ -1,0 +1,206 @@
+import { ObsidianIcon, useApp, useSchemaField } from "@real1ty/obsidian-plugins-react";
+import { DateTime } from "luxon";
+import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
+
+import { cls, tid } from "../../../constants";
+import type { CalendarEvent } from "../../../types/calendar";
+import {
+	filterReflectionEvents,
+	REFLECTION_SCOPE_LABELS,
+	reflectionDayRange,
+	ReflectionScopeSchema,
+	resolveReflectionIndex,
+	shiftDay,
+	stepReflectionCursor,
+	type ReflectionCursor,
+	type ReflectionDirection,
+	type ReflectionScope,
+} from "../../../utils/reflection/reflection-navigation";
+import { useBundle } from "../../contexts/bundle-context";
+import { useBundleChanges } from "../../hooks/use-bundle-changes";
+import { ReflectionEventCard } from "./reflection-event-card";
+
+const REFRESH_DEBOUNCE_MS = 100;
+
+export interface ReflectionTabHandle {
+	prev(): void;
+	next(): void;
+}
+
+interface ReflectionTabProps {
+	handleRef?: Ref<ReflectionTabHandle>;
+}
+
+function todayIso(): string {
+	return DateTime.now().toISODate() ?? "";
+}
+
+interface IconButtonProps {
+	icon: string;
+	label: string;
+	testId: string;
+	onClick: () => void;
+	disabled?: boolean;
+}
+
+function IconButton({ icon, label, testId, onClick, disabled }: IconButtonProps) {
+	return (
+		<button
+			type="button"
+			className={cls("reflection-nav-button")}
+			aria-label={label}
+			title={label}
+			onClick={onClick}
+			disabled={disabled}
+			data-testid={testId}
+		>
+			<ObsidianIcon icon={icon} />
+		</button>
+	);
+}
+
+export const ReflectionTab = memo(function ReflectionTab({ handleRef }: ReflectionTabProps) {
+	const app = useApp();
+	const bundle = useBundle();
+	const [scope, setScope] = useSchemaField(bundle.settingsStore, "reflectionEventScope");
+	const [cursor, setCursor] = useState<ReflectionCursor>(() => ({ day: todayIso(), target: "first" }));
+	const [loaded, setLoaded] = useState<{ day: string; events: CalendarEvent[] } | null>(null);
+	const changeToken = useBundleChanges(bundle, { debounceMs: REFRESH_DEBOUNCE_MS });
+
+	useEffect(() => {
+		let cancelled = false;
+		const day = cursor.day;
+		void bundle.eventStore.getEvents(reflectionDayRange(day)).then((events) => {
+			if (!cancelled) setLoaded({ day, events });
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [bundle, cursor.day, changeToken]);
+
+	const events = useMemo(
+		() => (loaded?.day === cursor.day ? filterReflectionEvents(loaded.events, scope) : null),
+		[loaded, cursor.day, scope]
+	);
+	const count = events?.length ?? 0;
+	const index = resolveReflectionIndex(cursor.target, count);
+	const current = events && index !== -1 ? events[index] : undefined;
+
+	// Read through a ref so the imperative handle (bound once by the tab's key
+	// handlers) always steps from the latest cursor and loaded count.
+	const latest = useRef({ events, cursor });
+	latest.current = { events, cursor };
+
+	const step = useCallback((direction: ReflectionDirection) => {
+		const { events: list, cursor: at } = latest.current;
+		// Before the day's events arrive the count is unknown; stepping then would
+		// treat a full day as empty and skip it.
+		if (list === null) return;
+		setCursor(stepReflectionCursor(at, direction, list.length));
+	}, []);
+
+	useImperativeHandle(handleRef, () => ({ prev: () => step("prev"), next: () => step("next") }), [step]);
+
+	const goToDay = useCallback((day: string) => setCursor({ day, target: "first" }), []);
+
+	// Narrowing keeps the event you are reading when it survives the new scope.
+	const changeScope = useCallback(
+		(next: ReflectionScope) => {
+			setScope(next);
+			if (!loaded || loaded.day !== cursor.day || !current) return;
+			const kept = filterReflectionEvents(loaded.events, next).findIndex((e) => e.id === current.id);
+			setCursor({ day: cursor.day, target: kept === -1 ? "first" : kept });
+		},
+		[setScope, loaded, cursor.day, current]
+	);
+	const dayLabel = DateTime.fromISO(cursor.day).toLocaleString({
+		weekday: "long",
+		month: "long",
+		day: "numeric",
+		year: "numeric",
+	});
+	const isToday = cursor.day === todayIso();
+
+	return (
+		<div className={cls("reflection")} data-testid={tid("reflection")}>
+			<div className={cls("reflection-toolbar")}>
+				<div className={cls("reflection-day-nav")}>
+					<IconButton
+						icon="chevrons-left"
+						label="Previous day"
+						testId={tid("reflection-prev-day")}
+						onClick={() => goToDay(shiftDay(cursor.day, -1))}
+					/>
+					<button
+						type="button"
+						className={cls("reflection-today")}
+						onClick={() => goToDay(todayIso())}
+						disabled={isToday}
+						data-testid={tid("reflection-today")}
+					>
+						Today
+					</button>
+					<IconButton
+						icon="chevrons-right"
+						label="Next day"
+						testId={tid("reflection-next-day")}
+						onClick={() => goToDay(shiftDay(cursor.day, 1))}
+					/>
+					<span className={cls("reflection-day-label")} data-testid={tid("reflection-day-label")}>
+						{dayLabel}
+					</span>
+				</div>
+				<div className={cls("reflection-scope")} role="group" aria-label="Events to include">
+					{ReflectionScopeSchema.options.map((option) => (
+						<button
+							key={option}
+							type="button"
+							className={cls("reflection-scope-option")}
+							aria-pressed={scope === option}
+							onClick={() => changeScope(option)}
+							data-testid={tid(`reflection-scope-${option}`)}
+						>
+							{REFLECTION_SCOPE_LABELS[option]}
+						</button>
+					))}
+				</div>
+			</div>
+
+			<div className={cls("reflection-body")}>
+				{current ? (
+					<ReflectionEventCard key={current.id} app={app} bundle={bundle} event={current} />
+				) : (
+					<div className={cls("reflection-empty")} data-testid={tid("reflection-empty")}>
+						{events === null
+							? "Loading…"
+							: scope === "both"
+								? "No events on this day."
+								: `No ${REFLECTION_SCOPE_LABELS[scope].toLowerCase()} events on this day.`}
+					</div>
+				)}
+			</div>
+
+			<div className={cls("reflection-event-nav")}>
+				<button
+					type="button"
+					className={cls("reflection-step")}
+					onClick={() => step("prev")}
+					data-testid={tid("reflection-prev")}
+				>
+					<ObsidianIcon icon="chevron-left" /> Previous
+				</button>
+				<span className={cls("reflection-counter")} data-testid={tid("reflection-counter")}>
+					{count === 0 ? "0 / 0" : `${index + 1} / ${count}`}
+				</span>
+				<button
+					type="button"
+					className={cls("reflection-step")}
+					onClick={() => step("next")}
+					data-testid={tid("reflection-next")}
+				>
+					Next <ObsidianIcon icon="chevron-right" />
+				</button>
+			</div>
+		</div>
+	);
+});

@@ -1,6 +1,6 @@
 {
 	"$schema": "../../scripts/utils/css-allowlist.schema.json",
-	"externalClasses": [],
+	"externalClasses": ["markdown-rendered"],
 	"undefinedClasses": [
 		{
 			"pattern": "mod-cancel",
