@@ -415,17 +415,11 @@ The **Open Current Note in Calendar** command provides quick navigation from any
 -   **Function**: Opens the main Prisma Calendar view/interface
 -   **Use Case**: Quick access to calendar overview
 
-### Restore Event Modal
+### Restore Minimized Event Modal
 
--   **Function**: Restores a previously minimized Create or Edit Event modal
--   **Use Case**: Resume creating or editing an event after minimizing the modal
--   **Availability**: Whenever a minimized Create or Edit Event draft exists — independent of a running time-tracking session, which has its own **Restore Time-Tracking Session** command
-
-### Restore Time-Tracking Session
-
--   **Function**: Opens the Active Session modal for the running or paused time-tracking session
--   **Availability**: Shown only while a session is active
--   **See Also**: [Time Tracker documentation](../management/time-tracker.md)
+-   **Function**: Restores a previously minimized event creation/edit modal
+-   **Use Case**: Resume event creation after minimizing the modal
+-   **See Also**: [Time Tracker documentation](../management/time-tracker.md) for minimize functionality
 
 ### Assign Categories to Minimized Event
 
