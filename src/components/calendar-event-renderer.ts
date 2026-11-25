@@ -44,6 +44,20 @@ export function resolveTrackedTileState(
 	return { tracked, onBreak: tracked && state === "paused" };
 }
 
+const MINUTE_MS = 60_000;
+const MIN_TRACKED_DURATION_MS = 5 * MINUTE_MS;
+
+/**
+ * Where the tracked event's tile should end on screen right now: never shorter
+ * than five minutes, otherwise one minute past the current minute, so the tile
+ * grows with the clock and the now-line stays just inside it. Display only —
+ * the file's End Date is written by the session on its own cadence.
+ */
+export function projectTrackedEnd(start: Date, now: number): Date {
+	const currentMinute = Math.floor(now / MINUTE_MS) * MINUTE_MS;
+	return new Date(Math.max(start.getTime() + MIN_TRACKED_DURATION_MS, currentMinute + MINUTE_MS));
+}
+
 const TRACKED_TILE_CLASSES = [cls("event-tracked"), cls("event-tracked-break")] as const;
 
 /** Event extendedProp mirroring a tile's tracking classes; changing it makes FullCalendar re-render the tile. */
