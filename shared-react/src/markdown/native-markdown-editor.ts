@@ -13,6 +13,8 @@ export interface NativeMarkdownEditor {
 	/** Replaces the content without reporting it through `onChange`. */
 	setValue(value: string): void;
 	focus(): void;
+	/** True while Obsidian's Vim key bindings hold the editor in insert or visual mode. */
+	isInVimEditingMode(): boolean;
 	/** The element that receives keystrokes — where a test id belongs. */
 	readonly contentEl: HTMLElement | null;
 	destroy(): void;
@@ -38,10 +40,16 @@ interface InternalEditorOwner {
 	editor?: unknown;
 }
 
+interface VimState {
+	insertMode?: boolean;
+	visualMode?: boolean;
+}
+
 interface InternalMarkdownEditor {
 	set(value: string, clear?: boolean): void;
 	get?(): string;
-	editor?: { getValue(): string; focus(): void };
+	// `cm` is the CodeMirror view; with Vim on, its `cm` adapter carries the Vim state.
+	editor?: { getValue(): string; focus(): void; cm?: { cm?: { state?: { vim?: VimState } } } };
 	containerEl?: HTMLElement;
 	owner?: InternalEditorOwner;
 	unload?(): void;
@@ -147,6 +155,10 @@ export function createNativeMarkdownEditor(options: NativeMarkdownEditorOptions)
 			}
 		},
 		focus: () => instance.editor?.focus(),
+		isInVimEditingMode() {
+			const vim = instance.editor?.cm?.cm?.state?.vim;
+			return Boolean(vim?.insertMode || vim?.visualMode);
+		},
 		get contentEl() {
 			return options.container.querySelector<HTMLElement>(".cm-content");
 		},
