@@ -1483,10 +1483,25 @@
 	// 100px over the base height when the viewport has it. The rest of the modal
 	// is ~560px tall, so the clamp gives the notes back to a short viewport
 	// rather than making the modal scroll.
+	// The shared note input fills this box: the mode tabs on top, the editor (or
+	// the Raw textarea) taking the rest and scrolling inside it.
 	&-notes {
+		display: flex;
+		flex-direction: column;
 		width: 100%;
-		height: clamp(6rem, calc(100dvh - 560px), calc(6rem + 100px));
-		resize: vertical;
+		height: clamp(8rem, calc(100dvh - 560px), calc(8rem + 100px));
+
+		.prisma-markdown-note-input {
+			flex: 1 1 auto;
+			min-height: 0;
+		}
+
+		.prisma-markdown-note-input-editor,
+		.prisma-markdown-note-input-raw {
+			flex: 1 1 auto;
+			min-height: 0;
+			overflow-y: auto;
+		}
 	}
 
 	&-footer {

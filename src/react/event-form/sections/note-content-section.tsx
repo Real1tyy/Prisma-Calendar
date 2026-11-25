@@ -1,5 +1,5 @@
 import { extractContentAfterFrontmatter } from "@real1ty/obsidian-plugins";
-import { TextareaInput } from "@real1ty/obsidian-plugins-react";
+import { MarkdownNoteInput } from "@real1ty/obsidian-plugins-react";
 import { TFile, type App } from "obsidian";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useController, type UseFormReturn } from "react-hook-form";
@@ -96,7 +96,7 @@ export const NoteContentSection = memo(function NoteContentSection({
 			// debounced, and an external write arriving before it commits would
 			// otherwise still see a clean field and replace the draft. Only the ref
 			// is touched here — notifying the parent would re-render mid-edit and
-			// resync the textarea's draft back to the not-yet-committed value.
+			// resync the input's draft back to the not-yet-committed value.
 			onInputCapture={() => {
 				dirtyRef.current = true;
 			}}
@@ -104,14 +104,14 @@ export const NoteContentSection = memo(function NoteContentSection({
 			<h3 className="prisma-note-content-heading" data-testid="prisma-event-field-content-label">
 				Note content
 			</h3>
-			<TextareaInput
+			<MarkdownNoteInput
 				value={field.value}
 				onChange={(content) => {
 					markContentDirty();
 					field.onChange(content);
 				}}
-				rows={8}
-				debounceMs={0}
+				sourcePath={filePath ?? undefined}
+				minHeight="10rem"
 				testId="prisma-event-control-content"
 			/>
 			{conflicted && (
