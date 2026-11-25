@@ -191,6 +191,9 @@
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 0.75rem;
+	// Shrinks with a phone-width modal instead of pushing the body into a sideways scroll.
+	flex: 1 1 auto;
+	min-width: 0;
 }
 
 .prisma-assign-categories-button {
@@ -221,7 +224,7 @@
 
 .prisma-participant-input {
 	flex: 1;
-	min-width: 120px;
+	min-width: 0;
 	padding: 0.3rem 0.6rem;
 	border: 1px solid var(--background-modifier-border);
 	border-radius: 4px;
