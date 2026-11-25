@@ -228,12 +228,21 @@
 		}
 	}
 
+	// A tracked event is almost always also the "upcoming" (in-progress) one, and
+	// that highlight's glow — including its :hover / :focus variants — would
+	// otherwise paint over the ring, so every interaction state is restated here.
 	.fc-event.prisma-calendar-event.prisma-event-tracked {
-		z-index: 12;
-		box-shadow:
-			0 0 0 2px var(--background-primary),
-			0 0 0 4px var(--prisma-tracking-ring);
-		transition: box-shadow 0.2s ease;
+		&,
+		&:hover,
+		&:active,
+		&:focus {
+			z-index: 12;
+			box-shadow:
+				0 0 0 2px var(--background-primary),
+				0 0 0 4px var(--prisma-tracking-ring);
+			filter: none;
+			transition: box-shadow 0.2s ease;
+		}
 	}
 
 	.fc-list-event.prisma-calendar-event.prisma-event-tracked {
