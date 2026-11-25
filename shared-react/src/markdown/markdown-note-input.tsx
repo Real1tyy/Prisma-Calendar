@@ -1,0 +1,143 @@
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+
+import { useApp } from "../contexts/app-context";
+import { useScopedStyles } from "../hooks/styles/use-styles";
+import { testIdAttr } from "../utils/test-id";
+import { buildMarkdownNoteInputStyles } from "./markdown-note-input.styles";
+import {
+	createNativeMarkdownEditor,
+	isNativeMarkdownEditorAvailable,
+	type NativeMarkdownEditor,
+} from "./native-markdown-editor";
+
+export type MarkdownNoteInputMode = "markdown" | "raw";
+
+export interface MarkdownNoteInputProps {
+	value: string;
+	onChange: (value: string) => void;
+	/** The note being edited — resolves links and embeds in Markdown mode. */
+	sourcePath?: string | undefined;
+	placeholder?: string | undefined;
+	/** Lands on the element that takes keystrokes in either mode; tabs get `-mode-<mode>`. */
+	testId?: string | undefined;
+	/** Filled with the element that takes keystrokes, for focus management. */
+	inputRef?: RefObject<HTMLElement | null> | undefined;
+	/** Height of the editing area before it grows with its content. */
+	minHeight?: string | undefined;
+}
+
+const MODE_LABELS: Record<MarkdownNoteInputMode, string> = { markdown: "Markdown", raw: "Raw" };
+const MODES: readonly MarkdownNoteInputMode[] = ["markdown", "raw"];
+
+/**
+ * A note body editor: Obsidian's own live-preview editor in Markdown mode (the
+ * default), a plain textarea in Raw mode. The mode is per instance and never
+ * persisted. Without the native editor only Raw is offered. See
+ * [[decision-markdown-content-renders-and-edits-natively-through-shared-primitives]].
+ */
+export const MarkdownNoteInput = memo(function MarkdownNoteInput({
+	value,
+	onChange,
+	sourcePath,
+	placeholder,
+	testId,
+	inputRef,
+	minHeight = "8em",
+}: MarkdownNoteInputProps) {
+	const app = useApp();
+	const { cls } = useScopedStyles("markdown-note-input", buildMarkdownNoteInputStyles);
+	const detected = useMemo(() => isNativeMarkdownEditorAvailable(app), [app]);
+	// Detection can pass and construction still fail on an Obsidian change; the
+	// input then stays on Raw for its lifetime rather than showing an empty box.
+	const [nativeFailed, setNativeFailed] = useState(false);
+	const nativeAvailable = detected && !nativeFailed;
+	const [selectedMode, setSelectedMode] = useState<MarkdownNoteInputMode>("markdown");
+	const mode: MarkdownNoteInputMode = nativeAvailable ? selectedMode : "raw";
+
+	const onChangeRef = useRef(onChange);
+	const valueRef = useRef(value);
+	useLayoutEffect(() => {
+		onChangeRef.current = onChange;
+		valueRef.current = value;
+	});
+
+	const editorHostRef = useRef<HTMLDivElement>(null);
+	const editorRef = useRef<NativeMarkdownEditor | null>(null);
+	const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+	useEffect(() => {
+		if (mode !== "markdown") return;
+		const host = editorHostRef.current;
+		if (!host) return;
+		const editor = createNativeMarkdownEditor({
+			app,
+			container: host,
+			value: valueRef.current,
+			sourcePath,
+			onChange: (next) => {
+				valueRef.current = next;
+				onChangeRef.current(next);
+			},
+		});
+		if (!editor) {
+			setNativeFailed(true);
+			return;
+		}
+		editorRef.current = editor;
+		const contentEl = editor.contentEl;
+		if (contentEl && testId) contentEl.setAttribute("data-testid", testId);
+		if (inputRef) inputRef.current = contentEl;
+		return () => {
+			editor.destroy();
+			editorRef.current = null;
+			if (inputRef) inputRef.current = null;
+		};
+	}, [app, mode, sourcePath, testId, inputRef]);
+
+	// An outside change (a reload from disk, a reset) reaches the live editor
+	// without being reported back as the user's edit.
+	useEffect(() => {
+		editorRef.current?.setValue(value);
+	}, [value]);
+
+	useLayoutEffect(() => {
+		if (mode === "raw" && inputRef) inputRef.current = textareaRef.current;
+	}, [mode, inputRef]);
+
+	return (
+		<div className={cls("")}>
+			{nativeAvailable && (
+				<div className={cls("modes")} role="group" aria-label="Editor mode">
+					{MODES.map((option) => (
+						<button
+							key={option}
+							type="button"
+							className={cls("mode")}
+							aria-pressed={mode === option}
+							onClick={() => setSelectedMode(option)}
+							{...testIdAttr(testId ? `${testId}-mode-${option}` : undefined)}
+						>
+							{MODE_LABELS[option]}
+						</button>
+					))}
+				</div>
+			)}
+			{mode === "markdown" ? (
+				<div ref={editorHostRef} className={cls("editor")} style={{ minHeight }} />
+			) : (
+				<textarea
+					ref={textareaRef}
+					className={`setting-input ${cls("raw")}`}
+					style={{ minHeight }}
+					placeholder={placeholder}
+					value={value}
+					onChange={(e) => {
+						valueRef.current = e.target.value;
+						onChange(e.target.value);
+					}}
+					{...testIdAttr(testId)}
+				/>
+			)}
+		</div>
+	);
+});

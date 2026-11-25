@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
  * Returns a React `onKeyDown` handler that fires `submit` when the user
  * presses Enter inside the bound element, mirroring native form semantics:
  *
- *   - skips `<textarea>` (Enter inserts a newline)
+ *   - skips `<textarea>` and editable content such as Obsidian's editor
+ *     (Enter inserts a newline)
  *   - skips `<button>` (Enter triggers click)
  *   - skips `<select>` (Enter confirms the option)
  *   - respects React synthetic `stopPropagation` from descendant inputs that
@@ -27,6 +28,7 @@ export function useEnterToSubmit<T extends HTMLElement = HTMLDivElement>(
 		if (event.key !== "Enter") return;
 		const target = event.target as HTMLElement | null;
 		if (target?.instanceOf(HTMLTextAreaElement)) return;
+		if (target?.closest('[contenteditable]:not([contenteditable="false"])')) return;
 		if (target?.instanceOf(HTMLButtonElement)) return;
 		if (target?.instanceOf(HTMLSelectElement)) return;
 		event.preventDefault();
