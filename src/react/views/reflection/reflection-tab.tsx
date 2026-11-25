@@ -17,14 +17,17 @@ import type { CalendarEvent } from "../../../types/calendar";
 import { attachCalendarTouchNavigation } from "../../../utils/calendar/touch-navigation";
 import {
 	filterReflectionEvents,
+	firstReflectionDay,
 	REFLECTION_SCOPE_LABELS,
 	reflectionDayRange,
+	reflectionIntervalRange,
 	ReflectionScopeSchema,
 	resolveReflectionIndex,
 	shiftDay,
 	stepReflectionCursor,
 	type ReflectionCursor,
 	type ReflectionDirection,
+	type ReflectionInterval,
 	type ReflectionScope,
 } from "../../../utils/reflection/reflection-navigation";
 import { useBundle } from "../../contexts/bundle-context";
@@ -43,11 +46,17 @@ const REFLECTION_IGNORED_SWIPE_ORIGINS = "input, textarea, select, button, .cm-e
 export interface ReflectionTabHandle {
 	prev(): void;
 	next(): void;
+	/** Jumps to the calendar's interval when it moved since the last sync. */
+	syncToCalendar(): void;
 }
 
 interface ReflectionTabProps {
 	handleRef?: Ref<ReflectionTabHandle>;
+	/** The calendar's visible interval, or null before the calendar has rendered. */
+	calendarInterval?: () => ReflectionInterval | null;
 }
+
+const intervalKey = (interval: ReflectionInterval): string => `${interval.start}/${interval.end}`;
 
 function todayIso(): string {
 	return DateTime.now().toISODate();
@@ -77,7 +86,7 @@ function IconButton({ icon, label, testId, onClick, disabled }: IconButtonProps)
 	);
 }
 
-export const ReflectionTab = memo(function ReflectionTab({ handleRef }: ReflectionTabProps) {
+export const ReflectionTab = memo(function ReflectionTab({ handleRef, calendarInterval }: ReflectionTabProps) {
 	const app = useApp();
 	const bundle = useBundle();
 	// Session-only: the setting seeds it, switching never writes back.
@@ -95,7 +104,11 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef }: Reflecti
 	const toggleSection = useCallback((section: ReflectionPropertySection, next: boolean) => {
 		setCollapsed((prev) => ({ ...prev, [section]: next }));
 	}, []);
-	const [cursor, setCursor] = useState<ReflectionCursor>(() => ({ day: todayIso(), target: "first" }));
+	// Open where the calendar is; the first event's day replaces this once known.
+	const [cursor, setCursor] = useState<ReflectionCursor>(() => ({
+		day: calendarInterval?.()?.start ?? todayIso(),
+		target: "first",
+	}));
 	const [loaded, setLoaded] = useState<{ day: string; events: CalendarEvent[] } | null>(null);
 	const changeToken = useBundleChanges(bundle, { debounceMs: REFRESH_DEBOUNCE_MS });
 
@@ -120,9 +133,9 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef }: Reflecti
 
 	// Read through a ref so the imperative handle (bound once by the tab's key
 	// handlers) always steps from the latest cursor and loaded count.
-	const latest = useRef({ events, cursor });
+	const latest = useRef({ events, cursor, scope });
 	useLayoutEffect(() => {
-		latest.current = { events, cursor };
+		latest.current = { events, cursor, scope };
 	});
 
 	const step = useCallback((direction: ReflectionDirection) => {
@@ -133,7 +146,33 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef }: Reflecti
 		setCursor(stepReflectionCursor(at, direction, list.length));
 	}, []);
 
-	useImperativeHandle(handleRef, () => ({ prev: () => step("prev"), next: () => step("next") }), [step]);
+	// Follows calendar navigation, not tab switches: an unchanged interval keeps
+	// the reader's place, so leaving for another tab and back loses nothing.
+	const syncedInterval = useRef<string | null>(null);
+	// The host may pass a new getter on every render; syncing is tied to mount and
+	// tab activation, never to that identity.
+	const intervalSource = useRef(calendarInterval);
+	useLayoutEffect(() => {
+		intervalSource.current = calendarInterval;
+	});
+	const syncToCalendar = useCallback(() => {
+		const interval = intervalSource.current?.();
+		if (!interval || intervalKey(interval) === syncedInterval.current) return;
+		syncedInterval.current = intervalKey(interval);
+		const from = latest.current.cursor;
+		void bundle.eventStore.getEvents(reflectionIntervalRange(interval)).then((intervalEvents) => {
+			if (syncedInterval.current !== intervalKey(interval)) return;
+			const day = firstReflectionDay(intervalEvents, latest.current.scope, interval);
+			// The reader stepped while this loaded — their choice wins.
+			setCursor((prev) => (prev === from ? { day, target: "first" } : prev));
+		});
+	}, [bundle]);
+	useEffect(syncToCalendar, [syncToCalendar]);
+
+	useImperativeHandle(handleRef, () => ({ prev: () => step("prev"), next: () => step("next"), syncToCalendar }), [
+		step,
+		syncToCalendar,
+	]);
 
 	const rootRef = useRef<HTMLDivElement>(null);
 	useEffect(() => {

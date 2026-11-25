@@ -27,7 +27,7 @@ Only events with their own note appear. Recurring occurrences that haven't been 
 - Moving past the last event of a day continues with the next day's first event, and moving back from the first goes to the previous day's last event — so you can skim a whole week without leaving the tab. A day with nothing to show says so, and the buttons keep moving past it.
 - The day controls at the top jump a whole day back or forward, **Today** returns to today, and the date picker next to the day's name jumps straight to any day.
 
-The tab opens on today.
+The tab opens where your calendar is: on the first event of the day, week or month the calendar shows (in the events the **Timed / All-day / Both** switch includes), or on the first day of that range when it has none. Move the calendar to another week, day or month and Reflection follows the next time you open it; switch tabs without moving the calendar and it stays on the event you were reading. Until the calendar has been shown, it opens on today.
 
 ## Choosing which events to include
 
