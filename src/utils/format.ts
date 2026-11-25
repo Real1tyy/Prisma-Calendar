@@ -137,24 +137,20 @@ export function categorizeProperties(
 	displayProperties: [string, unknown][];
 	otherProperties: [string, unknown][];
 } {
-	const internalProperties = getInternalProperties(settings);
 	const displayPropertiesList = allDay
 		? settings.frontmatterDisplayPropertiesAllDay
 		: settings.frontmatterDisplayProperties;
+	// Exactly what the calendar tile shows: the configured list, in its order,
+	// including a property Prisma also manages (Location, Participants…).
+	const displayProperties = getDisplayProperties(frontmatter, displayPropertiesList);
 	const displayPropertyKeys = new Set(displayPropertiesList);
+	const internalProperties = getInternalProperties(settings);
 
-	const displayProperties: [string, unknown][] = [];
 	const otherProperties: [string, unknown][] = [];
-
 	for (const [key, value] of Object.entries(frontmatter)) {
-		if (internalProperties.has(key) || !isNotEmpty(value)) continue;
+		if (displayPropertyKeys.has(key) || internalProperties.has(key) || !isNotEmpty(value)) continue;
 		if (settings.skipUnderscoreProperties && key.startsWith("_")) continue;
-
-		if (displayPropertyKeys.has(key)) {
-			displayProperties.push([key, value]);
-		} else {
-			otherProperties.push([key, value]);
-		}
+		otherProperties.push([key, value]);
 	}
 
 	return { displayProperties, otherProperties };
