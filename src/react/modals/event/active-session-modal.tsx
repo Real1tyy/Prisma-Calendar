@@ -5,14 +5,7 @@ import {
 	sanitizeForFilename,
 	toLocalISOString,
 } from "@real1ty/obsidian-plugins";
-import {
-	ObsidianIcon,
-	showReactModal,
-	useApp,
-	useFocusOnMount,
-	useHandleKeyDown,
-	useObservable,
-} from "@real1ty/obsidian-plugins-react";
+import { ObsidianIcon, showReactModal, useApp, useFocusOnMount, useObservable } from "@real1ty/obsidian-plugins-react";
 import { Notice, TFile, type App } from "obsidian";
 import { memo, useCallback, useEffect, useReducer, useRef, useState } from "react";
 
@@ -29,13 +22,13 @@ import { extractZettelId, removeZettelId } from "../../../utils/events/zettel-id
 export interface ActiveSessionModalContentProps {
 	bundle: CalendarBundle;
 	onClose: () => void;
-	focusNotesOnOpen?: boolean;
+	focusTitleOnOpen?: boolean;
 }
 
 export const ActiveSessionModalContent = memo(function ActiveSessionModalContent({
 	bundle,
 	onClose,
-	focusNotesOnOpen = false,
+	focusTitleOnOpen = false,
 }: ActiveSessionModalContentProps) {
 	const app = useApp();
 	const session = useObservable(MinimizedModalManager.state$, MinimizedModalManager.getState());
@@ -46,7 +39,6 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 	const [contentDirty, setContentDirty] = useState<boolean>(() => Boolean(session?.contentDirty));
 
 	const titleInputRef = useRef<HTMLInputElement | null>(null);
-	const notesInputRef = useRef<HTMLTextAreaElement | null>(null);
 	const titleDraftRef = useRef(titleDraft);
 	titleDraftRef.current = titleDraft;
 	const contentDraftRef = useRef(contentDraft);
@@ -54,7 +46,7 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 	const contentDirtyRef = useRef(contentDirty);
 	contentDirtyRef.current = contentDirty;
 
-	useFocusOnMount(notesInputRef, { policy: focusNotesOnOpen ? "always" : "desktop", retryMs: 300 });
+	useFocusOnMount(titleInputRef, { policy: focusTitleOnOpen ? "always" : "desktop", retryMs: 300 });
 
 	// Keep titleDraft and contentDraft synced if external update populates them while user hasn't diverged
 	useEffect(() => {
@@ -148,13 +140,10 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 			const file = app.vault.getAbstractFileByPath(resolvedPath);
 			if (file instanceof TFile) {
 				const settings = bundle.settingsStore.currentSettings;
-				const { titleProp } = settings;
-				if (titleProp) {
-					// Compare against disk, not `current.title`: every keystroke already
-					// mirrors the draft into the session state, so that would always match.
-					if (finalTitle !== current.originalFrontmatter[titleProp]) {
+				if (settings.titleProp) {
+					if (finalTitle !== current.title) {
 						await bundle.fileRepository.writeFrontmatter(file.path, (fm: Frontmatter) => {
-							fm[titleProp] = finalTitle;
+							fm[settings.titleProp!] = finalTitle;
 						});
 					}
 				} else {
@@ -196,14 +185,6 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 			}
 		};
 	}, []);
-
-	const handleAssignCategories = useCallback(async () => {
-		const ok = await persistPendingEdits();
-		if (!ok) return;
-		MinimizedModalManager.assignCategories(app, bundle.plugin.calendarBundles, "session");
-	}, [app, bundle, persistPendingEdits]);
-	// Same shortcut as the event form's Assign categories, so the habit carries over.
-	useHandleKeyDown({ key: "c", shift: true, mod: true }, () => void handleAssignCategories());
 
 	if (!session) {
 		return (
@@ -250,10 +231,16 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 		MinimizedModalManager.openFullEditForActiveSession(app, bundle.plugin.calendarBundles);
 	};
 
+	const handleAssignCategories = async () => {
+		const ok = await persistPendingEdits();
+		if (!ok) return;
+		MinimizedModalManager.assignCategories(app, bundle.plugin.calendarBundles);
+	};
+
 	const handleDelete = async () => {
 		skipUnmountPersistRef.current = true;
 		const targetPath = MinimizedModalManager.getState()?.filePath;
-		MinimizedModalManager.clearSession();
+		MinimizedModalManager.clear();
 		onClose();
 		if (targetPath) {
 			try {
@@ -392,9 +379,7 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 						Note content
 					</label>
 					<textarea
-						ref={notesInputRef}
 						id="prisma-active-session-content-input"
-						className={cls("active-session-notes")}
 						rows={5}
 						placeholder="Session notes..."
 						value={contentDraft}
@@ -426,14 +411,14 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 export function openActiveSessionModal(
 	app: App,
 	bundle: CalendarBundle,
-	options: { focusNotesOnOpen?: boolean } = {}
+	options: { focusTitleOnOpen?: boolean } = {}
 ): void {
 	showReactModal({
 		app,
 		cls: "prisma-event-modal prisma-active-session-modal",
 		cssPrefix: CSS_PREFIX,
 		render: (close) => (
-			<ActiveSessionModalContent bundle={bundle} onClose={close} focusNotesOnOpen={options.focusNotesOnOpen ?? false} />
+			<ActiveSessionModalContent bundle={bundle} onClose={close} focusTitleOnOpen={options.focusTitleOnOpen ?? false} />
 		),
 	});
 }

@@ -3,7 +3,7 @@ import {
 	MountImperative,
 	registerPageHeaderCommands,
 	registerTabCommands,
-	renderReactInHost,
+	renderReactInline,
 	TabbedContainer,
 	useApp,
 	type PageHeaderHandle,
@@ -14,10 +14,10 @@ import {
 	type TabEntry,
 } from "@real1ty/obsidian-plugins-react";
 import type { App, WorkspaceLeaf } from "obsidian";
-import { createElement, memo, useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { createElement, memo, useEffect, useRef, type RefObject } from "react";
 
 import { CalendarComponent } from "../../components/calendar-view";
-import { cls, CSS_PREFIX } from "../../constants";
+import { CSS_PREFIX } from "../../constants";
 import type { CalendarBundle } from "../../core/calendar-bundle";
 import type CustomCalendarPlugin from "../../main";
 import { getLeafContainerEl } from "../../utils/obsidian";
@@ -245,9 +245,15 @@ function setupTabbedContainer({
 		},
 	};
 
-	// Never mount straight into `el`: the outer root hosting PrismaViewApp already owns it.
-	const unmount = renderReactInHost(
-		el,
+	// Mount the TabbedContainer into its own child node, not directly into `el`.
+	// `el` is already owned by the outer renderReactInline root that hosts
+	// PrismaViewApp; mounting a second root into the same DOM container makes
+	// React's two unmount passes race on shared children and throw
+	// `removeChild: not a child of this node` when the view closes.
+	const tabbedHost = el.createDiv(`${CSS_PREFIX}tabbed-host`);
+
+	const unmount = renderReactInline(
+		tabbedHost,
 		createElement(TabbedContainer, {
 			tabs,
 			cssPrefix: CSS_PREFIX,
@@ -269,7 +275,7 @@ function setupTabbedContainer({
 			handleRef: tabbedHandleRef,
 		}),
 		app,
-		{ cssPrefix: CSS_PREFIX, hostClass: cls("tabbed-host") }
+		{ cssPrefix: CSS_PREFIX }
 	);
 
 	const tabCommandUpdater = registerTabCommands(
@@ -282,51 +288,64 @@ function setupTabbedContainer({
 
 	return () => {
 		unmount();
+		tabbedHost.remove();
 		tabbedHandleRef.current = null;
 	};
 }
 
-/** Mounts a header widget into its own host inside the view title, under the plugin + bundle contexts. */
-function mountTitleWidget(
-	titleContainer: HTMLElement,
-	mountCtx: MountCtx,
-	hostClass: string,
-	widget: ReactNode
-): () => void {
+function setupCapacityIndicator(titleContainer: HTMLElement, mountCtx: MountCtx, viewRef: PrismaViewRef): () => void {
 	const { app, plugin, bundle } = mountCtx;
-	return renderReactInHost(
-		titleContainer,
+	const host = titleContainer.createDiv(`${CSS_PREFIX}capacity-indicator-host`);
+	const unmount = renderReactInline(
+		host,
 		<PluginContext value={plugin}>
-			<BundleContext value={bundle}>{widget}</BundleContext>
+			<BundleContext value={bundle}>
+				<CapacityIndicator
+					ref={(handle: CapacityIndicatorHandle | null) => {
+						viewRef.capacityIndicatorHandle = handle;
+					}}
+				/>
+			</BundleContext>
 		</PluginContext>,
 		app,
-		{ cssPrefix: CSS_PREFIX, hostClass }
+		{ cssPrefix: CSS_PREFIX }
 	);
+	return () => {
+		unmount();
+		host.remove();
+	};
 }
 
-function setupTitleWidgets(titleContainer: HTMLElement, mountCtx: MountCtx, viewRef: PrismaViewRef): () => void {
-	const teardowns = [
-		mountTitleWidget(
-			titleContainer,
-			mountCtx,
-			cls("capacity-indicator-host"),
-			<CapacityIndicator
-				ref={(handle: CapacityIndicatorHandle | null) => {
-					viewRef.capacityIndicatorHandle = handle;
-				}}
-			/>
-		),
-		mountTitleWidget(titleContainer, mountCtx, cls("active-session-indicator-host"), <ActiveSessionIndicator />),
-		mountTitleWidget(
-			titleContainer,
-			mountCtx,
-			cls("header-expand-chevron-host"),
-			<HeaderExpandChevron onExpand={() => viewRef.calendarComponent?.expandHeader()} />
-		),
-	];
+function setupActiveSessionIndicator(titleContainer: HTMLElement, mountCtx: MountCtx): () => void {
+	const { app, plugin, bundle } = mountCtx;
+	const host = titleContainer.createDiv(`${CSS_PREFIX}active-session-indicator-host`);
+	const unmount = renderReactInline(
+		host,
+		<PluginContext value={plugin}>
+			<BundleContext value={bundle}>
+				<ActiveSessionIndicator />
+			</BundleContext>
+		</PluginContext>,
+		app,
+		{ cssPrefix: CSS_PREFIX }
+	);
 	return () => {
-		for (const teardown of teardowns) teardown();
-		viewRef.capacityIndicatorHandle = null;
+		unmount();
+		host.remove();
+	};
+}
+
+function setupHeaderExpandChevron(titleContainer: HTMLElement, mountCtx: MountCtx, viewRef: PrismaViewRef): () => void {
+	const host = titleContainer.createDiv(`${CSS_PREFIX}header-expand-chevron-host`);
+	const unmount = renderReactInline(
+		host,
+		<HeaderExpandChevron onExpand={() => viewRef.calendarComponent?.expandHeader()} />,
+		mountCtx.app,
+		{ cssPrefix: CSS_PREFIX }
+	);
+	return () => {
+		unmount();
+		host.remove();
 	};
 }
 
@@ -385,13 +404,18 @@ export const PrismaViewApp = memo(function PrismaViewApp({
 			viewRef,
 			refs,
 		});
-		const teardownTitleWidgets = titleContainer ? setupTitleWidgets(titleContainer, mountCtx, viewRef) : null;
+		const teardownCapacity = titleContainer ? setupCapacityIndicator(titleContainer, mountCtx, viewRef) : null;
+		const teardownActiveSession = titleContainer ? setupActiveSessionIndicator(titleContainer, mountCtx) : null;
+		const teardownChevron = titleContainer ? setupHeaderExpandChevron(titleContainer, mountCtx, viewRef) : null;
 		const teardownPageHeader = setupPageHeader(mountCtx, viewRef);
 
 		return () => {
 			viewRef.calendarComponent?.unload();
 			viewRef.calendarComponent = null;
-			teardownTitleWidgets?.();
+			teardownChevron?.();
+			teardownActiveSession?.();
+			teardownCapacity?.();
+			viewRef.capacityIndicatorHandle = null;
 			teardownPageHeader();
 			viewRef.pageHeaderHandle = null;
 			teardownTabs();
