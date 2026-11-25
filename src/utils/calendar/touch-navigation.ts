@@ -1,0 +1,152 @@
+/** -1 navigates to the previous period (swipe right), +1 to the next period (swipe left). */
+export type SwipeDirection = -1 | 1;
+
+export const SWIPE_MIN_DISTANCE_PX = 60;
+export const SWIPE_HORIZONTAL_RATIO = 1.5;
+export const SWIPE_MAX_DURATION_MS = 500;
+export const TAP_MAX_MOVE_PX = 15;
+export const DOUBLE_TAP_MAX_DELAY_MS = 350;
+export const DOUBLE_TAP_MAX_DISTANCE_PX = 30;
+
+const IGNORED_SWIPE_ORIGIN_SELECTOR = ".fc-toolbar, .prisma-mobile-controls, input, textarea, select, button";
+const DAY_HEADER_SELECTOR = ".fc-col-header-cell[data-date]";
+
+export interface TouchCoords {
+	readonly clientX: number;
+	readonly clientY: number;
+}
+
+export interface TapRecord {
+	readonly dateStr: string;
+	readonly time: number;
+	readonly x: number;
+	readonly y: number;
+}
+
+/**
+ * Computes whether a single-finger touch gesture is a horizontal period swipe.
+ * Swiping left (`dx < 0`) advances to the next period (`1`); swiping right (`dx > 0`)
+ * returns to the previous period (`-1`).
+ */
+export function swipeNavigationDirection(start: TouchCoords, end: TouchCoords, elapsedMs: number): SwipeDirection | 0 {
+	if (elapsedMs < 0 || elapsedMs > SWIPE_MAX_DURATION_MS) return 0;
+	const dx = end.clientX - start.clientX;
+	const dy = end.clientY - start.clientY;
+	if (Math.abs(dx) < SWIPE_MIN_DISTANCE_PX) return 0;
+	if (Math.abs(dx) < Math.abs(dy) * SWIPE_HORIZONTAL_RATIO) return 0;
+	return dx < 0 ? 1 : -1;
+}
+
+export function isDoubleTapMatch(prev: TapRecord, next: TapRecord): boolean {
+	if (prev.dateStr !== next.dateStr) return false;
+	const dt = next.time - prev.time;
+	if (dt < 0 || dt > DOUBLE_TAP_MAX_DELAY_MS) return false;
+	return Math.hypot(next.x - prev.x, next.y - prev.y) <= DOUBLE_TAP_MAX_DISTANCE_PX;
+}
+
+export interface CalendarTouchNavigationOptions {
+	container: HTMLElement;
+	onPrev: () => void;
+	onNext: () => void;
+	onOpenDay: (dateStr: string) => void;
+	isBlocked?: () => boolean;
+	now?: () => number;
+}
+
+/**
+ * Attaches horizontal swipe period navigation and day-header double-tap/double-click
+ * handlers to a FullCalendar container. Returns a cleanup function.
+ */
+export function attachCalendarTouchNavigation({
+	container,
+	onPrev,
+	onNext,
+	onOpenDay,
+	isBlocked = () => false,
+	now = () => Date.now(),
+}: CalendarTouchNavigationOptions): () => void {
+	let activeTouch: { x: number; y: number; time: number } | null = null;
+	let lastTap: TapRecord | null = null;
+	let lastTouchDoubleTapTime = -Infinity;
+
+	const cancelTouch = (): void => {
+		activeTouch = null;
+	};
+
+	const onTouchStart = (e: TouchEvent): void => {
+		if (e.touches.length !== 1 || isBlocked()) {
+			cancelTouch();
+			return;
+		}
+		const target = e.target;
+		if (target instanceof Element && target.closest(IGNORED_SWIPE_ORIGIN_SELECTOR)) {
+			cancelTouch();
+			return;
+		}
+		const touch = e.touches[0];
+		activeTouch = { x: touch.clientX, y: touch.clientY, time: now() };
+	};
+
+	const onTouchMove = (e: TouchEvent): void => {
+		if (activeTouch === null) return;
+		if (e.touches.length !== 1 || isBlocked()) {
+			cancelTouch();
+		}
+	};
+
+	const onTouchEnd = (e: TouchEvent): void => {
+		if (activeTouch === null) return;
+		const start = activeTouch;
+		activeTouch = null;
+
+		if (e.touches.length !== 0 || e.changedTouches.length !== 1 || isBlocked()) return;
+
+		const end = e.changedTouches[0];
+		const endTime = now();
+		const dx = end.clientX - start.x;
+		const dy = end.clientY - start.y;
+
+		if (Math.hypot(dx, dy) <= TAP_MAX_MOVE_PX) {
+			const headerCell = e.target instanceof Element ? e.target.closest<HTMLElement>(DAY_HEADER_SELECTOR) : null;
+			const dateStr = headerCell?.getAttribute("data-date");
+			if (!dateStr) return;
+
+			const tap: TapRecord = { dateStr, time: endTime, x: end.clientX, y: end.clientY };
+			if (lastTap && isDoubleTapMatch(lastTap, tap)) {
+				lastTap = null;
+				lastTouchDoubleTapTime = endTime;
+				e.preventDefault();
+				onOpenDay(dateStr);
+			} else {
+				lastTap = tap;
+			}
+			return;
+		}
+
+		lastTap = null;
+		const direction = swipeNavigationDirection({ clientX: start.x, clientY: start.y }, end, endTime - start.time);
+		if (direction === 1) onNext();
+		else if (direction === -1) onPrev();
+	};
+
+	const onDoubleClick = (e: MouseEvent): void => {
+		if (now() - lastTouchDoubleTapTime < 500) return;
+		const headerCell = e.target instanceof Element ? e.target.closest<HTMLElement>(DAY_HEADER_SELECTOR) : null;
+		const dateStr = headerCell?.getAttribute("data-date");
+		if (dateStr) onOpenDay(dateStr);
+	};
+
+	container.addEventListener("touchstart", onTouchStart, { passive: true });
+	container.addEventListener("touchmove", onTouchMove, { passive: true });
+	container.addEventListener("touchend", onTouchEnd, { passive: false });
+	container.addEventListener("touchcancel", cancelTouch, { passive: true });
+	container.addEventListener("dblclick", onDoubleClick);
+
+	return () => {
+		container.removeEventListener("touchstart", onTouchStart);
+		container.removeEventListener("touchmove", onTouchMove);
+		container.removeEventListener("touchend", onTouchEnd);
+		container.removeEventListener("touchcancel", cancelTouch);
+		container.removeEventListener("dblclick", onDoubleClick);
+	};
+}
