@@ -64,9 +64,17 @@ export interface ResolvedInitialState {
 	showSettingsButton: boolean;
 }
 
+export interface NewTabPolicy {
+	/** Ids a fresh layout shows. A new tab outside it stays hidden. Omitted ⇒ every tab. */
+	defaultVisibleIds?: readonly string[] | undefined;
+	/** Ids a layout saved without `knownTabIds` has already seen. Omitted ⇒ every current tab. */
+	baselineTabIds?: readonly string[] | undefined;
+}
+
 export function resolveVisibleTabs(
 	tabs: TabEntry[],
-	initialState: TabbedContainerState | undefined
+	initialState: TabbedContainerState | undefined,
+	policy: NewTabPolicy = {}
 ): ResolvedInitialState {
 	const overrides = {
 		renames: loadStringRecord(initialState?.renames),
@@ -84,8 +92,19 @@ export function resolveVisibleTabs(
 		const tab = tabMap.get(id);
 		if (tab) visible.push(tab);
 	}
+	if (visible.length === 0) return { visibleTabs: tabs, ...overrides };
 
-	return { visibleTabs: visible.length > 0 ? visible : tabs, ...overrides };
+	// A tab the saved layout never knew about is new, not hidden — append it so
+	// users with a customised bar still discover it.
+	const known = new Set(initialState.knownTabIds ?? policy.baselineTabIds ?? tabs.map((t) => t.id));
+	const showByDefault = policy.defaultVisibleIds ? new Set(policy.defaultVisibleIds) : null;
+	for (const tab of tabs) {
+		if (known.has(tab.id) || visible.includes(tab)) continue;
+		if (showByDefault && !showByDefault.has(tab.id)) continue;
+		visible.push(tab);
+	}
+
+	return { visibleTabs: visible, ...overrides };
 }
 
 export interface BuildStateInput {
@@ -114,6 +133,7 @@ export function buildState({
 	const currentOrder = visibleTabs.map((t) => t.id);
 	if (visibleTabs.length !== allTabs.length || currentOrder.some((id, i) => id !== defaultOrder[i])) {
 		state.visibleTabIds = currentOrder;
+		state.knownTabIds = defaultOrder;
 	}
 
 	if (!showSettingsButton) state.showSettingsButton = false;

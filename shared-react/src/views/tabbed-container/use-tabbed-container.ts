@@ -28,6 +28,8 @@ export interface UseTabbedContainerOptions {
 	currentState?: TabbedContainerState;
 	/** Factory defaults restored by the tab manager's Reset button and used as the initial state when `currentState` is omitted. */
 	defaults?: TabbedContainerState;
+	/** See {@link TabbedContainerProps.baselineTabIds}. */
+	baselineTabIds?: readonly string[];
 	onStateChange?: (state: TabbedContainerState) => void;
 	onTabChange?: (tabId: string, index: number) => void;
 }
@@ -89,10 +91,18 @@ export function useTabbedContainer({
 	tabs,
 	currentState,
 	defaults,
+	baselineTabIds,
 	onStateChange,
 	onTabChange,
 }: UseTabbedContainerOptions): UseTabbedContainerResult {
-	const initial = useMemo(() => resolveVisibleTabs(tabs, currentState ?? defaults), [tabs, currentState, defaults]);
+	const initial = useMemo(
+		() =>
+			resolveVisibleTabs(tabs, currentState ?? defaults, {
+				defaultVisibleIds: defaults?.visibleTabIds,
+				baselineTabIds,
+			}),
+		[tabs, currentState, defaults, baselineTabIds]
+	);
 	const defaultsResolved = useMemo(() => resolveVisibleTabs(tabs, defaults), [tabs, defaults]);
 
 	const [visibleTabs, setVisibleTabs] = useState<TabEntry[]>(initial.visibleTabs);

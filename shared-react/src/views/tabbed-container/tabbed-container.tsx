@@ -43,6 +43,7 @@ export const TabbedContainer = memo(function TabbedContainer({
 	lazy = true,
 	currentState,
 	defaults,
+	baselineTabIds,
 	onTabChange,
 	onStateChange,
 	editable = false,
@@ -61,6 +62,7 @@ export const TabbedContainer = memo(function TabbedContainer({
 		tabs,
 		...(currentState !== undefined ? { currentState } : {}),
 		...(defaults !== undefined ? { defaults } : {}),
+		...(baselineTabIds !== undefined ? { baselineTabIds } : {}),
 		...(onStateChange ? { onStateChange } : {}),
 		...(onTabChange ? { onTabChange } : {}),
 	});

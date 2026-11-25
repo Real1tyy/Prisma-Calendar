@@ -9,6 +9,12 @@ const optionalStringRecord = z.record(z.string(), z.string()).optional().catch(u
 export const TabbedContainerStateSchema = CustomizableUIBaseStateSchema.extend({
 	/** Ordered list of visible tab IDs. Controls both visibility and order. When absent, all tabs shown in default order. */
 	visibleTabIds: z.array(z.string()).optional().catch(undefined),
+	/**
+	 * Every top-level tab id that existed when `visibleTabIds` was saved. A tab
+	 * missing from it is new to this layout, so it is surfaced instead of being
+	 * mistaken for one the user hid.
+	 */
+	knownTabIds: z.array(z.string()).optional().catch(undefined),
 	/** Per-group child state: visibility order, renames, and one key per appearance axis. */
 	groupState: z
 		.record(
@@ -93,6 +99,13 @@ export interface TabbedContainerProps {
 	currentState?: TabbedContainerState;
 	/** Factory defaults applied by the tab manager's Reset button and used as the initial state when `currentState` is omitted. */
 	defaults?: TabbedContainerState;
+	/**
+	 * Top-level tab ids that existed before saved layouts recorded `knownTabIds`.
+	 * A layout saved without `knownTabIds` treats these as already seen; any other
+	 * default-visible tab is appended to its end. Omit it and such layouts surface
+	 * nothing new.
+	 */
+	baselineTabIds?: readonly string[];
 	onTabChange?: (tabId: string, index: number) => void;
 	/** Fires on any state mutation (tab switch, hide, reorder, rename). */
 	onStateChange?: (state: TabbedContainerState) => void;
