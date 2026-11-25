@@ -653,7 +653,9 @@ const CalendarSettingsSchema = z
 		zoomLevels: z
 			.array(z.number().int().min(1).max(60))
 			.catch([1, 2, 3, 5, 10, 15, 20, 30, 45, 60])
-			.describe("Available zoom levels for Ctrl+scroll zooming. Enter comma-separated values (1-60 minutes each)")
+			.describe(
+				"Available zoom levels for Ctrl+scroll and pinch zooming. Enter comma-separated values (1-60 minutes each)"
+			)
 			.meta({ title: "Zoom levels (minutes)", placeholder: "5, 10, 15, 30, 60" }),
 		density: z
 			.enum(["comfortable", "compact"])

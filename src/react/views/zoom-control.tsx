@@ -3,6 +3,7 @@ import { Menu } from "obsidian";
 import { memo, useCallback, useEffect, useRef } from "react";
 
 import type { CalendarSettingsStore } from "../../core/settings-store";
+import { pinchZoomDirection, stepZoomLevel, touchDistance, type ZoomDirection } from "../../utils/calendar/zoom";
 
 interface ZoomControlProps {
 	settingsStore: CalendarSettingsStore;
@@ -26,47 +27,99 @@ export const ZoomControl = memo(function ZoomControl({
 	const isTimeGridView = viewType.includes("timeGrid");
 
 	const setZoom = useCallback(
-		(level: number) => {
+		(level: number, focalClientY?: number) => {
 			if (level === settingsStore.currentSettings.slotDurationMinutes) return;
-			const captured = captureScrollCenter(viewContainerEl);
+			const captured = captureScrollAnchor(viewContainerEl, focalClientY);
 			void settingsStore.updateSettings((s) => ({ ...s, slotDurationMinutes: level }));
 			if (captured) {
-				window.requestAnimationFrame(() => restoreScrollCenter(captured, viewContainerEl));
+				window.requestAnimationFrame(() => restoreScrollAnchor(captured, viewContainerEl));
 			}
 			onZoomChange?.();
 		},
 		[settingsStore, viewContainerEl, onZoomChange]
 	);
 
-	// Wheel handler reads from the store directly (always fresh). React refs only
-	// update on commit, leaving rapid back-to-back wheel events with a stale closure.
+	// Gesture handlers read from the store directly (always fresh). React refs only
+	// update on commit, leaving rapid back-to-back events with a stale closure.
 	const setZoomRef = useRef(setZoom);
 	setZoomRef.current = setZoom;
 
 	useEffect(() => {
-		const wheelListener = (e: WheelEvent) => {
-			if (!e.ctrlKey) return;
-			if (!viewType$.getValue().includes("timeGrid")) return;
+		const isTimeGrid = (): boolean => viewType$.getValue().includes("timeGrid");
 
-			e.preventDefault();
-			e.stopPropagation();
-
+		const stepZoom = (direction: ZoomDirection, focalClientY?: number): void => {
 			const current = settingsStore.currentSettings;
-			const zoomLevels = current.zoomLevels;
-			if (zoomLevels.length === 0) return;
-
-			const exactIndex = zoomLevels.indexOf(current.slotDurationMinutes);
-			const currentIndex = exactIndex !== -1 ? exactIndex : Math.floor(zoomLevels.length / 2);
-
-			const direction = e.deltaY > 0 ? 1 : -1;
-			const newIndex = Math.max(0, Math.min(zoomLevels.length - 1, currentIndex + direction));
-			const newLevel = zoomLevels[newIndex];
-
-			setZoomRef.current(newLevel);
+			const level = stepZoomLevel(current.zoomLevels, current.slotDurationMinutes, direction);
+			if (level !== null) setZoomRef.current(level, focalClientY);
 		};
 
+		const wheelListener = (e: WheelEvent) => {
+			if (!e.ctrlKey || !isTimeGrid()) return;
+			e.preventDefault();
+			e.stopPropagation();
+			stepZoom(e.deltaY > 0 ? 1 : -1);
+		};
+
+		// Each step re-anchors the distance, so one long spread walks several
+		// levels instead of jumping straight to the end of the list.
+		let pinchAnchorDistance: number | null = null;
+		// A zoom step re-renders the slots, detaching the elements the fingers
+		// landed on; their later touch events then never bubble to `container`.
+		// Listening on the touch targets themselves keeps the gesture alive, the
+		// same retention FullCalendar and the drag edge-scroll use.
+		let pinchTargets: EventTarget[] = [];
+		let lastHandledMove: TouchEvent | null = null;
+
+		const endPinch = (): void => {
+			pinchAnchorDistance = null;
+			for (const target of pinchTargets) {
+				target.removeEventListener("touchmove", touchMoveListener);
+				target.removeEventListener("touchend", touchEndListener);
+				target.removeEventListener("touchcancel", touchEndListener);
+			}
+			pinchTargets = [];
+		};
+
+		const touchStartListener = (e: TouchEvent) => {
+			endPinch();
+			if (e.touches.length !== 2 || !isTimeGrid()) return;
+			pinchAnchorDistance = touchDistance(e.touches[0], e.touches[1]);
+			pinchTargets = [...new Set([e.touches[0].target, e.touches[1].target])];
+			for (const target of pinchTargets) {
+				target.addEventListener("touchmove", touchMoveListener, { passive: false });
+				target.addEventListener("touchend", touchEndListener, { passive: true });
+				target.addEventListener("touchcancel", touchEndListener, { passive: true });
+			}
+		};
+
+		function touchMoveListener(event: Event): void {
+			const e = event as TouchEvent;
+			// Bubbles through every bound target that is an ancestor of another.
+			if (e === lastHandledMove) return;
+			lastHandledMove = e;
+			if (pinchAnchorDistance === null || e.touches.length !== 2) return;
+			// Owns the gesture: without this the webview also scrolls or zooms the page.
+			e.preventDefault();
+			const a = e.touches[0];
+			const b = e.touches[1];
+			const distance = touchDistance(a, b);
+			const direction = pinchZoomDirection(pinchAnchorDistance, distance);
+			if (direction === 0) return;
+			pinchAnchorDistance = distance;
+			stepZoom(direction, (a.clientY + b.clientY) / 2);
+		}
+
+		function touchEndListener(event: Event): void {
+			if ((event as TouchEvent).touches.length < 2) endPinch();
+		}
+
 		container.addEventListener("wheel", wheelListener, { passive: false });
-		return () => container.removeEventListener("wheel", wheelListener);
+		container.addEventListener("touchstart", touchStartListener, { passive: true });
+		return () => {
+			endPinch();
+			container.removeEventListener("wheel", wheelListener);
+			container.removeEventListener("touchstart", touchStartListener);
+		};
 	}, [container, settingsStore, viewType$]);
 
 	const openMenu = useCallback(
@@ -104,7 +157,16 @@ export const ZoomControl = memo(function ZoomControl({
 	return <span>{`Zoom: ${slotDurationMinutes}min`}</span>;
 });
 
-function captureScrollCenter(viewContainerEl: HTMLElement): { scrollable: HTMLElement; centerRatio: number } | null {
+interface ScrollAnchor {
+	scrollable: HTMLElement;
+	/** Fraction of the slots table under the focal line. */
+	slotsRatio: number;
+	/** Focal line's offset from the top of the scrollable viewport. */
+	viewportOffset: number;
+}
+
+/** Anchors on `focalClientY` (a pinch midpoint) or, without one, the viewport centre. */
+function captureScrollAnchor(viewContainerEl: HTMLElement, focalClientY?: number): ScrollAnchor | null {
 	const scrollable =
 		viewContainerEl.querySelector<HTMLElement>(".prisma-tab-content") ??
 		viewContainerEl.querySelector<HTMLElement>(".view-content");
@@ -113,13 +175,13 @@ function captureScrollCenter(viewContainerEl: HTMLElement): { scrollable: HTMLEl
 
 	const slotsRect = slotsTable.getBoundingClientRect();
 	const scrollableRect = scrollable.getBoundingClientRect();
-	const viewportCenterY = scrollableRect.top + scrollableRect.height / 2;
-	const centerRatio = (viewportCenterY - slotsRect.top) / slotsRect.height;
-	return { scrollable, centerRatio };
+	const focalY = focalClientY ?? scrollableRect.top + scrollableRect.height / 2;
+	const slotsRatio = (focalY - slotsRect.top) / slotsRect.height;
+	return { scrollable, slotsRatio, viewportOffset: focalY - scrollableRect.top };
 }
 
-function restoreScrollCenter(
-	{ scrollable, centerRatio }: { scrollable: HTMLElement; centerRatio: number },
+function restoreScrollAnchor(
+	{ scrollable, slotsRatio, viewportOffset }: ScrollAnchor,
 	viewContainerEl: HTMLElement
 ): void {
 	const newSlotsTable = viewContainerEl.querySelector(".fc-timegrid-slots");
@@ -127,7 +189,7 @@ function restoreScrollCenter(
 
 	const newSlotsRect = newSlotsTable.getBoundingClientRect();
 	const newScrollableRect = scrollable.getBoundingClientRect();
-	const targetSlotsY = centerRatio * newSlotsRect.height;
+	const targetSlotsY = slotsRatio * newSlotsRect.height;
 	const slotsOffsetFromScrollable = newSlotsRect.top - newScrollableRect.top + scrollable.scrollTop;
-	scrollable.scrollTop = slotsOffsetFromScrollable + targetSlotsY - newScrollableRect.height / 2;
+	scrollable.scrollTop = slotsOffsetFromScrollable + targetSlotsY - viewportOffset;
 }

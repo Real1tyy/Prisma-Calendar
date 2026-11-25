@@ -2999,7 +2999,7 @@
 									45,
 									60
 								],
-								"description": "Available zoom levels for Ctrl+scroll zooming. Enter comma-separated values (1-60 minutes each)",
+								"description": "Available zoom levels for Ctrl+scroll and pinch zooming. Enter comma-separated values (1-60 minutes each)",
 								"items": {
 									"maximum": 60,
 									"minimum": 1,
@@ -5667,7 +5667,7 @@
 									45,
 									60
 								],
-								"description": "Available zoom levels for Ctrl+scroll zooming. Enter comma-separated values (1-60 minutes each)",
+								"description": "Available zoom levels for Ctrl+scroll and pinch zooming. Enter comma-separated values (1-60 minutes each)",
 								"items": {
 									"maximum": 60,
 									"minimum": 1,

@@ -71,9 +71,11 @@ In Week and Day view, each day column keeps an empty gutter on its right, beside
 
 | Button | Action |
 |--------|--------|
-| **Zoom Level** | Displays the current time slot duration (e.g., "10m"). Click to cycle through zoom levels, or use **CTRL+scroll** to zoom in and out. |
+| **Zoom Level** | Displays the current time slot duration (e.g., "10m"). Click to cycle through zoom levels, use **CTRL+scroll** to zoom in and out, or pinch with two fingers on a touch screen. |
 
 Zoom controls the granularity of time slots in day and week views. The default zoom levels are `1, 2, 3, 5, 10, 15, 20, 30, 45, 60` minutes, configurable in **Settings → Calendar → Time Display → Zoom levels**. The viewport stays centered on the same time when zooming.
+
+**Pinch to zoom.** On a phone or tablet, put two fingers on the day or week grid and spread them to zoom in (shorter slots), or pinch them together to zoom out (longer slots). One long pinch steps through several zoom levels — one each time the gap between your fingers grows or shrinks by about a quarter — and the time between your fingers stays in place. Pinching does nothing in month, list and year views.
 
 ### Filtering
 
@@ -132,7 +134,7 @@ Configure the visible time range and slot behavior in **Settings → Calendar �
 - **Day start / end hour**: Visible time range in day and week grids (default: 7:00–23:00)
 - **Slot duration (minutes)**: Height of each grid slot (default: 30 minutes, range: 1–60)
 - **Snap duration (minutes)**: Drag and resize snapping interval (default: 30 minutes, range: 1–60)
-- **Zoom levels (minutes)**: Comma-separated list for CTRL+scroll zoom (default: `1, 2, 3, 5, 10, 15, 20, 30, 45, 60`)
+- **Zoom levels (minutes)**: Comma-separated list for CTRL+scroll and pinch zoom (default: `1, 2, 3, 5, 10, 15, 20, 30, 45, 60`)
 
 ## Visual Appearance
 

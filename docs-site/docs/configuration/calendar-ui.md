@@ -15,7 +15,7 @@ These settings control the calendar's view modes, time display, visual appearanc
 - **Slot duration (minutes)**: grid slot height (default: 30 minutes, range: 1–60)
 - **Snap duration (minutes)**: drag/resize snapping interval (default: 30 minutes, range: 1–60)
 - **Drag edge scroll delay (ms)**: delay in milliseconds before scrolling when dragging events near the edge (default: 600ms, range: 50–2000)
-- **Zoom levels (minutes)**: comma-separated list for CTRL+scroll zoom (default: `1, 2, 3, 5, 10, 15, 20, 30, 45, 60`)
+- **Zoom levels (minutes)**: comma-separated list for CTRL+scroll and pinch zoom (default: `1, 2, 3, 5, 10, 15, 20, 30, 45, 60`)
 
 ## Visual Appearance
 
