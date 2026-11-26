@@ -1,5 +1,5 @@
 import { formatDurationHumanReadable } from "@real1ty/obsidian-plugins";
-import { PropertyItem } from "@real1ty/obsidian-plugins-react";
+import { CollapsibleSection, PropertyItem } from "@real1ty/obsidian-plugins-react";
 import { DateTime } from "luxon";
 import type { App } from "obsidian";
 import { memo } from "react";
@@ -13,51 +13,72 @@ import { ReflectionNoteBody } from "./reflection-note-body";
 import { ReflectionTitle } from "./reflection-title";
 import { useNoteContent } from "./use-note-content";
 
+export type ReflectionPropertySection = "display" | "other";
+export type ReflectionCollapsedSections = Record<ReflectionPropertySection, boolean>;
+
 interface ReflectionEventCardProps {
 	app: App;
 	bundle: CalendarBundle;
 	event: CalendarEvent;
+	collapsed: ReflectionCollapsedSections;
+	onToggleSection: (section: ReflectionPropertySection, collapsed: boolean) => void;
 }
 
-export function formatReflectionTime(event: CalendarEvent): string {
+/** When it happened (the dominant line) and how long it took (secondary). */
+export function reflectionTimeParts(event: CalendarEvent): { when: string; duration: string | null } {
 	const start = DateTime.fromISO(event.start);
 	if (event.type === "allDay") {
-		const range = formatAllDayDateRange(
+		const when = formatAllDayDateRange(
 			start.toJSDate(),
 			event.end ? DateTime.fromISO(event.end).toJSDate() : null,
 			(date) => DateTime.fromJSDate(date).toLocaleString(DateTime.DATE_MED)
 		);
-		return `All day · ${range}`;
+		return { when, duration: "All day" };
 	}
 	const end = DateTime.fromISO(event.end);
-	if (!(end > start)) return start.toLocaleString(DateTime.TIME_SIMPLE);
+	if (!(end > start)) return { when: start.toLocaleString(DateTime.TIME_SIMPLE), duration: null };
 	const endLabel = end.hasSame(start, "day")
 		? end.toLocaleString(DateTime.TIME_SIMPLE)
 		: end.toLocaleString(DateTime.DATETIME_MED);
-	return `${start.toLocaleString(DateTime.TIME_SIMPLE)} – ${endLabel} · ${formatDurationHumanReadable(start, end)}`;
+	return {
+		when: `${start.toLocaleString(DateTime.TIME_SIMPLE)} – ${endLabel}`,
+		duration: formatDurationHumanReadable(start, end),
+	};
 }
 
 interface PropertiesBlockProps {
-	title: string;
-	testId: string;
+	label: string;
+	section: ReflectionPropertySection;
 	properties: [string, unknown][];
+	collapsed: boolean;
+	onToggle: (section: ReflectionPropertySection, collapsed: boolean) => void;
 }
 
-function PropertiesBlock({ title, testId, properties }: PropertiesBlockProps) {
+function PropertiesBlock({ label, section, properties, collapsed, onToggle }: PropertiesBlockProps) {
 	if (properties.length === 0) return null;
 	return (
-		<section className={cls("reflection-section")} data-testid={testId}>
-			<div className={cls("reflection-section-title")}>{title}</div>
-			<div className={cls("event-preview-props-grid")}>
+		<CollapsibleSection
+			label={`${label} (${properties.length})`}
+			collapsed={collapsed}
+			onToggle={(next) => onToggle(section, next)}
+			testIdSlug={`reflection-${section}-props`}
+		>
+			<div className={cls("reflection-props-grid")}>
 				{properties.map(([key, value]) => (
 					<PropertyItem key={key} keyLabel={key} value={value} scope="event-preview-prop" />
 				))}
 			</div>
-		</section>
+		</CollapsibleSection>
 	);
 }
 
-export const ReflectionEventCard = memo(function ReflectionEventCard({ app, bundle, event }: ReflectionEventCardProps) {
+export const ReflectionEventCard = memo(function ReflectionEventCard({
+	app,
+	bundle,
+	event,
+	collapsed,
+	onToggleSection,
+}: ReflectionEventCardProps) {
 	const filePath = event.ref.filePath;
 	const note = useNoteContent(app, filePath);
 	const { displayProperties, otherProperties } = categorizeProperties(
@@ -66,6 +87,7 @@ export const ReflectionEventCard = memo(function ReflectionEventCard({ app, bund
 		event.allDay
 	);
 	const categories = event.metadata.categories ?? [];
+	const { when, duration } = reflectionTimeParts(event);
 
 	return (
 		<article className={cls("reflection-card")} data-testid={tid("reflection-card")}>
@@ -77,8 +99,15 @@ export const ReflectionEventCard = memo(function ReflectionEventCard({ app, bund
 					title={removeZettelId(event.title)}
 					icon={event.metadata.icon}
 				/>
-				<div className={cls("reflection-time")} data-testid={tid("reflection-time")}>
-					{formatReflectionTime(event)}
+				<div className={cls("reflection-when")}>
+					<span className={cls("reflection-time")} data-testid={tid("reflection-time")}>
+						{when}
+					</span>
+					{duration && (
+						<span className={cls("reflection-duration")} data-testid={tid("reflection-duration")}>
+							{duration}
+						</span>
+					)}
 				</div>
 				{categories.length > 0 && (
 					<div className={cls("reflection-categories")}>
@@ -95,8 +124,20 @@ export const ReflectionEventCard = memo(function ReflectionEventCard({ app, bund
 				)}
 			</header>
 
-			<PropertiesBlock title="Properties" testId={tid("reflection-display-props")} properties={displayProperties} />
-			<PropertiesBlock title="Other properties" testId={tid("reflection-other-props")} properties={otherProperties} />
+			<PropertiesBlock
+				label="Properties"
+				section="display"
+				properties={displayProperties}
+				collapsed={collapsed.display}
+				onToggle={onToggleSection}
+			/>
+			<PropertiesBlock
+				label="Other properties"
+				section="other"
+				properties={otherProperties}
+				collapsed={collapsed.other}
+				onToggle={onToggleSection}
+			/>
 
 			<section className={cls("reflection-section")}>
 				<div className={cls("reflection-section-title")}>Notes</div>

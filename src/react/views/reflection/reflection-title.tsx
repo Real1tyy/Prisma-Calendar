@@ -29,6 +29,10 @@ export const ReflectionTitle = memo(function ReflectionTitle({
 }: ReflectionTitleProps) {
 	const [draft, setDraft] = useState<string | null>(null);
 	const savingRef = useRef(false);
+	// The title prop changes only once the store re-indexes the renamed note; until
+	// then the card shows what was just saved rather than the old name.
+	const [saved, setSaved] = useState<{ from: string; to: string } | null>(null);
+	const shownTitle = saved?.from === title ? saved.to : title;
 	const inputRef = useRef<HTMLInputElement>(null);
 	const editing = draft !== null;
 
@@ -47,7 +51,7 @@ export const ReflectionTitle = memo(function ReflectionTitle({
 	const save = useCallback(async () => {
 		if (draft === null || savingRef.current) return;
 		const next = draft.trim();
-		if (!next || next === title) {
+		if (!next || next === shownTitle) {
 			setDraft(null);
 			return;
 		}
@@ -59,6 +63,7 @@ export const ReflectionTitle = memo(function ReflectionTitle({
 		savingRef.current = true;
 		try {
 			await applyEventTitle(app, bundle, filePath, next);
+			setSaved({ from: title, to: next });
 			setDraft(null);
 		} catch (error) {
 			console.error("[Reflection] Failed to rename event:", error);
@@ -66,7 +71,7 @@ export const ReflectionTitle = memo(function ReflectionTitle({
 		} finally {
 			savingRef.current = false;
 		}
-	}, [app, bundle, filePath, draft, title]);
+	}, [app, bundle, filePath, draft, title, shownTitle]);
 
 	const onKeyDown = useCallback(
 		(e: KeyboardEvent<HTMLInputElement>) => {
@@ -91,7 +96,7 @@ export const ReflectionTitle = memo(function ReflectionTitle({
 			{draft === null ? (
 				<h2 className={cls("reflection-title")} data-testid={tid("reflection-title")}>
 					{icon ? `${icon} ` : ""}
-					{title || "Untitled Event"}
+					{shownTitle || "Untitled Event"}
 				</h2>
 			) : (
 				<input
@@ -112,7 +117,7 @@ export const ReflectionTitle = memo(function ReflectionTitle({
 					className={`clickable-icon ${cls("reflection-title-action")}`}
 					aria-label="Rename event"
 					title="Rename event"
-					onClick={() => setDraft(title)}
+					onClick={() => setDraft(shownTitle)}
 					data-testid={tid("reflection-title-edit")}
 				>
 					<ObsidianIcon icon="pencil" />

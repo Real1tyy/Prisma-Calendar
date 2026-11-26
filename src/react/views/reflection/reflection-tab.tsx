@@ -28,7 +28,11 @@ import {
 } from "../../../utils/reflection/reflection-navigation";
 import { useBundle } from "../../contexts/bundle-context";
 import { useBundleChanges } from "../../hooks/use-bundle-changes";
-import { ReflectionEventCard } from "./reflection-event-card";
+import {
+	ReflectionEventCard,
+	type ReflectionCollapsedSections,
+	type ReflectionPropertySection,
+} from "./reflection-event-card";
 
 const REFRESH_DEBOUNCE_MS = 100;
 
@@ -76,6 +80,17 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef }: Reflecti
 	const [scope, setScope] = useState<ReflectionScope>(
 		() => bundle.settingsStore.currentSettings.reflectionDefaultScope
 	);
+	// Session-only too, and shared across cards so stepping keeps what you opened.
+	const [collapsed, setCollapsed] = useState<ReflectionCollapsedSections>(() => {
+		const settings = bundle.settingsStore.currentSettings;
+		return {
+			display: settings.reflectionCollapseDisplayProperties,
+			other: settings.reflectionCollapseOtherProperties,
+		};
+	});
+	const toggleSection = useCallback((section: ReflectionPropertySection, next: boolean) => {
+		setCollapsed((prev) => ({ ...prev, [section]: next }));
+	}, []);
 	const [cursor, setCursor] = useState<ReflectionCursor>(() => ({ day: todayIso(), target: "first" }));
 	const [loaded, setLoaded] = useState<{ day: string; events: CalendarEvent[] } | null>(null);
 	const changeToken = useBundleChanges(bundle, { debounceMs: REFRESH_DEBOUNCE_MS });
@@ -202,7 +217,14 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef }: Reflecti
 
 			<div className={cls("reflection-body")}>
 				{current ? (
-					<ReflectionEventCard key={current.id} app={app} bundle={bundle} event={current} />
+					<ReflectionEventCard
+						key={current.id}
+						app={app}
+						bundle={bundle}
+						event={current}
+						collapsed={collapsed}
+						onToggleSection={toggleSection}
+					/>
 				) : (
 					<div className={cls("reflection-empty")} data-testid={tid("reflection-empty")}>
 						{events === null
