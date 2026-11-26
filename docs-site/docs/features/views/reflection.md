@@ -9,11 +9,13 @@ The **Reflection** tab shows your events one at a time — the whole note, not j
 ## What each event shows
 
 - **Title**, with its icon. The pencil next to it turns the title into a text field: **Enter** or clicking away saves, **Escape** cancels. The new name goes to your title property when one is configured; otherwise the note itself is renamed, keeping its ID. The arrow icon opens the note.
-- **Time**: start, end and duration for a timed event; the date or date range for an all-day event.
+- **Time**, large and right under the title: start and end for a timed event, with the duration beside it; the date or date range for an all-day event. On a phone the title and time are centred.
 - **Categories**, each marked with its category color.
-- **Properties**: the properties you chose as display properties for timed or all-day events (Settings → Properties), the same split the **Enlarge** preview uses.
-- **Other properties**: every remaining non-empty property that isn't one Prisma manages itself.
+- **Properties**: exactly the properties the calendar tile shows for this event — your display properties for timed or all-day events (Settings → Properties), in the same order, including ones like **Location** or **Participants**. They sit side by side when there is room.
+- **Other properties**: every remaining non-empty property that isn't one Prisma manages itself, laid out the same way.
 - **Notes**: the note's body in Obsidian's own editor, so you can read and write it right here — headings, lists, callouts and links render as you type, just like in the note, with your Vim key bindings if you use them. What you write is saved to the note automatically a moment after you stop typing; the frontmatter is never touched. A small **Markdown / Raw** switch above the body shows the plain text when you want it; it always opens on **Markdown**.
+
+Both property sections fold open and closed from their headings, each showing how many properties it holds. **Properties** starts open and **Other properties** starts closed; change either in **Settings → Calendar → Views → Reflection tab: collapse properties / collapse other properties**. Opening or closing a section in the tab lasts while the view is open, so it stays the way you left it as you step from event to event.
 
 Only events with their own note appear. Recurring occurrences that haven't been turned into a note, holidays and virtual events are left out, as are skipped events.
 

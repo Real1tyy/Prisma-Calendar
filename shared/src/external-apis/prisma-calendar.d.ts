@@ -730,6 +730,8 @@ export type PrismaCalendarGetSettingsOutput = {
 	 */
 	propagateFrontmatterToNameSeries: boolean;
 	propertyOrder: PropertyOrder;
+	reflectionCollapseDisplayProperties: ReflectionTabCollapseProperties;
+	reflectionCollapseOtherProperties: ReflectionTabCollapseOtherProperties;
 	reflectionDefaultScope: ReflectionTabDefaultEvents;
 	rruleIdProp: RRuleIDProperty;
 	rruleProp: RRuleProperty;
@@ -1060,6 +1062,14 @@ export type ShowCurrentTimeIndicator = boolean;
  * Ordered list of Prisma property keys controlling the on-disk frontmatter order. Every write regroups Prisma's properties into this order (other properties are left untouched) so files stay byte-identical across synced devices. Empty means the built-in semantic default.
  */
 export type PropertyOrder = string[];
+/**
+ * Start the Properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.
+ */
+export type ReflectionTabCollapseProperties = boolean;
+/**
+ * Start the Other properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.
+ */
+export type ReflectionTabCollapseOtherProperties = boolean;
 /**
  * Which events the Reflection tab steps through when it opens. Switching it in the tab lasts until you close the view.
  */
@@ -1466,6 +1476,14 @@ export type PrismaCalendarToggleSkipOutput = boolean;
 
 /**
  * Ordered list of Prisma property keys controlling the on-disk frontmatter order. Every write regroups Prisma's properties into this order (other properties are left untouched) so files stay byte-identical across synced devices. Empty means the built-in semantic default.
+ */
+
+/**
+ * Start the Properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.
+ */
+
+/**
+ * Start the Other properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.
  */
 
 /**
@@ -2042,6 +2060,8 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 */
 		propagateFrontmatterToNameSeries?: boolean;
 		propertyOrder?: PropertyOrder;
+		reflectionCollapseDisplayProperties?: ReflectionTabCollapseProperties;
+		reflectionCollapseOtherProperties?: ReflectionTabCollapseOtherProperties;
 		reflectionDefaultScope?: ReflectionTabDefaultEvents;
 		rruleIdProp?: RRuleIDProperty;
 		rruleProp?: RRuleProperty;
