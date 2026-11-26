@@ -1736,8 +1736,8 @@ button[class*=prisma-]:focus-visible {
   padding: 3px 10px;
   margin-left: 6px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--color-green) 60%, var(--background-modifier-border));
-  background: color-mix(in srgb, var(--color-green) 14%, var(--background-secondary));
+  border: 1px solid color-mix(in srgb, var(--prisma-tracking-color, var(--color-green)) 60%, var(--background-modifier-border));
+  background: color-mix(in srgb, var(--prisma-tracking-color, var(--color-green)) 14%, var(--background-secondary));
   color: var(--text-normal);
   font-size: var(--font-ui-smaller);
   font-weight: var(--font-weight-semibold);
@@ -1747,22 +1747,22 @@ button[class*=prisma-]:focus-visible {
   min-width: 0;
 }
 .prisma-active-session-indicator:hover {
-  background: color-mix(in srgb, var(--color-green) 24%, var(--background-modifier-hover));
-  border-color: var(--color-green);
+  background: color-mix(in srgb, var(--prisma-tracking-color, var(--color-green)) 24%, var(--background-modifier-hover));
+  border-color: var(--prisma-tracking-color, var(--color-green));
   transform: translateY(-1px);
 }
 .prisma-active-session-indicator.prisma-paused {
-  border-color: color-mix(in srgb, var(--color-orange) 65%, var(--background-modifier-border));
-  background: color-mix(in srgb, var(--color-orange) 16%, var(--background-secondary));
+  border-color: color-mix(in srgb, var(--prisma-tracking-break-color, var(--color-orange)) 65%, var(--background-modifier-border));
+  background: color-mix(in srgb, var(--prisma-tracking-break-color, var(--color-orange)) 16%, var(--background-secondary));
 }
 .prisma-active-session-indicator.prisma-paused:hover {
-  background: color-mix(in srgb, var(--color-orange) 26%, var(--background-modifier-hover));
-  border-color: var(--color-orange);
+  background: color-mix(in srgb, var(--prisma-tracking-break-color, var(--color-orange)) 26%, var(--background-modifier-hover));
+  border-color: var(--prisma-tracking-break-color, var(--color-orange));
 }
 .prisma-active-session-indicator-icon {
   display: inline-flex;
   align-items: center;
-  color: var(--color-green);
+  color: var(--prisma-tracking-color, var(--color-green));
   flex-shrink: 0;
 }
 .prisma-active-session-indicator-icon svg {
@@ -1770,7 +1770,7 @@ button[class*=prisma-]:focus-visible {
   height: 14px;
 }
 .prisma-active-session-indicator.prisma-paused .prisma-active-session-indicator-icon {
-  color: var(--color-orange);
+  color: var(--prisma-tracking-break-color, var(--color-orange));
 }
 .prisma-active-session-indicator-title {
   overflow: hidden;
@@ -2557,44 +2557,19 @@ button[class*=prisma-]:focus-visible {
   border-left: 4px dashed color-mix(in srgb, var(--prisma-highlight-gold) 85%, var(--background-modifier-border));
   box-shadow: 0 0 14px 6px color-mix(in srgb, var(--prisma-highlight-gold) 35%, transparent), 0 3px 6px rgba(0, 0, 0, 0.12);
 }
-.prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked {
-  box-shadow: 0 0 18px 6px color-mix(in srgb, var(--color-green) 55%, transparent), 0 0 32px 12px color-mix(in srgb, var(--color-green) 30%, transparent), 0 2px 8px rgba(0, 0, 0, 0.18);
-  z-index: 12;
-  border: 2px solid var(--color-green);
+.prisma-calendar-container .prisma-calendar-event.prisma-event-tracked {
+  --prisma-tracking-ring: var(--prisma-tracking-color, var(--color-green));
 }
-.prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked .fc-event-main {
-  border: 2px solid color-mix(in srgb, var(--color-green) 85%, white);
-  border-radius: var(--radius-s);
+.prisma-calendar-container .prisma-calendar-event.prisma-event-tracked.prisma-event-tracked-break {
+  --prisma-tracking-ring: var(--prisma-tracking-break-color, var(--color-orange));
+}
+.prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked {
+  z-index: 12;
+  box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 4px var(--prisma-tracking-ring);
+  transition: box-shadow 0.2s ease;
 }
 .prisma-calendar-container .fc-list-event.prisma-calendar-event.prisma-event-tracked {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--color-green) 22%, var(--background-primary)) 0%, color-mix(in srgb, var(--color-green) 10%, var(--background-primary)) 100%);
-  border-left: 4.5px solid var(--color-green);
-  box-shadow: 0 0 14px 5px color-mix(in srgb, var(--color-green) 35%, transparent);
-}
-.prisma-calendar-container .prisma-event-stop-tracking-btn {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border-radius: var(--radius-s);
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: color-mix(in srgb, var(--color-red) 85%, black);
-  color: white;
-  font-size: 11px;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 15;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-  transition: transform 0.15s ease, background-color 0.15s ease;
-}
-.prisma-calendar-container .prisma-event-stop-tracking-btn:hover {
-  background: var(--color-red);
-  transform: scale(1.08);
+  box-shadow: inset 4px 0 0 var(--prisma-tracking-ring);
 }
 
 @keyframes prisma-event-highlight-pulse {
@@ -4283,6 +4258,11 @@ button[class*=prisma-]:focus-visible {
 }
 .prisma-active-session-field input.prisma-setting-item-control {
   text-align: left;
+}
+.prisma-active-session-notes {
+  width: 100%;
+  height: clamp(6rem, 100dvh - 560px, 6rem + 100px);
+  resize: vertical;
 }
 .prisma-active-session-footer {
   display: flex;

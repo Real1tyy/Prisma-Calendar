@@ -2,7 +2,6 @@ import type { EventContentArg } from "@fullcalendar/core";
 import {
 	buildColorGradient,
 	calculateDuration,
-	createGestureIsolatedButton,
 	extractContentAfterFrontmatter,
 	getNotePreviewLines,
 	hexToRgb,
@@ -24,19 +23,25 @@ export interface EventRenderContext {
 	settings: SingleCalendarConfig;
 	isMobile: boolean;
 	calendarIconCache: Map<string, string | undefined>;
-	trackedFilePath?: string | null;
-	onStopTrackedEvent?: () => void;
 }
 
-/** The inline ⏹ on the tile of the event whose active session is running. */
-export function createStopTrackingButton(parent: HTMLElement, onStop: () => void): HTMLButtonElement {
-	return createGestureIsolatedButton(parent, {
-		cls: cls("event-stop-tracking-btn"),
-		label: "Stop tracking",
-		text: "⏹",
-		testId: "prisma-cal-event-stop-tracking",
-		onActivate: onStop,
-	});
+export interface TrackedTileState {
+	tracked: boolean;
+	onBreak: boolean;
+}
+
+/**
+ * Whether a tile shows the tracking ring, and in which color: the session's own
+ * file only, and the break color while that session is paused.
+ */
+export function resolveTrackedTileState(
+	filePath: string | null,
+	session: { filePath: string | null; stopwatch: { state: string } } | null
+): TrackedTileState {
+	const state = session?.stopwatch.state;
+	const active = state === "running" || state === "paused";
+	const tracked = Boolean(active && filePath && session?.filePath === filePath);
+	return { tracked, onBreak: tracked && state === "paused" };
 }
 
 type EventTimeDisplayDecision = "omit" | "render" | "render-small" | "render-auto";
@@ -136,11 +141,6 @@ export function renderEventContent(arg: EventContentArg, context: EventRenderCon
 	// CONNECTION_PATH_ATTR.
 	const filePath = getFilePath(event);
 	if (filePath) container.setAttribute(CONNECTION_PATH_ATTR, filePath);
-
-	const isTracked = Boolean(filePath && context.trackedFilePath === filePath);
-	if (isTracked && context.onStopTrackedEvent) {
-		createStopTrackingButton(container, context.onStopTrackedEvent);
-	}
 
 	const displayData = event.extendedProps["frontmatterDisplayData"] as Record<string, unknown> | undefined;
 	const isSourceRecurring = displayData?.[settings.rruleProp];
