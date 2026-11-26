@@ -15,7 +15,7 @@ export function virtualEventsCodeBlock(plugin: CustomCalendarPlugin): ReactCodeB
 		emptyValue: [],
 		cssPrefix: CSS_PREFIX,
 		render: (events, { sourcePath }) => {
-			const bundle = findBundle(plugin, sourcePath);
+			const bundle = plugin.getBundleForDataFile(sourcePath);
 			const withBundle = (action: (b: CalendarBundle) => Promise<unknown>): void => {
 				if (bundle) void action(bundle);
 				else new Notice("No calendar found for this file");
@@ -29,9 +29,4 @@ export function virtualEventsCodeBlock(plugin: CustomCalendarPlugin): ReactCodeB
 			);
 		},
 	};
-}
-
-function findBundle(plugin: CustomCalendarPlugin, sourcePath: string): CalendarBundle | null {
-	const bundles = plugin.calendarBundles;
-	return bundles.find((b) => b.virtualEventStore.getFilePath() === sourcePath) ?? bundles.at(0) ?? null;
 }
