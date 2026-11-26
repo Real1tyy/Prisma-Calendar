@@ -1,25 +1,22 @@
+import type { ReactCodeBlockOptions } from "@real1ty/obsidian-plugins-react";
 import { Notice } from "obsidian";
+import { z } from "zod";
 
+import { CSS_PREFIX, DELETED_EVENTS_CODE_FENCE } from "../constants";
 import type { CalendarBundle } from "../core/calendar-bundle";
-import { buildDeletedEventRows, parseDeletedEventsSource } from "../core/integrations/deleted-events-view-model";
+import {
+	IntegrationDeletionRecordSchema,
+	type IntegrationDeletionRecord,
+} from "../core/integrations/deleted-event-tombstones";
+import { buildDeletedEventRows } from "../core/integrations/deleted-events-view-model";
 import type CustomCalendarPlugin from "../main";
 import { DeletedEventsBlock } from "../react/views/deleted-events-block";
 import type { IntegrationDeletionTombstone } from "../types/integrations";
-import { ReactCodeBlockChild } from "./react-code-block";
 
-export function createDeletedEventsBlock(
-	el: HTMLElement,
-	source: string,
-	sourcePath: string,
+export function deletedEventsCodeBlock(
 	plugin: CustomCalendarPlugin
-): ReactCodeBlockChild {
-	const { caldav, icsSubscriptions } = plugin.settingsStore.currentSettings;
-	const rows = buildDeletedEventRows(parseDeletedEventsSource(source), {
-		caldavAccounts: caldav.accounts,
-		icsSubscriptions: icsSubscriptions.subscriptions,
-	});
-
-	const restore = async (tombstone: IntegrationDeletionTombstone): Promise<void> => {
+): ReactCodeBlockOptions<IntegrationDeletionRecord[]> {
+	const restore = async (sourcePath: string, tombstone: IntegrationDeletionTombstone): Promise<void> => {
 		const bundle = findBundle(plugin, sourcePath);
 		if (!bundle) {
 			new Notice("No calendar found for this file");
@@ -33,7 +30,20 @@ export function createDeletedEventsBlock(
 		}
 	};
 
-	return new ReactCodeBlockChild(el, plugin.app, <DeletedEventsBlock rows={rows} onRestore={(t) => void restore(t)} />);
+	return {
+		fence: DELETED_EVENTS_CODE_FENCE,
+		schema: z.array(IntegrationDeletionRecordSchema),
+		emptyValue: [],
+		cssPrefix: CSS_PREFIX,
+		render: (records, { sourcePath }) => {
+			const { caldav, icsSubscriptions } = plugin.settingsStore.currentSettings;
+			const rows = buildDeletedEventRows(records, {
+				caldavAccounts: caldav.accounts,
+				icsSubscriptions: icsSubscriptions.subscriptions,
+			});
+			return <DeletedEventsBlock rows={rows} onRestore={(t) => void restore(sourcePath, t)} />;
+		},
+	};
 }
 
 // Several calendars sharing a planning folder bind the same Prisma.md; any of them can remove the record.
