@@ -19,7 +19,7 @@ export const DeletedEventsBlock = memo(function DeletedEventsBlock({ rows, onRes
 			emptyText="No deleted events"
 		>
 			{(items) => (
-				<table className={cls("virtual-events-table")}>
+				<table className={cls("data-table")}>
 					<thead>
 						<tr>
 							<th>Title</th>
@@ -40,9 +40,9 @@ export const DeletedEventsBlock = memo(function DeletedEventsBlock({ rows, onRes
 								<td className={cls("deleted-events-uid")} title={row.uid}>
 									{row.uid}
 								</td>
-								<td className={cls("virtual-events-actions")}>
+								<td className={cls("data-table-actions")}>
 									<button
-										className={cls("virtual-events-action-btn")}
+										className={cls("data-table-action-btn")}
 										title="Remove this deletion record so the next sync imports the event again"
 										onClick={() => onRestore(row.tombstone)}
 									>
