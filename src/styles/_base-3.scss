@@ -138,12 +138,97 @@
 	flex-shrink: 0;
 }
 
+.prisma-active-session-indicator-host {
+	display: inline-flex;
+	align-items: center;
+	min-width: 0;
+}
+
+.prisma-active-session-indicator {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 10px;
+	margin-left: 6px;
+	border-radius: 999px;
+	border: 1px solid color-mix(in srgb, var(--color-green) 60%, var(--background-modifier-border));
+	background: color-mix(in srgb, var(--color-green) 14%, var(--background-secondary));
+	color: var(--text-normal);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-weight-semibold);
+	cursor: pointer;
+	transition:
+		background-color 0.15s ease,
+		border-color 0.15s ease,
+		transform 0.15s ease;
+	max-width: 240px;
+	min-width: 0;
+
+	&:hover {
+		background: color-mix(in srgb, var(--color-green) 24%, var(--background-modifier-hover));
+		border-color: var(--color-green);
+		transform: translateY(-1px);
+	}
+
+	&.prisma-paused {
+		border-color: color-mix(in srgb, var(--color-orange) 65%, var(--background-modifier-border));
+		background: color-mix(in srgb, var(--color-orange) 16%, var(--background-secondary));
+
+		&:hover {
+			background: color-mix(in srgb, var(--color-orange) 26%, var(--background-modifier-hover));
+			border-color: var(--color-orange);
+		}
+	}
+
+	&-icon {
+		display: inline-flex;
+		align-items: center;
+		color: var(--color-green);
+		flex-shrink: 0;
+
+		svg {
+			width: 14px;
+			height: 14px;
+		}
+	}
+
+	&.prisma-paused &-icon {
+		color: var(--color-orange);
+	}
+
+	&-title {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		min-width: 0;
+		flex: 1 1 auto;
+	}
+
+	&-time {
+		font-family: var(--font-monospace);
+		font-size: var(--font-ui-smaller);
+		color: var(--text-normal);
+		flex-shrink: 0;
+	}
+}
+
 // A phone header has room for one readout: the capacity figure when tracking
 // is on (the indicator renders nothing otherwise), else the view's name.
 // See [[decision-mobile-ui-conventions]].
 @media (width <= 768px) {
-	.view-header-title-container:has(.prisma-capacity-indicator) .view-header-title {
+	.view-header-title-container:has(.prisma-capacity-indicator) .view-header-title,
+	.view-header-title-container:has(.prisma-active-session-indicator) .view-header-title {
 		display: none;
+	}
+
+	.prisma-active-session-indicator {
+		padding: 2px 8px;
+		gap: 4px;
+		max-width: 140px;
+
+		&-title {
+			display: none;
+		}
 	}
 
 	// When the row is tight, the figure gives way — never the ▾ beside it. The

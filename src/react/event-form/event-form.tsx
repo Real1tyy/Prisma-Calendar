@@ -13,10 +13,12 @@ import {
 } from "../../components/modals/event/event-form-state";
 import { TitleInputSuggest } from "../../components/title-input-suggest";
 import type { CalendarBundle } from "../../core/calendar-bundle";
+import type { MinimizedModalState } from "../../core/minimized-modal-manager";
 import type { Frontmatter } from "../../types";
 import { isTimedEvent } from "../../types/calendar";
 import { findAdjacentEvent } from "../../utils/events/matching";
 import { validateEventTitle } from "../../utils/events/title-validation";
+import type { StopwatchSnapshot } from "../views/stopwatch";
 import { useEventFormCategories } from "./hooks/use-event-form-categories";
 import { useEventFormLifecycle } from "./hooks/use-event-form-lifecycle";
 import { PrismaSettingItem } from "./prisma-setting-item";
@@ -38,6 +40,7 @@ import { customPropertiesToRecord } from "./sections/custom-properties-section";
 export interface EventFormValues {
 	formState: EventFormState;
 	customProperties: Record<string, unknown>;
+	stopwatchSnapshot: StopwatchSnapshot | null;
 	initialMarkAsDoneState: boolean;
 	contentDirty?: boolean | undefined;
 	contentChangedOnDisk?: boolean | undefined;
@@ -48,6 +51,7 @@ export interface EventFormConfig {
 	bundle: CalendarBundle;
 	initialState?: EventFormState | undefined;
 	initialCustomProperties?: Record<string, string> | undefined;
+	initialStopwatchSnapshot?: StopwatchSnapshot | undefined;
 	originalFrontmatter?: Frontmatter | undefined;
 	originalCustomPropertyKeys?: Set<string> | undefined;
 	autoStartStopwatch?: boolean | undefined;
@@ -59,6 +63,12 @@ export interface EventFormConfig {
 	onCancel: () => void;
 	onMinimize?: ((values: EventFormValues) => void) | undefined;
 	onSavePreset?: ((state: EventFormState, customProperties: Record<string, unknown>) => void) | undefined;
+	/**
+	 * Auto-save state on unmount when the stopwatch is still active. Wires the
+	 * imperative-modal `onClose` "if isStopwatchActive && !isMinimizing, save"
+	 * behaviour (see base-event-modal.ts:229-235) into the React lifecycle.
+	 */
+	onUnmountWithActiveStopwatch?: ((values: EventFormValues) => MinimizedModalState) | undefined;
 }
 
 export const EventForm = memo(function EventForm({
@@ -66,6 +76,7 @@ export const EventForm = memo(function EventForm({
 	bundle,
 	initialState,
 	initialCustomProperties,
+	initialStopwatchSnapshot,
 	currentFilePath,
 	isVirtualEvent = false,
 	initialContentDirty = false,
@@ -74,6 +85,7 @@ export const EventForm = memo(function EventForm({
 	onCancel,
 	onMinimize,
 	onSavePreset,
+	onUnmountWithActiveStopwatch,
 }: EventFormConfig) {
 	const settings = bundle.settingsStore.currentSettings;
 
@@ -114,6 +126,8 @@ export const EventForm = memo(function EventForm({
 		skip: initialState?.skip ?? false,
 	}));
 
+	const stopwatchSnapshotRef = useRef<StopwatchSnapshot | null>(initialStopwatchSnapshot ?? null);
+
 	const categoriesApi = useEventFormCategories({
 		bundle,
 		settings,
@@ -130,6 +144,7 @@ export const EventForm = memo(function EventForm({
 		return {
 			formState: state,
 			customProperties: customProps,
+			stopwatchSnapshot: stopwatchSnapshotRef.current,
 			initialMarkAsDoneState: initialMarkAsDone,
 			contentDirty,
 			contentChangedOnDisk,
@@ -164,9 +179,12 @@ export const EventForm = memo(function EventForm({
 	}, [categoriesApi, form, onSubmit, collectFormValues]);
 
 	const { handleKeyDown, handleMinimize } = useEventFormLifecycle({
+		bundle,
+		stopwatchSnapshotRef,
 		collectFormValues,
 		submit: handleSubmit,
 		onMinimize,
+		onUnmountWithActiveStopwatch,
 	});
 
 	useHandleKeyDown({ key: "c", shift: true, mod: true }, categoriesApi.onAssignCategories);
@@ -183,6 +201,7 @@ export const EventForm = memo(function EventForm({
 			skip: false,
 		});
 		setSuppressAutoCategories(false);
+		stopwatchSnapshotRef.current = null;
 		setContentDirty(false);
 		setContentChangedOnDisk(false);
 	}, [form]);
