@@ -1,6 +1,6 @@
 import { formatMsToHHMMSS } from "@real1ty/obsidian-plugins";
 import { ObsidianIcon, useApp, useObservable, useSettingsFields } from "@real1ty/obsidian-plugins-react";
-import { memo, useEffect, useReducer, type CSSProperties } from "react";
+import { memo, useEffect, useReducer } from "react";
 
 import { cls, tid } from "../../constants";
 import { MinimizedModalManager } from "../../core/minimized-modal-manager";
@@ -33,7 +33,7 @@ export const ActiveSessionIndicator = memo(function ActiveSessionIndicator() {
 		<button
 			type="button"
 			className={cls("active-session-indicator", isPaused ? "paused" : "running")}
-			style={trackingColorVars(colors) as CSSProperties}
+			style={trackingColorVars(colors)}
 			title={`${title} — ${elapsed}${isPaused ? " (On break)" : ""} (Click to manage session)`}
 			aria-label={`Active session: ${title} ${elapsed}`}
 			data-testid={tid("active-session-indicator")}
