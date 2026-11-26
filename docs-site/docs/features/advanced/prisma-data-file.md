@@ -5,6 +5,11 @@ Each planning folder has a `Prisma.md` file that serves as its dedicated data st
 - `prisma-virtual-events`: Stores manual virtual events. When you open `Prisma.md` in Obsidian, Prisma renders an interactive table of all virtual events in that planning folder. See [Virtual Events](../events/virtual-events.md).
 - `prisma-deleted-events`: Stores [integration deletion history](./integrations.md#removing-a-synced-event-locally) so deleted CalDAV and ICS events stay deleted across future syncs.
 
+## Opening the File
+
+- **Header action:** click **Open Prisma Data File** in a planning system's page header (shown by default; enable it in **Manage Header Actions** if you customized your header before it existed).
+- **Command palette:** run **Open Prisma data file** while viewing a planning system, or **Open Prisma data file (<calendar name>)** to open a specific one from anywhere. Both can have hotkeys.
+
 ## Code Blocks
 
 `Prisma.md` organizes plugin data into distinct code fences:
