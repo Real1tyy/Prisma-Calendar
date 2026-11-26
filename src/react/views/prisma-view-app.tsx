@@ -13,6 +13,7 @@ import {
 	type TabDefinition,
 	type TabEntry,
 } from "@real1ty/obsidian-plugins-react";
+import { DateTime } from "luxon";
 import type { App, WorkspaceLeaf } from "obsidian";
 import { createElement, memo, useEffect, useRef, type ReactNode, type RefObject } from "react";
 
@@ -21,6 +22,7 @@ import { cls, CSS_PREFIX } from "../../constants";
 import type { CalendarBundle } from "../../core/calendar-bundle";
 import type CustomCalendarPlugin from "../../main";
 import { getLeafContainerEl } from "../../utils/obsidian";
+import type { ReflectionInterval } from "../../utils/reflection/reflection-navigation";
 import { BundleContext } from "../contexts/bundle-context";
 import { PluginContext } from "../contexts/plugin-context";
 import { ActiveSessionIndicator } from "./active-session-indicator";
@@ -115,6 +117,15 @@ interface MountCtx {
 	plugin: CustomCalendarPlugin;
 	bundle: CalendarBundle;
 	leaf: WorkspaceLeaf;
+}
+
+/** The interval the calendar tab shows — a day, week, month… — as wall-clock days. */
+function calendarReflectionInterval(viewRef: PrismaViewRef): ReflectionInterval | null {
+	const context = viewRef.calendarComponent?.getViewContext();
+	if (!context) return null;
+	const start = DateTime.fromJSDate(context.currentStart).toISODate();
+	const end = DateTime.fromJSDate(context.currentEnd).toISODate();
+	return start && end ? { start, end } : null;
 }
 
 function buildTabs(ctx: MountCtx, viewRef: PrismaViewRef, refs: TabHandleRefs): TabEntry[] {
@@ -219,7 +230,11 @@ function buildTabs(ctx: MountCtx, viewRef: PrismaViewRef, refs: TabHandleRefs): 
 				ArrowLeft: (h) => h.prev(),
 				ArrowRight: (h) => h.next(),
 			}),
-			render: () => createElement(ReflectionTab, { handleRef: refs.reflection }),
+			render: () =>
+				createElement(ReflectionTab, {
+					handleRef: refs.reflection,
+					calendarInterval: () => calendarReflectionInterval(viewRef),
+				}),
 		}),
 		{
 			id: "dashboard",
@@ -295,6 +310,10 @@ function setupTabbedContainer({
 				void bundle.settingsStore.updateSettings((s) => ({ ...s, activeTab: state }));
 				const handle = tabbedHandleRef.current;
 				if (handle) tabCommandUpdater.updateLabels(handle.getVisibleLabels());
+			},
+			// First activation mounts the tab, which syncs itself; later ones land here.
+			onTabChange: (tabId) => {
+				if (tabId === "reflection") refs.reflection.current?.syncToCalendar();
 			},
 			handleRef: tabbedHandleRef,
 		}),
