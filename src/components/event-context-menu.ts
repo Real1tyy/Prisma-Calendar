@@ -160,9 +160,6 @@ export class EventContextMenu {
 		if (isDisabled) {
 			titleOverrides["toggleRecurring"] = "Enable recurring event";
 		}
-		if (MinimizedModalManager.isTrackingFile(filePath)) {
-			titleOverrides["triggerStopwatch"] = "Stop stopwatch";
-		}
 
 		const pinned = pinOpen && isNormal && filePath ? [this.pinnedOpenItem(filePath)] : [];
 
@@ -181,10 +178,6 @@ export class EventContextMenu {
 						return kind !== "virtual";
 					case "moveToCalendar":
 						return isNormal && !!filePath && this.hasOtherCalendars();
-					case "continueStopwatch":
-						// Continuing needs a timed start to count from, and the tracked
-						// event already offers Stop stopwatch in its place.
-						return isNormal && !event.allDay && !MinimizedModalManager.isTrackingFile(filePath);
 					case "triggerStopwatch":
 					case "assignCategories":
 					case "assignPrerequisites":
@@ -347,13 +340,6 @@ export class EventContextMenu {
 				icon: "timer",
 				section: "edit",
 				onAction: () => void this.triggerStopwatch(this.requireCurrentEvent()),
-			},
-			{
-				id: "continueStopwatch",
-				label: CONTEXT_MENU_BUTTON_LABELS.continueStopwatch,
-				icon: "play",
-				section: "edit",
-				onAction: () => void this.continueStopwatch(this.requireCurrentEvent()),
 			},
 			{
 				id: "assignCategories",
@@ -923,20 +909,14 @@ export class EventContextMenu {
 	}
 
 	private async triggerStopwatch(event: CalendarEventInfo): Promise<void> {
-		await this.withFilePath(event, "trigger stopwatch", (filePath) => {
-			if (MinimizedModalManager.isTrackingFile(filePath)) {
-				MinimizedModalManager.stopAndSaveCurrentEvent(this.app, this.bundle.plugin.calendarBundles);
-				new Notice("Time tracker stopped");
-				return;
-			}
-			MinimizedModalManager.startStopwatchSession(this.app, this.bundle, event);
-		});
-	}
-
-	private async continueStopwatch(event: CalendarEventInfo): Promise<void> {
-		await this.withFilePath(event, "continue stopwatch", () => {
-			MinimizedModalManager.continueStopwatchSession(this.app, this.bundle, event);
-		});
+		const settings = this.bundle.settingsStore.currentSettings;
+		if (!settings.showStopwatch) {
+			new Notice("Enable time tracker in settings to use this action");
+			return;
+		}
+		await this.withFilePath(event, "trigger stopwatch", () =>
+			MinimizedModalManager.startStopwatchSession(this.app, this.bundle, event)
+		);
 	}
 
 	private async openAssignCategoriesModal(event: CalendarEventInfo): Promise<void> {

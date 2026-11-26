@@ -1,20 +1,14 @@
-import {
-	ensureISOSuffix,
-	formatMsToHHMMSS,
-	formatMsToMMSS,
-	parseAsLocalDate,
-	toLocalISOString,
-} from "@real1ty/obsidian-plugins";
+import { ensureISOSuffix, formatMsToHHMMSS, formatMsToMMSS, toLocalISOString } from "@real1ty/obsidian-plugins";
 import { Notice, TFile, type App } from "obsidian";
-import { BehaviorSubject, type Observable, type Subscription } from "rxjs";
+import type { Subscription } from "rxjs";
 
 import type { EventFormState } from "../components/modals/event/event-form-state";
 import { buildEventSaveData } from "../react/event-form/build-event-save-data";
 import type { EventFormValues } from "../react/event-form/event-form";
 import { openCategoryAssignModal } from "../react/modals";
-import { openActiveSessionModal } from "../react/modals/event/active-session-modal";
 import { openEventCreateModal, type EventModalData } from "../react/modals/event/event-create-modal";
 import { deriveEditFormState, openEventEditModal } from "../react/modals/event/event-edit-modal";
+import type { StopwatchSnapshot } from "../react/views/stopwatch";
 import type { Frontmatter } from "../types";
 import type { UpdateEventData } from "../types/event-boundaries";
 import type { EventPreset, SingleCalendarConfig } from "../types/settings";
@@ -40,17 +34,6 @@ export interface FormData extends PresetFormData {
 	date?: string | undefined;
 	startDate?: string | undefined;
 	endDate?: string | undefined;
-}
-
-export type StopwatchState = "idle" | "running" | "paused" | "stopped";
-
-/** A time-tracking session's clock. Elapsed and break time derive from these timestamps. */
-export interface StopwatchSnapshot {
-	state: StopwatchState;
-	startTime: number | null;
-	breakStartTime: number | null;
-	sessionStartTime: number | null;
-	totalBreakMs: number;
 }
 
 /**
@@ -81,21 +64,8 @@ export interface MinimizedModalState extends FormData {
  */
 export const END_TIME_SYNC_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 
-/** Whether a `state$` emission is a live time-tracking session (running or on a break). */
-export function isActiveSessionState<T extends Pick<MinimizedModalState, "stopwatch">>(state: T | null): state is T {
-	const s = state?.stopwatch.state;
-	return s === "running" || s === "paused";
-}
-
 class MinimizedModalManagerClass {
-	/** The running or paused time-tracking session (drives `state$`). */
 	private savedState: MinimizedModalState | null = null;
-	/**
-	 * A minimized Create/Edit Event draft. Its own slot, so minimizing a draft
-	 * never ends a session and a session never hides a draft.
-	 */
-	private draftState: MinimizedModalState | null = null;
-	private readonly stateSubject = new BehaviorSubject<MinimizedModalState | null>(null);
 	private intervalId: number | null = null;
 	private indexerSubscription: Subscription | null = null;
 	private app: App | null = null;
@@ -103,26 +73,13 @@ class MinimizedModalManagerClass {
 
 	// ─── State Management ─────────────────────────────────────────
 
-	get state$(): Observable<MinimizedModalState | null> {
-		return this.stateSubject.asObservable();
-	}
-
-	private emitState(): void {
-		this.stateSubject.next(this.savedState);
-	}
-
 	/**
-	 * Store a state in its slot: a live stopwatch is the session (periodic End
-	 * sync, indexer follow, `state$`); anything else is a minimized draft.
+	 * Save modal state and start internal time tracking if stopwatch was active.
+	 * Also subscribes to indexer events to auto-update when the file changes.
 	 */
 	saveState(state: MinimizedModalState, bundle: CalendarBundle): void {
-		if (!isActiveSessionState(state)) {
-			this.draftState = state;
-			return;
-		}
-		// Replace without emitting an intermediate null.
-		this.stopInternalTracking();
-		this.unsubscribeFromFileChanges();
+		// Clear any existing state
+		this.clear();
 
 		this.savedState = state;
 		this.app = bundle.plugin.app;
@@ -138,61 +95,24 @@ class MinimizedModalManagerClass {
 		if (state.stopwatch.state === "running" || state.stopwatch.state === "paused") {
 			this.subscribeToFileChanges(bundle);
 		}
-
-		this.emitState();
 	}
 
-	/** Drop both the session and any draft (a full reset). */
+	/**
+	 * Clear the saved state and stop internal tracking.
+	 */
 	clear(): void {
-		this.clearDraft();
-		this.clearSession();
-	}
-
-	clearDraft(): void {
-		this.draftState = null;
-	}
-
-	/** End-of-session cleanup: stops tracking and emits on `state$`. A draft is untouched. */
-	clearSession(): void {
 		this.stopInternalTracking();
 		this.unsubscribeFromFileChanges();
-		const hadState = this.savedState !== null;
 		this.savedState = null;
 		this.app = null;
 		this.bundle = null;
-		if (hadState || this.stateSubject.value !== null) {
-			this.emitState();
-		}
-	}
-
-	hasDraft(): boolean {
-		return this.draftState !== null;
-	}
-
-	getDraft(): MinimizedModalState | null {
-		return this.draftState;
 	}
 
 	/**
-	 * Check if there is an active (running or paused) stopwatch session.
+	 * Check if there's a minimized modal state saved.
 	 */
-	isSessionActive(): boolean {
-		return isActiveSessionState(this.savedState);
-	}
-
-	/**
-	 * Return the filePath of the currently tracked event, or null if no session is active.
-	 */
-	getActiveFilePath(): string | null {
-		return this.isSessionActive() ? (this.savedState?.filePath ?? null) : null;
-	}
-
-	/**
-	 * Check whether the given filePath is currently being tracked by an active stopwatch session.
-	 */
-	isTrackingFile(filePath: string | null | undefined): boolean {
-		if (!filePath) return false;
-		return this.isSessionActive() && this.savedState?.filePath === filePath;
+	hasMinimizedModal(): boolean {
+		return this.savedState !== null;
 	}
 
 	/**
@@ -213,82 +133,6 @@ class MinimizedModalManagerClass {
 		if (!this.savedState) return;
 		const next = typeof patch === "function" ? patch(this.savedState) : patch;
 		this.savedState = { ...this.savedState, ...next };
-		this.emitState();
-	}
-
-	/**
-	 * Update the live stopwatch snapshot of an active session (e.g. when the user
-	 * toggles break / continue inside the Active Session Modal). Also updates
-	 * accumulated breakMinutes in formState and persists to frontmatter if a
-	 * file exists.
-	 */
-	updateStopwatchSnapshot(snapshot: StopwatchSnapshot): void {
-		if (!this.savedState) return;
-		const prevBreakMs = this.savedState.stopwatch.totalBreakMs;
-		const deltaMs = snapshot.totalBreakMs - prevBreakMs;
-		const breakMinutes =
-			deltaMs > 0
-				? mergeBreakMinutes(this.savedState.formState.breakMinutes, deltaMs)
-				: this.savedState.formState.breakMinutes;
-
-		this.patchState((prev) => ({
-			stopwatch: snapshot,
-			formState: {
-				...prev.formState,
-				breakMinutes,
-			},
-		}));
-
-		if (deltaMs > 0 && this.savedState.filePath && this.bundle) {
-			const settings = this.bundle.settingsStore.currentSettings;
-			const numericBreak = Number.parseFloat(breakMinutes);
-			if (Number.isFinite(numericBreak) && numericBreak > 0 && settings.breakProp) {
-				void this.bundle.fileRepository.automaticWriteFrontmatter(this.savedState.filePath, (fm: Frontmatter) => {
-					fm[settings.breakProp] = numericBreak;
-				});
-			}
-		}
-	}
-
-	/**
-	 * Toggle pause/resume on the active session without mounting a modal.
-	 */
-	togglePauseSession(): void {
-		if (!this.savedState) return;
-		const current = this.savedState.stopwatch;
-		if (current.state === "running") {
-			this.updateStopwatchSnapshot({
-				...current,
-				state: "paused",
-				breakStartTime: Date.now(),
-			});
-		} else if (current.state === "paused") {
-			const additionalMs = current.breakStartTime ? Date.now() - current.breakStartTime : 0;
-			this.updateStopwatchSnapshot({
-				...current,
-				state: "running",
-				totalBreakMs: current.totalBreakMs + additionalMs,
-				breakStartTime: null,
-				sessionStartTime: Date.now(),
-			});
-		}
-	}
-
-	/**
-	 * Patch the tracked session's title and/or note content in memory.
-	 */
-	updateSessionDetails(patch: { title?: string; content?: string; contentDirty?: boolean; filePath?: string }): void {
-		if (!this.savedState) return;
-		this.patchState((prev) => ({
-			...(patch.title !== undefined ? { title: patch.title } : {}),
-			...(patch.filePath !== undefined ? { filePath: patch.filePath } : {}),
-			...(patch.contentDirty !== undefined ? { contentDirty: patch.contentDirty } : {}),
-			formState: {
-				...prev.formState,
-				...(patch.title !== undefined ? { title: patch.title } : {}),
-				...(patch.content !== undefined ? { content: patch.content } : {}),
-			},
-		}));
 	}
 
 	/**
@@ -388,7 +232,7 @@ class MinimizedModalManagerClass {
 
 			if (event.type === "source-removed") {
 				if (!event.isRename) {
-					this.clearSession();
+					this.clear();
 					new Notice("Minimized event was deleted");
 				}
 				return;
@@ -403,11 +247,10 @@ class MinimizedModalManagerClass {
 			const metadata = event.source.metadata;
 
 			// Refresh form data from the file; stopwatch state stays intact.
-			const resolvedTitle = getEventName(settings.titleProp, frontmatter, event.filePath, settings.calendarTitleProp);
-			this.patchState((prev) => ({
+			this.patchState({
 				filePath: event.filePath,
 				originalFrontmatter: frontmatter,
-				title: resolvedTitle,
+				title: getEventName(settings.titleProp, frontmatter, event.filePath, settings.calendarTitleProp),
 				categories: metadata.categories?.join(", "),
 				location: metadata.location,
 				participants: metadata.participants?.join(", "),
@@ -415,14 +258,7 @@ class MinimizedModalManagerClass {
 				startDate: frontmatter[settings.startDateProp] as string | undefined,
 				endDate: frontmatter[settings.endDateProp] as string | undefined,
 				allDay: event.source.isAllDay,
-				formState: {
-					...prev.formState,
-					...(resolvedTitle ? { title: resolvedTitle } : {}),
-					categories: metadata.categories ?? prev.formState.categories,
-					location: metadata.location ?? prev.formState.location,
-					participants: metadata.participants ?? prev.formState.participants,
-				},
-			}));
+			});
 		});
 	}
 
@@ -445,32 +281,6 @@ class MinimizedModalManagerClass {
 	 *  - leaves the stopwatch running until the user stops & saves
 	 */
 	startStopwatchSession(app: App, bundle: CalendarBundle, eventData: EventModalData): void {
-		const now = new Date();
-		this.beginSession(app, bundle, eventData, now, new Date(now.getTime() + 5 * 60 * 1000));
-		new Notice("Time tracker started");
-	}
-
-	/**
-	 * Resume tracking an event from its existing Start Date instead of resetting
-	 * it to now — the elapsed time counts from the original start, and End moves
-	 * to now only if it is already in the past. Existing break minutes carry over
-	 * and new breaks add to them. An all-day event, one with no start, or one that
-	 * starts in the future has nothing to continue from, so it starts fresh.
-	 */
-	continueStopwatchSession(app: App, bundle: CalendarBundle, eventData: EventModalData): void {
-		const now = new Date();
-		const start = toDate(eventData.start);
-		if (eventData.allDay || !start || start.getTime() > now.getTime()) {
-			this.startStopwatchSession(app, bundle, eventData);
-			return;
-		}
-		const existingEnd = toDate(eventData.end ?? null);
-		const end = existingEnd && existingEnd.getTime() > now.getTime() ? existingEnd : now;
-		this.beginSession(app, bundle, eventData, start, end);
-		new Notice("Time tracker continued");
-	}
-
-	private beginSession(app: App, bundle: CalendarBundle, eventData: EventModalData, start: Date, end: Date): void {
 		this.stopAndSaveCurrentEvent(app, bundle.plugin.calendarBundles);
 
 		const settings = bundle.settingsStore.currentSettings;
@@ -478,73 +288,12 @@ class MinimizedModalManagerClass {
 
 		const derived = deriveEditFormState(app, bundle, eventData);
 		const now = new Date();
-		const startIso = toLocalISOString(start);
-		const endIso = toLocalISOString(end);
-
-		const formState: EventFormState = {
-			...derived.initialState,
-			allDay: false,
-			startDate: formatDateTimeForInput(start),
-			endDate: formatDateTimeForInput(end),
-			startDay: "",
-		};
-
-		const stopwatch: StopwatchSnapshot = {
-			state: "running",
-			startTime: start.getTime(),
-			sessionStartTime: now.getTime(),
-			breakStartTime: null,
-			totalBreakMs: 0,
-		};
-
-		const state: MinimizedModalState = {
-			formState,
-			stopwatch,
-			modalType: "edit",
-			filePath,
-			originalFrontmatter: derived.originalFrontmatter,
-			calendarId: bundle.calendarId,
-			title: formState.title,
-			allDay: false,
-			categories: formState.categories.join(", "),
-			location: formState.location,
-			participants: formState.participants.join(", "),
-			startDate: startIso,
-			endDate: endIso,
-		};
-
-		this.saveState(state, bundle);
-
-		if (filePath) {
-			void this.writeStopwatchStart(app, filePath, settings, startIso, endIso);
-		}
-	}
-
-	/**
-	 * Stop any running stopwatch session, immediately begin a new stopwatch
-	 * session for a brand-new event (in pending-create state until the user names
-	 * and saves it, or stops it), and open the Active Session Modal with the
-	 * title input focused.
-	 */
-	startNewStopwatchSessionAndOpenModal(app: App, bundle: CalendarBundle): void {
-		this.stopAndSaveCurrentEvent(app, bundle.plugin.calendarBundles);
-
-		const now = new Date();
 		const end = new Date(now.getTime() + 5 * 60 * 1000);
 		const nowIso = toLocalISOString(now);
 		const endIso = toLocalISOString(end);
 
-		const derived = deriveEditFormState(app, bundle, {
-			title: "",
-			start: nowIso,
-			end: endIso,
-			allDay: false,
-			extendedProps: { filePath: null },
-		});
-
 		const formState: EventFormState = {
 			...derived.initialState,
-			title: "",
 			allDay: false,
 			startDate: formatDateTimeForInput(now),
 			endDate: formatDateTimeForInput(end),
@@ -562,18 +311,26 @@ class MinimizedModalManagerClass {
 		const state: MinimizedModalState = {
 			formState,
 			stopwatch,
-			modalType: "create",
-			filePath: null,
-			originalFrontmatter: {},
+			modalType: "edit",
+			filePath,
+			originalFrontmatter: derived.originalFrontmatter,
 			calendarId: bundle.calendarId,
-			title: "",
+			title: formState.title,
 			allDay: false,
+			categories: formState.categories.join(", "),
+			location: formState.location,
+			participants: formState.participants.join(", "),
 			startDate: nowIso,
 			endDate: endIso,
 		};
 
 		this.saveState(state, bundle);
-		openActiveSessionModal(app, bundle, { focusNotesOnOpen: true });
+
+		if (filePath) {
+			void this.writeStopwatchStart(app, filePath, settings, nowIso, endIso);
+		}
+
+		new Notice("Time tracker started");
 	}
 
 	private async writeStopwatchStart(
@@ -598,9 +355,12 @@ class MinimizedModalManagerClass {
 		}
 	}
 
-	/** Reopen the minimized Create/Edit Event draft. A running session is unaffected. */
+	/**
+	 * Restore a minimized modal by reopening it with the saved state.
+	 * Requires the app instance and calendar bundles to find the correct calendar.
+	 */
 	restoreModal(app: App, calendarBundles: CalendarBundle[]): void {
-		const state = this.draftState;
+		const state = this.getState();
 		if (!state) {
 			new Notice("No minimized modal to restore");
 			return;
@@ -609,51 +369,11 @@ class MinimizedModalManagerClass {
 		const bundle = findBundleById(calendarBundles, state.calendarId);
 		if (!bundle) {
 			new Notice("Planning system not found for minimized modal");
-			this.clearDraft();
+			this.clear();
 			return;
 		}
 
 		this.openRestoredModal(app, bundle, state);
-	}
-
-	/**
-	 * Open the Active Session Modal for the running or paused session, keeping
-	 * the session alive in the background.
-	 */
-	openActiveSession(app: App, calendarBundles: CalendarBundle[]): void {
-		const state = this.getState();
-		if (!state || !this.isSessionActive()) {
-			new Notice("No active time-tracking session");
-			return;
-		}
-
-		const bundle = findBundleById(calendarBundles, state.calendarId);
-		if (!bundle) {
-			new Notice("Planning system not found for active session");
-			this.clearSession();
-			return;
-		}
-
-		openActiveSessionModal(app, bundle);
-	}
-
-	/**
-	 * Transition from the Active Session Modal into the full Edit/Create Event Modal
-	 * while keeping the active stopwatch session running in the background.
-	 */
-	openFullEditForActiveSession(app: App, calendarBundles: CalendarBundle[]): void {
-		const state = this.getState();
-		if (!state) return;
-
-		const bundle = findBundleById(calendarBundles, state.calendarId);
-		if (!bundle) return;
-
-		const eventData = this.buildEventDataFromState(state);
-		if (state.modalType === "edit" && state.filePath) {
-			openEventEditModal(app, bundle, eventData, { restoreState: state });
-		} else {
-			openEventCreateModal(app, bundle, eventData, { restoreState: state });
-		}
 	}
 
 	/**
@@ -669,13 +389,13 @@ class MinimizedModalManagerClass {
 
 		const isStopwatchActive = state.stopwatch.state === "running" || state.stopwatch.state === "paused";
 		if (!isStopwatchActive) {
-			this.clearSession();
+			this.clear();
 			return;
 		}
 
 		const bundle = findBundleById(calendarBundles, state.calendarId);
 		if (!bundle) {
-			this.clearSession();
+			this.clear();
 			return;
 		}
 
@@ -710,6 +430,7 @@ class MinimizedModalManagerClass {
 		const values: EventFormValues = {
 			formState,
 			customProperties,
+			stopwatchSnapshot: stoppedSnapshot,
 			// initialMarkAsDone: best-effort from the saved formState; we don't
 			// track the original explicitly in MinimizedModalState.
 			// writeMetadataToFrontmatter compares before/after, so when the saved
@@ -725,7 +446,7 @@ class MinimizedModalManagerClass {
 			bundle.plugin.deviceRoleStore.data.readOnly
 		);
 
-		this.clearSession();
+		this.clear();
 
 		if (modalType === "edit" && filePath) {
 			const updateData: UpdateEventData = { ...saveData, filePath };
@@ -743,7 +464,7 @@ class MinimizedModalManagerClass {
 	private openRestoredModal(app: App, bundle: CalendarBundle, state: MinimizedModalState): void {
 		const eventData = this.buildEventDataFromState(state);
 
-		this.clearDraft();
+		this.clear();
 
 		if (state.modalType === "edit" && state.filePath) {
 			openEventEditModal(app, bundle, eventData, { restoreState: state });
@@ -753,11 +474,11 @@ class MinimizedModalManagerClass {
 	}
 
 	/**
-	 * Opens the category assignment modal for the session's event or the
-	 * minimized draft's, and persists the pick to that file.
+	 * Opens category assignment modal for the minimized event.
+	 * Persists category changes to the file and updates the saved state.
 	 */
-	assignCategories(app: App, calendarBundles: CalendarBundle[], target: "session" | "draft"): void {
-		const state = target === "session" ? this.savedState : this.draftState;
+	assignCategories(app: App, calendarBundles: CalendarBundle[]): void {
+		const state = this.getState();
 		if (!state || !state.filePath) {
 			new Notice("No minimized modal to assign categories to");
 			return;
@@ -766,6 +487,7 @@ class MinimizedModalManagerClass {
 		const bundle = findBundleById(calendarBundles, state.calendarId);
 		if (!bundle) {
 			new Notice("Planning system not found for minimized modal. This should not happen, please report this as a bug.");
+			this.clear();
 			return;
 		}
 
@@ -880,10 +602,4 @@ function mergeBreakMinutes(current: string, additionalMs: number): string {
 	const base = Number.isFinite(existing) ? existing : 0;
 	const total = Math.round((base + additionalMinutes) * 100) / 100;
 	return total.toString();
-}
-
-function toDate(value: string | Date | null): Date | null {
-	if (value === null) return null;
-	if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
-	return parseAsLocalDate(value);
 }
