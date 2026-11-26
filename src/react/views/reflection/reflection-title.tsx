@@ -109,7 +109,7 @@ export const ReflectionTitle = memo(function ReflectionTitle({
 			{draft === null && (
 				<button
 					type="button"
-					className="clickable-icon"
+					className={`clickable-icon ${cls("reflection-title-action")}`}
 					aria-label="Rename event"
 					title="Rename event"
 					onClick={() => setDraft(title)}
@@ -120,7 +120,7 @@ export const ReflectionTitle = memo(function ReflectionTitle({
 			)}
 			<button
 				type="button"
-				className="clickable-icon"
+				className={`clickable-icon ${cls("reflection-title-action")}`}
 				aria-label="Open note"
 				title="Open note"
 				onClick={openNote}
