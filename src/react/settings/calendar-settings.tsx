@@ -10,7 +10,15 @@ interface CalendarSettingsProps {
 	settingsStore: CalendarSettingsStore;
 }
 
-const VIEW_FIELDS = ["defaultView", "defaultMobileView", "hideWeekends", "density", "reflectionDefaultScope"];
+const VIEW_FIELDS = [
+	"defaultView",
+	"defaultMobileView",
+	"hideWeekends",
+	"density",
+	"reflectionDefaultScope",
+	"reflectionCollapseDisplayProperties",
+	"reflectionCollapseOtherProperties",
+];
 
 const APPEARANCE_FIELDS = [
 	"enableEventPreview",
