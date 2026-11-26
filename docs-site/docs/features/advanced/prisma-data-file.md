@@ -5,11 +5,6 @@ Each planning folder has a `Prisma.md` file that serves as its dedicated data st
 - `prisma-virtual-events`: Stores manual virtual events. When you open `Prisma.md` in Obsidian, Prisma renders an interactive table of all virtual events in that planning folder. See [Virtual Events](../events/virtual-events.md).
 - `prisma-deleted-events`: Stores [integration deletion history](./integrations.md#removing-a-synced-event-locally) so deleted CalDAV and ICS events stay deleted across future syncs.
 
-## Opening the File
-
-- **Header action:** click **Open Prisma Data File** in a planning system's page header (shown by default; enable it in **Manage Header Actions** if you customized your header before it existed).
-- **Command palette:** run **Open Prisma data file** while viewing a planning system, or **Open Prisma data file (<calendar name>)** to open a specific one from anywhere. Both can have hotkeys.
-
 ## Code Blocks
 
 `Prisma.md` organizes plugin data into distinct code fences:
@@ -32,12 +27,10 @@ Holds records of remote integration events (CalDAV or ICS subscriptions) that yo
 - `kind`: `"caldav"` or `"ics-subscription"`
 - Source identifier: `accountId` and `calendarHref` for CalDAV; `subscriptionId` for ICS subscriptions
 - `uid`: Remote event UID
-- `title`: The event title at the time you deleted it (display only; records saved by older versions have none)
 
 When sync runs, it checks these records to ensure suppressed events are not recreated. Restoring an event with Undo removes its deletion record, making it eligible for sync again.
 
 When you open `Prisma.md` in Obsidian, Prisma renders these records as a table instead of raw JSON:
-- **Title**: the deleted event's title, or — for records that predate stored titles
 - **Source**: CalDAV or ICS subscription
 - **Account**: the CalDAV account or ICS subscription name from your settings. A source you have since removed shows its stored id, marked *(removed)*.
 - **Calendar**: the CalDAV calendar the event came from (ICS subscriptions show —)
@@ -74,4 +67,4 @@ When you change the calendar directory in settings, the plugin waits **3 seconds
 
 ## Concurrent Edits and Conflict Resolution
 
-Let synchronization complete before editing from another device. If concurrent offline edits happen, resolve sync conflict copies through your synchronization tool without dropping either data section. Malformed JSON or duplicate managed blocks pause edits to that section until repaired. While a section's JSON is malformed, its block in `Prisma.md` shows the parse error in place of the table, so you can see what to fix.
+Let synchronization complete before editing from another device. If concurrent offline edits happen, resolve sync conflict copies through your synchronization tool without dropping either data section. Malformed JSON or duplicate managed blocks pause edits to that section until repaired.

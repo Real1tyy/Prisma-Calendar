@@ -1653,34 +1653,34 @@ button[class*=prisma-]:focus-visible {
   cursor: not-allowed;
 }
 
-.prisma-data-table {
+.prisma-virtual-events-block {
+  padding: 8px 0;
+}
+.prisma-virtual-events-table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--font-smaller);
 }
-.prisma-data-table th {
+.prisma-virtual-events-table th {
   text-align: left;
   padding: 6px 8px;
   border-bottom: 2px solid var(--background-modifier-border);
   font-weight: 600;
   color: var(--text-muted);
 }
-.prisma-data-table td {
+.prisma-virtual-events-table td {
   padding: 6px 8px;
   border-bottom: 1px solid var(--background-modifier-border);
 }
-.prisma-data-table tr:hover {
+.prisma-virtual-events-table tr:hover {
   background: var(--background-modifier-hover);
 }
-.prisma-data-table .prisma-data-table-actions {
+.prisma-virtual-events-actions {
+  display: flex;
+  gap: 4px;
   white-space: nowrap;
-  text-align: right;
 }
-.prisma-data-table .prisma-data-table-actions button + button {
-  margin-left: 4px;
-}
-
-.prisma-data-table-action-btn {
+.prisma-virtual-events-action-btn {
   padding: 2px 8px;
   font-size: var(--font-smallest);
   border-radius: var(--radius-s);
@@ -1689,21 +1689,17 @@ button[class*=prisma-]:focus-visible {
   border: 1px solid var(--background-modifier-border);
   color: var(--text-normal);
 }
-.prisma-data-table-action-btn:hover {
+.prisma-virtual-events-action-btn:hover {
   background: var(--interactive-hover);
 }
-
-.prisma-virtual-events-block,
-.prisma-deleted-events-block {
-  padding: 8px 0;
-}
-
-.prisma-virtual-events-block-empty,
-.prisma-deleted-events-block-empty {
+.prisma-virtual-events-empty {
   color: var(--text-muted);
   font-style: italic;
 }
 
+.prisma-deleted-events-block {
+  padding: 8px 0;
+}
 .prisma-deleted-events-block .prisma-deleted-events-uid {
   max-width: 16em;
   overflow: hidden;
@@ -1717,87 +1713,18 @@ button[class*=prisma-]:focus-visible {
   color: var(--text-faint);
   font-style: italic;
 }
+.prisma-deleted-events-block .prisma-deleted-events-actions {
+  white-space: nowrap;
+  text-align: right;
+}
 
 .prisma-view-header-title-container {
   flex-grow: unset;
   flex-shrink: 0;
 }
 
-.prisma-active-session-indicator-host {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.prisma-active-session-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  margin-left: 6px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--prisma-tracking-color, var(--color-green)) 60%, var(--background-modifier-border));
-  background: color-mix(in srgb, var(--prisma-tracking-color, var(--color-green)) 14%, var(--background-secondary));
-  color: var(--text-normal);
-  font-size: var(--font-ui-smaller);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
-  max-width: 240px;
-  min-width: 0;
-}
-.prisma-active-session-indicator:hover {
-  background: color-mix(in srgb, var(--prisma-tracking-color, var(--color-green)) 24%, var(--background-modifier-hover));
-  border-color: var(--prisma-tracking-color, var(--color-green));
-  transform: translateY(-1px);
-}
-.prisma-active-session-indicator.prisma-paused {
-  border-color: color-mix(in srgb, var(--prisma-tracking-break-color, var(--color-orange)) 65%, var(--background-modifier-border));
-  background: color-mix(in srgb, var(--prisma-tracking-break-color, var(--color-orange)) 16%, var(--background-secondary));
-}
-.prisma-active-session-indicator.prisma-paused:hover {
-  background: color-mix(in srgb, var(--prisma-tracking-break-color, var(--color-orange)) 26%, var(--background-modifier-hover));
-  border-color: var(--prisma-tracking-break-color, var(--color-orange));
-}
-.prisma-active-session-indicator-icon {
-  display: inline-flex;
-  align-items: center;
-  color: var(--prisma-tracking-color, var(--color-green));
-  flex-shrink: 0;
-}
-.prisma-active-session-indicator-icon svg {
-  width: 14px;
-  height: 14px;
-}
-.prisma-active-session-indicator.prisma-paused .prisma-active-session-indicator-icon {
-  color: var(--prisma-tracking-break-color, var(--color-orange));
-}
-.prisma-active-session-indicator-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-.prisma-active-session-indicator-time {
-  font-family: var(--font-monospace);
-  font-size: var(--font-ui-smaller);
-  color: var(--text-normal);
-  flex-shrink: 0;
-}
-
 @media (width <= 768px) {
-  .view-header-title-container:has(.prisma-capacity-indicator) .view-header-title,
-  .view-header-title-container:has(.prisma-active-session-indicator) .view-header-title {
-    display: none;
-  }
-  .prisma-active-session-indicator {
-    padding: 4px 10px;
-    gap: 5px;
-    max-width: 140px;
-    min-height: 32px;
-  }
-  .prisma-active-session-indicator-title {
+  .view-header-title-container:has(.prisma-capacity-indicator) .view-header-title {
     display: none;
   }
   .prisma-view-header-title-container {
@@ -2557,24 +2484,6 @@ button[class*=prisma-]:focus-visible {
   background: linear-gradient(90deg, color-mix(in srgb, var(--prisma-highlight-gold) 18%, var(--background-primary)) 0%, color-mix(in srgb, var(--prisma-highlight-gold) 10%, var(--background-primary)) 100%);
   border-left: 4px dashed color-mix(in srgb, var(--prisma-highlight-gold) 85%, var(--background-modifier-border));
   box-shadow: 0 0 14px 6px color-mix(in srgb, var(--prisma-highlight-gold) 35%, transparent), 0 3px 6px rgba(0, 0, 0, 0.12);
-}
-.prisma-calendar-container .prisma-calendar-event.prisma-event-tracked {
-  --prisma-tracking-ring: var(--prisma-tracking-color, var(--color-green));
-}
-.prisma-calendar-container .prisma-calendar-event.prisma-event-tracked.prisma-event-tracked-break {
-  --prisma-tracking-ring: var(--prisma-tracking-break-color, var(--color-orange));
-}
-.prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked, .prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked:hover, .prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked:active, .prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked:focus {
-  z-index: 12;
-  box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 4px var(--prisma-tracking-ring);
-  filter: none;
-  transition: box-shadow 0.2s ease;
-}
-.prisma-calendar-container .fc-timegrid-event.prisma-event-tracked {
-  min-height: 14px;
-}
-.prisma-calendar-container .fc-list-event.prisma-calendar-event.prisma-event-tracked {
-  box-shadow: inset 4px 0 0 var(--prisma-tracking-ring);
 }
 
 @keyframes prisma-event-highlight-pulse {
@@ -3446,7 +3355,6 @@ button[class*=prisma-]:focus-visible {
   display: flex;
   gap: 8px;
   justify-content: flex-end;
-  flex-wrap: wrap;
   align-items: center;
   position: sticky;
   bottom: 0;
@@ -4170,191 +4078,6 @@ button[class*=prisma-]:focus-visible {
     padding: 8px 16px;
     font-size: var(--font-ui-small);
     min-width: 80px;
-  }
-}
-.prisma-active-session-modal-content {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 4px 0;
-}
-.prisma-active-session-empty {
-  padding: 24px;
-  text-align: center;
-  color: var(--text-muted);
-}
-.prisma-active-session-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--background-modifier-border);
-}
-.prisma-active-session-header h2 {
-  margin: 0;
-  font-size: 1.25rem;
-}
-.prisma-active-session-title-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.prisma-active-session-status-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background-color: var(--color-green);
-  box-shadow: 0 0 8px var(--color-green);
-  flex-shrink: 0;
-}
-.prisma-active-session-status-dot.prisma-paused {
-  background-color: var(--color-orange);
-  box-shadow: 0 0 8px var(--color-orange);
-}
-.prisma-active-session-quick-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.prisma-active-session-action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: var(--radius-s);
-  border: 1px solid var(--background-modifier-border);
-  background: var(--background-secondary);
-  color: var(--text-normal);
-  font-size: var(--font-ui-smaller);
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.prisma-active-session-action-btn svg {
-  width: 14px;
-  height: 14px;
-}
-.prisma-active-session-action-btn:hover {
-  background: var(--background-modifier-hover);
-  border-color: var(--interactive-accent);
-}
-.prisma-active-session-delete-btn {
-  color: var(--text-error);
-}
-.prisma-active-session-delete-btn:hover {
-  border-color: var(--text-error);
-  background: color-mix(in srgb, var(--text-error) 12%, var(--background-modifier-hover));
-}
-.prisma-active-session-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.prisma-active-session-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.prisma-active-session-field-label {
-  font-size: var(--font-ui-small);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-muted);
-}
-.prisma-active-session-field input.prisma-setting-item-control {
-  text-align: left;
-}
-.prisma-active-session-notes {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: clamp(8rem, 100dvh - 640px, 8rem + 100px);
-}
-.prisma-active-session-notes .prisma-markdown-note-input {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-.prisma-active-session-notes .prisma-markdown-note-input-editor,
-.prisma-active-session-notes .prisma-markdown-note-input-raw {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-.prisma-active-session-footer {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 8px;
-  border-top: 1px solid var(--background-modifier-border);
-}
-
-.prisma-active-session-modal .prisma-stopwatch-container {
-  padding: 16px;
-}
-
-@media (width <= 768px) {
-  .prisma-active-session-modal-content {
-    gap: 12px;
-  }
-  .prisma-active-session-header {
-    gap: 10px;
-    padding-bottom: 10px;
-  }
-  .prisma-active-session-header h2 {
-    font-size: 1.1rem;
-  }
-  .prisma-active-session-quick-actions {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-    width: 100%;
-  }
-  .prisma-active-session-action-btn {
-    justify-content: center;
-    min-height: 36px;
-    padding: 5px 6px;
-    white-space: nowrap;
-  }
-  .prisma-active-session-action-btn svg {
-    display: none;
-  }
-  .prisma-active-session-footer button {
-    width: 100%;
-    min-height: 40px;
-  }
-  .prisma-active-session-modal .prisma-stopwatch-container {
-    padding: 12px;
-  }
-  .prisma-active-session-modal .prisma-stopwatch-display-section {
-    flex-flow: row nowrap;
-    justify-content: space-evenly;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  .prisma-active-session-modal .prisma-stopwatch-time,
-  .prisma-active-session-modal .prisma-stopwatch-break-time {
-    font-size: 1.15rem;
-    letter-spacing: 1px;
-    padding: 4px 10px;
-  }
-  .prisma-active-session-modal .prisma-stopwatch-controls {
-    flex-wrap: nowrap;
-  }
-  .prisma-active-session-modal .prisma-stopwatch-btn {
-    flex: 1 1 0;
-    min-height: 44px;
-  }
-  .prisma-active-session-modal .prisma-stopwatch-mid-display-section {
-    margin-top: 12px;
-    padding-top: 12px;
-  }
-  .prisma-active-session-modal .prisma-stopwatch-mid-display {
-    flex-direction: row;
-    gap: 10px;
-  }
-  .prisma-active-session-modal .prisma-stopwatch-mid-time {
-    font-size: 1.1rem;
-    padding: 4px 10px;
   }
 }
 @media (width <= 768px) {
@@ -7112,8 +6835,6 @@ body .modal.prisma-weekly-stats-modal {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.75rem;
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 .prisma-assign-categories-button {
@@ -7141,7 +6862,7 @@ body .modal.prisma-weekly-stats-modal {
 
 .prisma-participant-input {
   flex: 1;
-  min-width: 0;
+  min-width: 120px;
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--background-modifier-border);
   border-radius: 4px;
@@ -9177,285 +8898,6 @@ div.vis-tooltip {
   /* intentional stub — TS-created flex column with no plugin-owned styling */
 }
 
-.view-content.prisma-calendar-view-root .prisma-tab-panel[data-tab-id=reflection] {
-  height: 100%;
-  min-height: 0;
-  flex: 1 1 auto;
-}
-.view-content.prisma-calendar-view-root .prisma-tab-panel[data-tab-id=reflection] > .prisma-tab-body {
-  height: 100%;
-  min-height: 0;
-  flex: 1 1 auto;
-}
-
-.prisma-reflection {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  min-height: 0;
-  gap: var(--size-4-3);
-  padding: var(--size-4-3);
-  overflow-x: hidden;
-}
-.prisma-reflection-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--size-4-2);
-  min-width: 0;
-}
-.prisma-reflection-day-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--size-4-1);
-  min-width: 0;
-}
-.prisma-reflection-day {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--size-4-2);
-  min-width: 0;
-  margin: 0 var(--size-4-2);
-}
-.prisma-reflection-date-picker {
-  width: auto;
-}
-.prisma-reflection-day-label-short {
-  display: none;
-}
-.prisma-reflection-day-label {
-  font-weight: var(--font-semibold);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.prisma-reflection-nav-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--size-4-1) var(--size-4-2);
-}
-.prisma-reflection-scope {
-  display: inline-flex;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-m);
-  overflow: hidden;
-}
-.prisma-reflection .prisma-reflection-scope-option {
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  color: var(--text-muted);
-}
-.prisma-reflection .prisma-reflection-scope-option[aria-pressed=true] {
-  background: var(--interactive-accent);
-  color: var(--text-on-accent);
-}
-.prisma-reflection-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-.prisma-reflection-card {
-  max-width: 820px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--size-4-4);
-}
-.prisma-reflection-card-header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--size-4-1);
-}
-.prisma-reflection-title {
-  margin: 0;
-  font-size: var(--h1-size);
-  line-height: 1.2;
-}
-.prisma-reflection-title-row {
-  display: flex;
-  align-items: center;
-  gap: var(--size-4-1);
-  min-width: 0;
-}
-.prisma-reflection-title-row > .prisma-reflection-title {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.prisma-reflection-title-action {
-  flex: none;
-}
-.prisma-reflection .prisma-reflection-title-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: auto;
-  padding: 0 var(--size-4-1);
-  font-size: var(--h1-size);
-  font-weight: var(--h1-weight, var(--font-bold));
-  line-height: 1.2;
-}
-.prisma-reflection-when {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--size-4-1) var(--size-4-3);
-}
-.prisma-reflection-time {
-  font-size: 1.6em;
-  font-weight: var(--font-semibold);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  color: var(--text-normal);
-}
-.prisma-reflection-duration {
-  font-size: var(--font-ui-medium);
-  color: var(--text-muted);
-}
-.prisma-reflection-props-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-  gap: var(--size-4-2);
-}
-.prisma-reflection-categories {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--size-4-1);
-}
-.prisma-reflection-category {
-  padding: 0 var(--size-4-2);
-  border: 1px solid var(--background-modifier-border);
-  border-left-width: 4px;
-  border-radius: var(--radius-s);
-  font-size: var(--font-ui-small);
-}
-.prisma-reflection-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--size-4-2);
-}
-.prisma-reflection-note {
-  padding-top: var(--size-4-4);
-  border-top: 1px solid var(--background-modifier-border);
-}
-.prisma-reflection-empty, .prisma-reflection-empty-note {
-  color: var(--text-muted);
-  font-style: italic;
-}
-.prisma-reflection-empty {
-  text-align: center;
-  padding: var(--size-4-8) 0;
-}
-.prisma-reflection-event-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--size-4-2);
-  padding-top: var(--size-4-2);
-  border-top: 1px solid var(--background-modifier-border);
-}
-.prisma-reflection-step {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--size-4-1);
-}
-.prisma-reflection-counter {
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-}
-
-@media (width <= 768px) {
-  .prisma-reflection {
-    padding: var(--size-4-2);
-  }
-  .prisma-reflection-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .prisma-reflection-day-nav {
-    flex-wrap: nowrap;
-  }
-  .prisma-reflection-nav-button {
-    min-width: 44px;
-  }
-  .prisma-reflection-day {
-    position: relative;
-    flex: 1 1 auto;
-    justify-content: center;
-    margin-left: 0;
-    min-height: 44px;
-    border: 1px solid var(--background-modifier-border);
-    border-radius: var(--radius-m);
-    background: var(--background-secondary);
-  }
-  .prisma-reflection-day-label {
-    display: none;
-  }
-  .prisma-reflection-day-label-short {
-    display: inline-flex;
-    min-width: 0;
-    align-items: center;
-    gap: var(--size-4-2);
-    font-weight: var(--font-semibold);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .prisma-reflection-day-label-short .svg-icon {
-    color: var(--text-muted);
-  }
-  .prisma-reflection .prisma-reflection-date-picker {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .prisma-reflection-scope {
-    align-self: stretch;
-  }
-  .prisma-reflection-scope-option {
-    flex: 1 1 0;
-  }
-  .prisma-reflection-card-header {
-    align-items: center;
-    text-align: center;
-  }
-  .prisma-reflection-title-row {
-    align-self: stretch;
-  }
-  .prisma-reflection-title-row, .prisma-reflection-when, .prisma-reflection-categories {
-    justify-content: center;
-  }
-  .prisma-reflection-title {
-    font-size: var(--h2-size);
-  }
-  .prisma-reflection .prisma-reflection-title-input {
-    font-size: var(--h2-size);
-    text-align: center;
-  }
-  .prisma-reflection-time {
-    font-size: 1.45em;
-  }
-  .prisma-reflection-title-action {
-    min-width: 44px;
-    min-height: 44px;
-  }
-  .prisma-reflection-nav-button, .prisma-reflection-today, .prisma-reflection-scope-option, .prisma-reflection-step {
-    min-height: 44px;
-  }
-  .prisma-reflection-step {
-    flex: 1 1 0;
-    justify-content: center;
-  }
-}
 .prisma-welcome-tagline-headline {
   display: block;
   font-size: 1.25rem;
@@ -10323,9 +9765,5 @@ div.vis-tooltip {
 }
 
 .prisma-indexing-overlay-mount {
-  /* intentional stub */
-}
-
-.prisma-running {
   /* intentional stub */
 }
