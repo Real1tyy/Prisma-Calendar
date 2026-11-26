@@ -273,6 +273,7 @@ export type PrismaCalendarGetSettingsOutput = {
 		iconOverrides?: {
 			[k: string]: string;
 		};
+		knownTabIds?: string[];
 		renames?: {
 			[k: string]: string;
 		};
@@ -729,7 +730,7 @@ export type PrismaCalendarGetSettingsOutput = {
 	 */
 	propagateFrontmatterToNameSeries: boolean;
 	propertyOrder: PropertyOrder;
-	reflectionEventScope: "both" | "timed" | "allDay";
+	reflectionDefaultScope: ReflectionTabDefaultEvents;
 	rruleIdProp: RRuleIDProperty;
 	rruleProp: RRuleProperty;
 	rruleSpecProp: RRuleSpecificationProperty;
@@ -1059,6 +1060,10 @@ export type ShowCurrentTimeIndicator = boolean;
  * Ordered list of Prisma property keys controlling the on-disk frontmatter order. Every write regroups Prisma's properties into this order (other properties are left untouched) so files stay byte-identical across synced devices. Empty means the built-in semantic default.
  */
 export type PropertyOrder = string[];
+/**
+ * Which events the Reflection tab steps through when it opens. Switching it in the tab lasts until you close the view.
+ */
+export type ReflectionTabDefaultEvents = "both" | "timed" | "allDay";
 /**
  * Frontmatter property name for recurring event unique identifier
  */
@@ -1464,6 +1469,10 @@ export type PrismaCalendarToggleSkipOutput = boolean;
  */
 
 /**
+ * Which events the Reflection tab steps through when it opens. Switching it in the tab lasts until you close the view.
+ */
+
+/**
  * Frontmatter property name for recurring event unique identifier
  */
 
@@ -1576,6 +1585,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 			iconOverrides?: {
 				[k: string]: string;
 			};
+			knownTabIds?: string[];
 			renames?: {
 				[k: string]: string;
 			};
@@ -2032,7 +2042,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 */
 		propagateFrontmatterToNameSeries?: boolean;
 		propertyOrder?: PropertyOrder;
-		reflectionEventScope?: "both" | "timed" | "allDay";
+		reflectionDefaultScope?: ReflectionTabDefaultEvents;
 		rruleIdProp?: RRuleIDProperty;
 		rruleProp?: RRuleProperty;
 		rruleSpecProp?: RRuleSpecificationProperty;
