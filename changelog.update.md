@@ -13,4 +13,4 @@
 ### Fixed
 
 - Editing a time-tracked event after renaming it no longer fails with "File not found", and a renamed event shows its new name right away instead of the old one until the calendar catches up.
-- Releasing a dragged event where it can't move, or where it changes nothing (common when a long-press on mobile meant to resize it), no longer leaves a frozen copy of the event floating over the calendar. Dragging another event works again right away.
+- On mobile, releasing a dragged event where it can't move, or where it changes nothing (easy to do when a long-press was meant to resize it), no longer leaves a frozen copy of the event floating over the calendar. Dragging another event works again right away.
