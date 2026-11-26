@@ -2684,6 +2684,15 @@
 								"title": "Property order",
 								"type": "array"
 							},
+							"reflectionEventScope": {
+								"default": "both",
+								"enum": [
+									"both",
+									"timed",
+									"allDay"
+								],
+								"type": "string"
+							},
 							"rruleIdProp": {
 								"default": "RRuleID",
 								"description": "Frontmatter property name for recurring event unique identifier",
@@ -3116,6 +3125,7 @@
 							"autoAssignCategoriesOnImport",
 							"titleAutocomplete",
 							"categoryAssignmentPresets",
+							"reflectionEventScope",
 							"contextMenuItems",
 							"fileMenuExplorerActions",
 							"fileMenuHeaderActions",
@@ -5351,6 +5361,15 @@
 								},
 								"title": "Property order",
 								"type": "array"
+							},
+							"reflectionEventScope": {
+								"default": "both",
+								"enum": [
+									"both",
+									"timed",
+									"allDay"
+								],
+								"type": "string"
 							},
 							"rruleIdProp": {
 								"default": "RRuleID",

@@ -9163,6 +9163,177 @@ div.vis-tooltip {
   /* intentional stub — TS-created flex column with no plugin-owned styling */
 }
 
+.view-content.prisma-calendar-view-root .prisma-tab-panel[data-tab-id=reflection] {
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.view-content.prisma-calendar-view-root .prisma-tab-panel[data-tab-id=reflection] > .prisma-tab-body {
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.prisma-reflection {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: var(--size-4-3);
+  padding: var(--size-4-3);
+}
+.prisma-reflection-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-4-2);
+}
+.prisma-reflection-day-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-1);
+  min-width: 0;
+}
+.prisma-reflection-day-label {
+  margin-left: var(--size-4-2);
+  font-weight: var(--font-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.prisma-reflection-nav-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--size-4-1) var(--size-4-2);
+}
+.prisma-reflection-scope {
+  display: inline-flex;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+}
+.prisma-reflection .prisma-reflection-scope-option {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--text-muted);
+}
+.prisma-reflection .prisma-reflection-scope-option[aria-pressed=true] {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+.prisma-reflection-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.prisma-reflection-card {
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-4);
+}
+.prisma-reflection-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-1);
+  padding-bottom: var(--size-4-3);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.prisma-reflection-title {
+  margin: 0;
+  font-size: var(--h2-size);
+  line-height: 1.25;
+}
+.prisma-reflection-title-link {
+  color: inherit;
+  cursor: pointer;
+}
+.prisma-reflection-title-link:hover {
+  color: var(--text-accent);
+}
+.prisma-reflection-time {
+  color: var(--text-muted);
+}
+.prisma-reflection-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-1);
+}
+.prisma-reflection-category {
+  padding: 0 var(--size-4-2);
+  border: 1px solid var(--background-modifier-border);
+  border-left-width: 4px;
+  border-radius: var(--radius-s);
+  font-size: var(--font-ui-small);
+}
+.prisma-reflection-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+.prisma-reflection-section-title {
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+}
+.prisma-reflection-note-body {
+  user-select: text;
+}
+.prisma-reflection-empty, .prisma-reflection-empty-note {
+  color: var(--text-muted);
+  font-style: italic;
+}
+.prisma-reflection-empty {
+  text-align: center;
+  padding: var(--size-4-8) 0;
+}
+.prisma-reflection-event-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-4-2);
+  padding-top: var(--size-4-2);
+  border-top: 1px solid var(--background-modifier-border);
+}
+.prisma-reflection-step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-4-1);
+}
+.prisma-reflection-counter {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+@media (width <= 768px) {
+  .prisma-reflection {
+    padding: var(--size-4-2);
+  }
+  .prisma-reflection-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .prisma-reflection-scope {
+    align-self: stretch;
+  }
+  .prisma-reflection-scope-option {
+    flex: 1 1 0;
+  }
+  .prisma-reflection-nav-button, .prisma-reflection-today, .prisma-reflection-scope-option, .prisma-reflection-step {
+    min-height: 44px;
+  }
+  .prisma-reflection-step {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}
 .prisma-welcome-tagline-headline {
   display: block;
   font-size: 1.25rem;

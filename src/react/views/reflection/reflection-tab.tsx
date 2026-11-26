@@ -1,66 +1,38 @@
-import { ObsidianIcon, useApp } from "@real1ty/obsidian-plugins-react";
+import { ObsidianIcon, useApp, useSchemaField } from "@real1ty/obsidian-plugins-react";
 import { DateTime } from "luxon";
-import {
-	memo,
-	useCallback,
-	useEffect,
-	useImperativeHandle,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-	type Ref,
-} from "react";
+import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 
 import { cls, tid } from "../../../constants";
 import type { CalendarEvent } from "../../../types/calendar";
-import { attachCalendarTouchNavigation } from "../../../utils/calendar/touch-navigation";
 import {
 	filterReflectionEvents,
-	firstReflectionDay,
-	intervalIncludes,
 	REFLECTION_SCOPE_LABELS,
 	reflectionDayRange,
-	reflectionIntervalRange,
 	ReflectionScopeSchema,
 	resolveReflectionIndex,
 	shiftDay,
 	stepReflectionCursor,
 	type ReflectionCursor,
 	type ReflectionDirection,
-	type ReflectionInterval,
 	type ReflectionScope,
 } from "../../../utils/reflection/reflection-navigation";
 import { useBundle } from "../../contexts/bundle-context";
 import { useBundleChanges } from "../../hooks/use-bundle-changes";
-import {
-	ReflectionEventCard,
-	type ReflectionCollapsedSections,
-	type ReflectionPropertySection,
-} from "./reflection-event-card";
+import { ReflectionEventCard } from "./reflection-event-card";
 
 const REFRESH_DEBOUNCE_MS = 100;
-// Swiping inside the note editor would fight text selection and its drag
-// handles, so only the card around it (header, properties, empty space) swipes.
-const REFLECTION_IGNORED_SWIPE_ORIGINS = "input, textarea, select, button, .cm-editor, [contenteditable]";
 
 export interface ReflectionTabHandle {
 	prev(): void;
 	next(): void;
-	/** Jumps to the calendar's interval when it moved since the last sync. */
-	syncToCalendar(): void;
 }
 
 interface ReflectionTabProps {
 	handleRef?: Ref<ReflectionTabHandle>;
-	/** The calendar's visible interval, or null before the calendar has rendered. */
-	calendarInterval?: () => ReflectionInterval | null;
 }
 
-const intervalKey = (interval: ReflectionInterval): string => `${interval.start}/${interval.end}`;
-
 function todayIso(): string {
-	return DateTime.now().toISODate();
+	return DateTime.now().toISODate() ?? "";
 }
 
 interface IconButtonProps {
@@ -87,31 +59,11 @@ function IconButton({ icon, label, testId, onClick, disabled }: IconButtonProps)
 	);
 }
 
-export const ReflectionTab = memo(function ReflectionTab({ handleRef, calendarInterval }: ReflectionTabProps) {
+export const ReflectionTab = memo(function ReflectionTab({ handleRef }: ReflectionTabProps) {
 	const app = useApp();
 	const bundle = useBundle();
-	// Session-only: the setting seeds it, switching never writes back.
-	const [scope, setScope] = useState<ReflectionScope>(
-		() => bundle.settingsStore.currentSettings.reflectionDefaultScope
-	);
-	// Session-only too, and shared across cards so stepping keeps what you opened.
-	const [collapsed, setCollapsed] = useState<ReflectionCollapsedSections>(() => {
-		const settings = bundle.settingsStore.currentSettings;
-		return {
-			display: settings.reflectionCollapseDisplayProperties,
-			other: settings.reflectionCollapseOtherProperties,
-		};
-	});
-	const toggleSection = useCallback((section: ReflectionPropertySection, next: boolean) => {
-		setCollapsed((prev) => ({ ...prev, [section]: next }));
-	}, []);
-	// Open where the calendar is — today when its interval includes today, else
-	// the interval's start until its first event's day is known.
-	const [cursor, setCursor] = useState<ReflectionCursor>(() => {
-		const interval = calendarInterval?.();
-		const today = todayIso();
-		return { day: interval && !intervalIncludes(interval, today) ? interval.start : today, target: "first" };
-	});
+	const [scope, setScope] = useSchemaField(bundle.settingsStore, "reflectionEventScope");
+	const [cursor, setCursor] = useState<ReflectionCursor>(() => ({ day: todayIso(), target: "first" }));
 	const [loaded, setLoaded] = useState<{ day: string; events: CalendarEvent[] } | null>(null);
 	const changeToken = useBundleChanges(bundle, { debounceMs: REFRESH_DEBOUNCE_MS });
 
@@ -136,10 +88,8 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef, calendarIn
 
 	// Read through a ref so the imperative handle (bound once by the tab's key
 	// handlers) always steps from the latest cursor and loaded count.
-	const latest = useRef({ events, cursor, scope });
-	useLayoutEffect(() => {
-		latest.current = { events, cursor, scope };
-	});
+	const latest = useRef({ events, cursor });
+	latest.current = { events, cursor };
 
 	const step = useCallback((direction: ReflectionDirection) => {
 		const { events: list, cursor: at } = latest.current;
@@ -149,50 +99,7 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef, calendarIn
 		setCursor(stepReflectionCursor(at, direction, list.length));
 	}, []);
 
-	// Follows calendar navigation, not tab switches: an unchanged interval keeps
-	// the reader's place, so leaving for another tab and back loses nothing.
-	const syncedInterval = useRef<string | null>(null);
-	// The host may pass a new getter on every render; syncing is tied to mount and
-	// tab activation, never to that identity.
-	const intervalSource = useRef(calendarInterval);
-	useLayoutEffect(() => {
-		intervalSource.current = calendarInterval;
-	});
-	const syncToCalendar = useCallback(() => {
-		const interval = intervalSource.current?.();
-		if (!interval || intervalKey(interval) === syncedInterval.current) return;
-		syncedInterval.current = intervalKey(interval);
-		const today = todayIso();
-		if (intervalIncludes(interval, today)) {
-			setCursor({ day: today, target: "first" });
-			return;
-		}
-		const from = latest.current.cursor;
-		void bundle.eventStore.getEvents(reflectionIntervalRange(interval)).then((intervalEvents) => {
-			if (syncedInterval.current !== intervalKey(interval)) return;
-			const day = firstReflectionDay(intervalEvents, latest.current.scope, interval);
-			// The reader stepped while this loaded — their choice wins.
-			setCursor((prev) => (prev === from ? { day, target: "first" } : prev));
-		});
-	}, [bundle]);
-	useEffect(syncToCalendar, [syncToCalendar]);
-
-	useImperativeHandle(handleRef, () => ({ prev: () => step("prev"), next: () => step("next"), syncToCalendar }), [
-		step,
-		syncToCalendar,
-	]);
-
-	const rootRef = useRef<HTMLDivElement>(null);
-	useEffect(() => {
-		const container = rootRef.current;
-		if (!container) return;
-		return attachCalendarTouchNavigation({
-			container,
-			onPrev: () => step("prev"),
-			onNext: () => step("next"),
-			ignoredOrigins: REFLECTION_IGNORED_SWIPE_ORIGINS,
-		});
-	}, [step]);
+	useImperativeHandle(handleRef, () => ({ prev: () => step("prev"), next: () => step("next") }), [step]);
 
 	const goToDay = useCallback((day: string) => setCursor({ day, target: "first" }), []);
 
@@ -206,18 +113,16 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef, calendarIn
 		},
 		[setScope, loaded, cursor.day, current]
 	);
-	const day = DateTime.fromISO(cursor.day);
-	const dayLabel = day.toLocaleString({ weekday: "long", month: "long", day: "numeric", year: "numeric" });
-	const shortDayLabel = day.toLocaleString({
-		weekday: "short",
-		month: "short",
+	const dayLabel = DateTime.fromISO(cursor.day).toLocaleString({
+		weekday: "long",
+		month: "long",
 		day: "numeric",
-		...(day.year === DateTime.now().year ? {} : { year: "numeric" }),
+		year: "numeric",
 	});
 	const isToday = cursor.day === todayIso();
 
 	return (
-		<div ref={rootRef} className={cls("reflection")} data-testid={tid("reflection")}>
+		<div className={cls("reflection")} data-testid={tid("reflection")}>
 			<div className={cls("reflection-toolbar")}>
 				<div className={cls("reflection-day-nav")}>
 					<IconButton
@@ -225,32 +130,6 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef, calendarIn
 						label="Previous day"
 						testId={tid("reflection-prev-day")}
 						onClick={() => goToDay(shiftDay(cursor.day, -1))}
-					/>
-					{/* On a phone the picker lies invisibly over the short label, so tapping the
-					    day opens the system date picker — see the phone block in _reflection.scss. */}
-					<div className={cls("reflection-day")}>
-						<span className={cls("reflection-day-label")} data-testid={tid("reflection-day-label")}>
-							{dayLabel}
-						</span>
-						<span className={cls("reflection-day-label-short")} aria-hidden="true">
-							{shortDayLabel}
-							<ObsidianIcon icon="calendar" />
-						</span>
-						<input
-							type="date"
-							className={cls("reflection-date-picker")}
-							value={cursor.day}
-							// Clearing the field yields "" — there is no day to jump to.
-							onChange={(e) => e.target.value && goToDay(e.target.value)}
-							aria-label="Go to day"
-							data-testid={tid("reflection-date-picker")}
-						/>
-					</div>
-					<IconButton
-						icon="chevrons-right"
-						label="Next day"
-						testId={tid("reflection-next-day")}
-						onClick={() => goToDay(shiftDay(cursor.day, 1))}
 					/>
 					<button
 						type="button"
@@ -261,6 +140,15 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef, calendarIn
 					>
 						Today
 					</button>
+					<IconButton
+						icon="chevrons-right"
+						label="Next day"
+						testId={tid("reflection-next-day")}
+						onClick={() => goToDay(shiftDay(cursor.day, 1))}
+					/>
+					<span className={cls("reflection-day-label")} data-testid={tid("reflection-day-label")}>
+						{dayLabel}
+					</span>
 				</div>
 				<div className={cls("reflection-scope")} role="group" aria-label="Events to include">
 					{ReflectionScopeSchema.options.map((option) => (
@@ -280,14 +168,7 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef, calendarIn
 
 			<div className={cls("reflection-body")}>
 				{current ? (
-					<ReflectionEventCard
-						key={current.id}
-						app={app}
-						bundle={bundle}
-						event={current}
-						collapsed={collapsed}
-						onToggleSection={toggleSection}
-					/>
+					<ReflectionEventCard key={current.id} app={app} bundle={bundle} event={current} />
 				) : (
 					<div className={cls("reflection-empty")} data-testid={tid("reflection-empty")}>
 						{events === null
