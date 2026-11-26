@@ -2,14 +2,15 @@ import { formatDurationHumanReadable } from "@real1ty/obsidian-plugins";
 import { PropertyItem } from "@real1ty/obsidian-plugins-react";
 import { DateTime } from "luxon";
 import type { App } from "obsidian";
-import { memo, useCallback, type KeyboardEvent } from "react";
+import { memo } from "react";
 
 import { cls, tid } from "../../../constants";
 import type { CalendarBundle } from "../../../core/calendar-bundle";
 import type { CalendarEvent } from "../../../types/calendar";
 import { removeZettelId } from "../../../utils/events/zettel-id";
 import { categorizeProperties, formatAllDayDateRange } from "../../../utils/format";
-import { NoteMarkdown } from "./note-markdown";
+import { ReflectionNoteBody } from "./reflection-note-body";
+import { ReflectionTitle } from "./reflection-title";
 import { useNoteContent } from "./use-note-content";
 
 interface ReflectionEventCardProps {
@@ -66,37 +67,16 @@ export const ReflectionEventCard = memo(function ReflectionEventCard({ app, bund
 	);
 	const categories = event.metadata.categories ?? [];
 
-	const openNote = useCallback(() => {
-		void app.workspace.openLinkText(filePath, "", false);
-	}, [app, filePath]);
-	const openNoteFromKey = useCallback(
-		(e: KeyboardEvent<HTMLSpanElement>) => {
-			if (e.key === "Enter" || e.key === " ") {
-				e.preventDefault();
-				openNote();
-			}
-		},
-		[openNote]
-	);
-
 	return (
 		<article className={cls("reflection-card")} data-testid={tid("reflection-card")}>
 			<header className={cls("reflection-card-header")}>
-				{/* A text link, not a <button>: Obsidian paints every button with a fill
-				    that would turn the heading into a chip. */}
-				<h2 className={cls("reflection-title")}>
-					<span
-						role="link"
-						tabIndex={0}
-						className={cls("reflection-title-link")}
-						onClick={openNote}
-						onKeyDown={openNoteFromKey}
-						data-testid={tid("reflection-title")}
-					>
-						{event.metadata.icon ? `${event.metadata.icon} ` : ""}
-						{removeZettelId(event.title) || "Untitled Event"}
-					</span>
-				</h2>
+				<ReflectionTitle
+					app={app}
+					bundle={bundle}
+					filePath={filePath}
+					title={removeZettelId(event.title)}
+					icon={event.metadata.icon}
+				/>
 				<div className={cls("reflection-time")} data-testid={tid("reflection-time")}>
 					{formatReflectionTime(event)}
 				</div>
@@ -120,12 +100,10 @@ export const ReflectionEventCard = memo(function ReflectionEventCard({ app, bund
 
 			<section className={cls("reflection-section")}>
 				<div className={cls("reflection-section-title")}>Notes</div>
-				{note && note.body.trim() !== "" ? (
-					<NoteMarkdown app={app} markdown={note.body} sourcePath={filePath} />
+				{note ? (
+					<ReflectionNoteBody bundle={bundle} filePath={filePath} body={note.body} />
 				) : (
-					<div className={cls("reflection-empty-note")} data-testid={tid("reflection-empty-note")}>
-						{note ? "Nothing written for this event yet." : "Loading…"}
-					</div>
+					<div className={cls("reflection-empty-note")}>Loading…</div>
 				)}
 			</section>
 		</article>

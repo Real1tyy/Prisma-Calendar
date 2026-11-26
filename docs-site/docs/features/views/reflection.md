@@ -8,21 +8,21 @@ The **Reflection** tab shows your events one at a time — the whole note, not j
 
 ## What each event shows
 
-- **Title**, with its icon — click it to open the note.
+- **Title**, with its icon. The pencil next to it turns the title into a text field: **Enter** or clicking away saves, **Escape** cancels. The new name goes to your title property when one is configured; otherwise the note itself is renamed, keeping its ID. The arrow icon opens the note.
 - **Time**: start, end and duration for a timed event; the date or date range for an all-day event.
 - **Categories**, each marked with its category color.
 - **Properties**: the properties you chose as display properties for timed or all-day events (Settings → Properties), the same split the **Enlarge** preview uses.
 - **Other properties**: every remaining non-empty property that isn't one Prisma manages itself.
-- **Notes**: the note's body, rendered exactly like Obsidian's reading view — headings, lists, callouts, embeds and clickable links. A note with nothing below its frontmatter says so.
+- **Notes**: the note's body in Obsidian's own editor, so you can read and write it right here — headings, lists, callouts and links render as you type, just like in the note. What you write is saved to the note automatically a moment after you stop typing; the frontmatter is never touched. A small **Markdown / Raw** switch above the body shows the plain text when you want it; it always opens on **Markdown**.
 
 Only events with their own note appear. Recurring occurrences that haven't been turned into a note, holidays and virtual events are left out, as are skipped events.
 
 ## Navigating
 
 - **Previous / Next** buttons at the bottom move to the previous or next event; the counter between them shows where you are, like `2 / 6`.
-- **← / →** do the same on desktop once you've clicked anywhere inside the tab.
+- **← / →** do the same on desktop once you've clicked anywhere inside the tab — except while you're typing in the title or the notes, where they move the cursor.
 - Moving past the last event of a day continues with the next day's first event, and moving back from the first goes to the previous day's last event — so you can skim a whole week without leaving the tab. A day with nothing to show says so, and the buttons keep moving past it.
-- The day controls at the top jump a whole day back or forward, and **Today** returns to today.
+- The day controls at the top jump a whole day back or forward, **Today** returns to today, and the date picker next to the day's name jumps straight to any day.
 
 The tab opens on today.
 
