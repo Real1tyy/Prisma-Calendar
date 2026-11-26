@@ -245,6 +245,27 @@
 		}
 	}
 
+	// For the first minute of a work stretch the ring breathes outward, so a
+	// start is noticed. The class is time-boxed in data (TRACKED_PULSE_MS), not
+	// by an iteration count, because a re-mounted tile would restart the count.
+	.fc-event.prisma-calendar-event.prisma-event-tracked.prisma-event-tracked-fresh {
+		&,
+		&:hover,
+		&:active,
+		&:focus {
+			animation: prisma-tracking-ring-pulse 2s ease-in-out infinite;
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			&,
+			&:hover,
+			&:active,
+			&:focus {
+				animation: none;
+			}
+		}
+	}
+
 	// A fresh session is minutes long — a hairline at coarse zoom. Keep the
 	// tracked tile tall enough that the ring always reads as a shape.
 	.fc-timegrid-event.prisma-event-tracked {
@@ -292,5 +313,23 @@
 	100% {
 		background: color-mix(in srgb, var(--event-color) 20%, var(--background-primary));
 		box-shadow: 0 0 15px 6px color-mix(in srgb, var(--event-color) 35%, transparent);
+	}
+}
+
+// The ring swells and settles: only the spread moves. Same layer count and a
+// plain color in every keyframe — Chromium steps (blinks) instead of
+// interpolating when the lists differ in length or a layer uses color-mix().
+@keyframes prisma-tracking-ring-pulse {
+	0%,
+	100% {
+		box-shadow:
+			0 0 0 2px var(--background-primary),
+			0 0 0 4px var(--prisma-tracking-ring);
+	}
+
+	50% {
+		box-shadow:
+			0 0 0 2px var(--background-primary),
+			0 0 0 7px var(--prisma-tracking-ring);
 	}
 }
