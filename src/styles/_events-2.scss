@@ -245,6 +245,12 @@
 		}
 	}
 
+	// A fresh session is minutes long — a hairline at coarse zoom. Keep the
+	// tracked tile tall enough that the ring always reads as a shape.
+	.fc-timegrid-event.prisma-event-tracked {
+		min-height: 14px;
+	}
+
 	.fc-list-event.prisma-calendar-event.prisma-event-tracked {
 		box-shadow: inset 4px 0 0 var(--prisma-tracking-ring);
 	}
