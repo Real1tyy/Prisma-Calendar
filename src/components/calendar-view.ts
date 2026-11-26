@@ -137,7 +137,7 @@ import { mountExpressionFilter, mountSearchFilter, type ToolbarFilterHandle } fr
 import { UntrackedEventsDropdown } from "./untracked-events-dropdown";
 import { buildEventOverlapRule, type FindCalendarEvent } from "./views/event-overlap-rule";
 import { applyOverlapLayout, refreshOverlapLayout } from "./views/overlap-layout";
-import { DRAG_REVERT_OPTIONS, toLiveEvent } from "./views/shared-calendar-options";
+import { buildDragRevertOptions, toLiveEvent } from "./views/shared-calendar-options";
 
 export class CalendarComponent extends MountableComponent(Component, "prisma") implements CalendarHost {
 	calendar: Calendar | null = null;
@@ -463,7 +463,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			// Positions the drag mirror relative to activeDocument.body instead of calendar container
 			// This ensures the event box follows the cursor correctly for both all-day and timed events
 			fixedMirrorParent: activeDocument.body,
-			...DRAG_REVERT_OPTIONS,
+			...buildDragRevertOptions(),
 
 			eventReceive: (info) => {
 				// External draggable dropped - we handle this in the drop handler instead

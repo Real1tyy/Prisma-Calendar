@@ -56,8 +56,11 @@ export interface SharedCalendarDeps extends ModalContext {
  * removes it — and only accepts the next drag — on `transitionend`. Mobile WebViews
  * can drop that event, leaving a frozen copy of the event floating over the
  * calendar. With no revert animation the teardown runs on a timer that always fires.
+ * Desktop Chromium always fires `transitionend`, so it keeps the slide-back.
  */
-export const DRAG_REVERT_OPTIONS = { dragRevertDuration: 0 } as const satisfies Partial<CalendarOptions>;
+export function buildDragRevertOptions(): Partial<CalendarOptions> {
+	return Platform.isMobile ? { dragRevertDuration: 0 } : {};
+}
 
 export function buildCoreCalendarOptions(
 	settings: SingleCalendarConfig,
@@ -89,7 +92,7 @@ export function buildCoreCalendarOptions(
 		eventOverlap: buildEventOverlapRule(settings.eventOverlap, findCalendarEvent),
 		slotEventOverlap: settings.slotEventOverlap,
 		moreLinkClick: handleMoreLinkClick,
-		...DRAG_REVERT_OPTIONS,
+		...buildDragRevertOptions(),
 	};
 }
 
