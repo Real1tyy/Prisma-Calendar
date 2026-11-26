@@ -77,7 +77,24 @@ Zoom controls the granularity of time slots in day and week views. The default z
 
 **Pinch to zoom.** On a phone or tablet, put two fingers on the day or week grid and spread them to zoom in (shorter slots), or pinch them together to zoom out (longer slots). One long pinch steps through several zoom levels — one each time the gap between your fingers grows or shrinks by about a quarter — and the time between your fingers stays in place. Pinching does nothing in month, list and year views.
 
-**Swipe & double-tap.** On a touch screen, swipe left on the calendar to advance to the next period or swipe right to return to the previous period, at any speed. A swipe that starts on the calendar always changes the period and never opens Obsidian's sidebars. To open a sidebar, start the swipe at the very left or right edge of the screen, or use the sidebar buttons in the header. Double-tap a day column header (in week or multi-day views) to open that day in day view.
+### Touch Gestures
+
+On a phone or tablet, the calendar responds to these gestures:
+
+| Gesture | Where | What it does |
+|---------|-------|--------------|
+| **Swipe left** | Anywhere on the calendar | Next period (next day, week or month, depending on the view) |
+| **Swipe right** | Anywhere on the calendar | Previous period |
+| **Spread two fingers** | Day or week grid | Zoom in (shorter time slots) |
+| **Pinch two fingers** | Day or week grid | Zoom out (longer time slots) |
+| **Double-tap a day header** | Week or multi-day view | Open that day in day view |
+
+**Swiping between periods.** Swipe at any speed: a quick flick and a slow drag both change the period. A swipe has to be mostly sideways, so scrolling up and down through the day never changes the period by accident. Swipes are ignored while you drag or resize an event, and whenever two fingers are on the screen.
+
+**Opening Obsidian's sidebars.** A swipe that starts on the calendar always belongs to the calendar, so it never pulls out a sidebar. To open one, either:
+
+- start the swipe right at the left or right edge of the screen (within about 20 px of it), or
+- tap the sidebar buttons in the view header.
 
 ### Filtering
 
