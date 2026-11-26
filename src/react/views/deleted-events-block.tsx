@@ -39,7 +39,7 @@ export const DeletedEventsBlock = memo(function DeletedEventsBlock({ rows, onRes
 							<td className={cls("deleted-events-uid")} title={row.uid}>
 								{row.uid}
 							</td>
-							<td className={cls("deleted-events-actions")}>
+							<td className={cls("virtual-events-actions")}>
 								<button
 									className={cls("virtual-events-action-btn")}
 									title="Remove this deletion record so the next sync imports the event again"
