@@ -83,9 +83,14 @@ export function reflectionIntervalRange(interval: ReflectionInterval): { start: 
 	return { start: `${interval.start}T00:00:00`, end: `${interval.end}T00:00:00` };
 }
 
+export function intervalIncludes(interval: ReflectionInterval, day: string): boolean {
+	return interval.start <= day && day < interval.end;
+}
+
 /**
- * The day Reflection opens on for a calendar interval: the day of its first
- * event in scope, or the interval's first day when it has none. An event that
+ * The day Reflection opens on for a calendar interval that does not include
+ * today (one that does opens on today): the day of its first event in scope,
+ * or the interval's first day when it has none. An event that
  * began before the interval (a multi-day all-day event) counts from its start.
  */
 export function firstReflectionDay(
