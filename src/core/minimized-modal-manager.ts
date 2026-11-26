@@ -88,7 +88,13 @@ export function isActiveSessionState<T extends Pick<MinimizedModalState, "stopwa
 }
 
 class MinimizedModalManagerClass {
+	/** The running or paused time-tracking session (drives `state$`). */
 	private savedState: MinimizedModalState | null = null;
+	/**
+	 * A minimized Create/Edit Event draft. Its own slot, so minimizing a draft
+	 * never ends a session and a session never hides a draft.
+	 */
+	private draftState: MinimizedModalState | null = null;
 	private readonly stateSubject = new BehaviorSubject<MinimizedModalState | null>(null);
 	private intervalId: number | null = null;
 	private indexerSubscription: Subscription | null = null;
@@ -106,11 +112,15 @@ class MinimizedModalManagerClass {
 	}
 
 	/**
-	 * Save modal state and start internal time tracking if stopwatch was active.
-	 * Also subscribes to indexer events to auto-update when the file changes.
+	 * Store a state in its slot: a live stopwatch is the session (periodic End
+	 * sync, indexer follow, `state$`); anything else is a minimized draft.
 	 */
 	saveState(state: MinimizedModalState, bundle: CalendarBundle): void {
-		// Clear any existing state without emitting intermediate null if replacing
+		if (!isActiveSessionState(state)) {
+			this.draftState = state;
+			return;
+		}
+		// Replace without emitting an intermediate null.
 		this.stopInternalTracking();
 		this.unsubscribeFromFileChanges();
 
@@ -132,10 +142,18 @@ class MinimizedModalManagerClass {
 		this.emitState();
 	}
 
-	/**
-	 * Clear the saved state and stop internal tracking.
-	 */
+	/** Drop both the session and any draft (a full reset). */
 	clear(): void {
+		this.clearDraft();
+		this.clearSession();
+	}
+
+	clearDraft(): void {
+		this.draftState = null;
+	}
+
+	/** End-of-session cleanup: stops tracking and emits on `state$`. A draft is untouched. */
+	clearSession(): void {
 		this.stopInternalTracking();
 		this.unsubscribeFromFileChanges();
 		const hadState = this.savedState !== null;
@@ -147,11 +165,12 @@ class MinimizedModalManagerClass {
 		}
 	}
 
-	/**
-	 * Check if there's a minimized modal state saved.
-	 */
-	hasMinimizedModal(): boolean {
-		return this.savedState !== null;
+	hasDraft(): boolean {
+		return this.draftState !== null;
+	}
+
+	getDraft(): MinimizedModalState | null {
+		return this.draftState;
 	}
 
 	/**
@@ -369,7 +388,7 @@ class MinimizedModalManagerClass {
 
 			if (event.type === "source-removed") {
 				if (!event.isRename) {
-					this.clear();
+					this.clearSession();
 					new Notice("Minimized event was deleted");
 				}
 				return;
@@ -579,12 +598,9 @@ class MinimizedModalManagerClass {
 		}
 	}
 
-	/**
-	 * Restore a minimized modal by reopening it with the saved state.
-	 * Requires the app instance and calendar bundles to find the correct calendar.
-	 */
+	/** Reopen the minimized Create/Edit Event draft. A running session is unaffected. */
 	restoreModal(app: App, calendarBundles: CalendarBundle[]): void {
-		const state = this.getState();
+		const state = this.draftState;
 		if (!state) {
 			new Notice("No minimized modal to restore");
 			return;
@@ -593,7 +609,7 @@ class MinimizedModalManagerClass {
 		const bundle = findBundleById(calendarBundles, state.calendarId);
 		if (!bundle) {
 			new Notice("Planning system not found for minimized modal");
-			this.clear();
+			this.clearDraft();
 			return;
 		}
 
@@ -614,7 +630,7 @@ class MinimizedModalManagerClass {
 		const bundle = findBundleById(calendarBundles, state.calendarId);
 		if (!bundle) {
 			new Notice("Planning system not found for active session");
-			this.clear();
+			this.clearSession();
 			return;
 		}
 
@@ -653,13 +669,13 @@ class MinimizedModalManagerClass {
 
 		const isStopwatchActive = state.stopwatch.state === "running" || state.stopwatch.state === "paused";
 		if (!isStopwatchActive) {
-			this.clear();
+			this.clearSession();
 			return;
 		}
 
 		const bundle = findBundleById(calendarBundles, state.calendarId);
 		if (!bundle) {
-			this.clear();
+			this.clearSession();
 			return;
 		}
 
@@ -709,7 +725,7 @@ class MinimizedModalManagerClass {
 			bundle.plugin.deviceRoleStore.data.readOnly
 		);
 
-		this.clear();
+		this.clearSession();
 
 		if (modalType === "edit" && filePath) {
 			const updateData: UpdateEventData = { ...saveData, filePath };
@@ -727,7 +743,7 @@ class MinimizedModalManagerClass {
 	private openRestoredModal(app: App, bundle: CalendarBundle, state: MinimizedModalState): void {
 		const eventData = this.buildEventDataFromState(state);
 
-		this.clear();
+		this.clearDraft();
 
 		if (state.modalType === "edit" && state.filePath) {
 			openEventEditModal(app, bundle, eventData, { restoreState: state });
@@ -737,11 +753,11 @@ class MinimizedModalManagerClass {
 	}
 
 	/**
-	 * Opens category assignment modal for the minimized event.
-	 * Persists category changes to the file and updates the saved state.
+	 * Opens the category assignment modal for the session's event or the
+	 * minimized draft's, and persists the pick to that file.
 	 */
-	assignCategories(app: App, calendarBundles: CalendarBundle[]): void {
-		const state = this.getState();
+	assignCategories(app: App, calendarBundles: CalendarBundle[], target: "session" | "draft"): void {
+		const state = target === "session" ? this.savedState : this.draftState;
 		if (!state || !state.filePath) {
 			new Notice("No minimized modal to assign categories to");
 			return;
@@ -750,7 +766,6 @@ class MinimizedModalManagerClass {
 		const bundle = findBundleById(calendarBundles, state.calendarId);
 		if (!bundle) {
 			new Notice("Planning system not found for minimized modal. This should not happen, please report this as a bug.");
-			this.clear();
 			return;
 		}
 
