@@ -1,4 +1,4 @@
-import { ObsidianIcon, useApp, useSchemaField } from "@real1ty/obsidian-plugins-react";
+import { ObsidianIcon, useApp } from "@real1ty/obsidian-plugins-react";
 import { DateTime } from "luxon";
 import {
 	memo,
@@ -72,7 +72,10 @@ function IconButton({ icon, label, testId, onClick, disabled }: IconButtonProps)
 export const ReflectionTab = memo(function ReflectionTab({ handleRef }: ReflectionTabProps) {
 	const app = useApp();
 	const bundle = useBundle();
-	const [scope, setScope] = useSchemaField(bundle.settingsStore, "reflectionEventScope");
+	// Session-only: the setting seeds it, switching never writes back.
+	const [scope, setScope] = useState<ReflectionScope>(
+		() => bundle.settingsStore.currentSettings.reflectionDefaultScope
+	);
 	const [cursor, setCursor] = useState<ReflectionCursor>(() => ({ day: todayIso(), target: "first" }));
 	const [loaded, setLoaded] = useState<{ day: string; events: CalendarEvent[] } | null>(null);
 	const changeToken = useBundleChanges(bundle, { debounceMs: REFRESH_DEBOUNCE_MS });
