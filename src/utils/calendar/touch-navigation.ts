@@ -4,6 +4,8 @@ export type SwipeDirection = -1 | 1;
 export const SWIPE_MIN_DISTANCE_PX = 60;
 export const SWIPE_HORIZONTAL_RATIO = 1.5;
 export const SWIPE_MAX_DURATION_MS = 350;
+export const SWIPE_LOCK_DISTANCE_PX = 16;
+export const SWIPE_LOCK_MAX_DELAY_MS = 220;
 export const SWIPE_EDGE_MARGIN_PX = 28;
 export const TAP_MAX_MOVE_PX = 15;
 export const DOUBLE_TAP_MAX_DELAY_MS = 350;
@@ -75,7 +77,7 @@ export function attachCalendarTouchNavigation({
 	isBlocked = () => false,
 	now = () => Date.now(),
 }: CalendarTouchNavigationOptions): () => void {
-	let activeTouch: { x: number; y: number; time: number } | null = null;
+	let activeTouch: { x: number; y: number; time: number; lockedHorizontal: boolean } | null = null;
 	let lastTap: TapRecord | null = null;
 	let lastTouchDoubleTapTime = -Infinity;
 
@@ -102,13 +104,39 @@ export function attachCalendarTouchNavigation({
 			cancelTouch();
 			return;
 		}
-		activeTouch = { x: touch.clientX, y: touch.clientY, time: now() };
+		activeTouch = { x: touch.clientX, y: touch.clientY, time: now(), lockedHorizontal: false };
 	};
 
 	const onTouchMove = (e: TouchEvent): void => {
 		if (activeTouch === null) return;
 		if (e.touches.length !== 1 || isBlocked()) {
 			cancelTouch();
+			return;
+		}
+		const move = e.touches[0];
+		const dx = move.clientX - activeTouch.x;
+		const dy = move.clientY - activeTouch.y;
+		const absDx = Math.abs(dx);
+		const absDy = Math.abs(dy);
+
+		if (!activeTouch.lockedHorizontal) {
+			if (absDy > TAP_MAX_MOVE_PX && absDy >= absDx) {
+				cancelTouch();
+				return;
+			}
+			if (absDx >= SWIPE_LOCK_DISTANCE_PX && absDx > absDy * SWIPE_HORIZONTAL_RATIO) {
+				if (now() - activeTouch.time > SWIPE_LOCK_MAX_DELAY_MS) {
+					// Slow horizontal drag: yield to Obsidian's workspace sidebar gesture.
+					cancelTouch();
+					return;
+				}
+				activeTouch.lockedHorizontal = true;
+			}
+		}
+
+		if (activeTouch.lockedHorizontal) {
+			e.preventDefault();
+			e.stopPropagation();
 		}
 	};
 
@@ -142,6 +170,10 @@ export function attachCalendarTouchNavigation({
 		}
 
 		lastTap = null;
+		if (start.lockedHorizontal) {
+			e.preventDefault();
+			e.stopPropagation();
+		}
 		const direction = swipeNavigationDirection({ clientX: start.x, clientY: start.y }, end, endTime - start.time);
 		if (direction === 1) onNext();
 		else if (direction === -1) onPrev();
@@ -155,7 +187,7 @@ export function attachCalendarTouchNavigation({
 	};
 
 	container.addEventListener("touchstart", onTouchStart, { passive: true });
-	container.addEventListener("touchmove", onTouchMove, { passive: true });
+	container.addEventListener("touchmove", onTouchMove, { passive: false });
 	container.addEventListener("touchend", onTouchEnd, { passive: false });
 	container.addEventListener("touchcancel", cancelTouch, { passive: true });
 	container.addEventListener("dblclick", onDoubleClick);
