@@ -51,11 +51,9 @@ export function buildMarkdownNoteInputStyles(p: string): string {
 	width: 100%;
 	resize: vertical;
 }
-/* A phone-width pane is a touch surface even when the pointer reports fine. */
-@media (pointer: coarse), (max-width: 768px) {
+@media (pointer: coarse) {
 	.${root} .${root}-mode {
-		min-height: 44px;
-		min-width: 64px;
+		min-height: 32px;
 		padding: var(--size-4-1) var(--size-4-3);
 	}
 }
