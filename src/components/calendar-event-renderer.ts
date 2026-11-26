@@ -59,10 +59,6 @@ export function projectTrackedEnd(start: Date, now: number): Date {
 }
 
 const TRACKED_TILE_CLASSES = [cls("event-tracked"), cls("event-tracked-break")] as const;
-const TRACKED_FRESH_CLASS = cls("event-tracked-fresh");
-
-/** How long the ring pulses after a work stretch starts, so the start is noticed. */
-export const TRACKED_PULSE_MS = MINUTE_MS;
 
 /** Event extendedProp mirroring a tile's tracking classes; changing it makes FullCalendar re-render the tile. */
 export const TRACKING_CLASSES_PROP = "trackingClasses";
@@ -73,28 +69,15 @@ type TrackedSession = {
 } | null;
 
 /**
- * Milliseconds the tracked tile still pulses for, or 0. A work stretch starts on
- * Trigger, Continue, a new session, and on coming back from a break — each
- * resets `sessionStartTime`, so each gets its minute.
- */
-export function trackedPulseRemainingMs(session: TrackedSession, now: number): number {
-	const startedAt = session?.stopwatch.sessionStartTime;
-	if (session?.stopwatch.state !== "running" || startedAt == null) return 0;
-	return Math.max(0, startedAt + TRACKED_PULSE_MS - now);
-}
-
-/**
  * The tracking classes a tile carries. Returned from FullCalendar's
  * `eventClassNames` so they survive its re-renders (resize, viewport switch),
  * which rewrite `className` without re-firing `eventDidMount`.
  */
-export function trackedTileClassNames(filePath: string | null, session: TrackedSession, now: number): string[] {
+export function trackedTileClassNames(filePath: string | null, session: TrackedSession): string[] {
 	const { tracked, onBreak } = resolveTrackedTileState(filePath, session);
 	if (!tracked) return [];
 	if (onBreak) return [...TRACKED_TILE_CLASSES];
-	return trackedPulseRemainingMs(session, now) > 0
-		? [TRACKED_TILE_CLASSES[0], TRACKED_FRESH_CLASS]
-		: [TRACKED_TILE_CLASSES[0]];
+	return [TRACKED_TILE_CLASSES[0]];
 }
 
 /**
