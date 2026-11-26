@@ -3,7 +3,7 @@ import { ObsidianIcon, useApp, useObservable, useSettingsFields } from "@real1ty
 import { memo, useEffect, useReducer } from "react";
 
 import { cls, tid } from "../../constants";
-import { MinimizedModalManager } from "../../core/minimized-modal-manager";
+import { isActiveSessionState, MinimizedModalManager } from "../../core/minimized-modal-manager";
 import { trackingColorVars } from "../../utils/tracking-colors";
 import { useBundle } from "../contexts/bundle-context";
 import { openActiveSessionModal } from "../modals/event/active-session-modal";
@@ -15,7 +15,7 @@ export const ActiveSessionIndicator = memo(function ActiveSessionIndicator() {
 	const [colors] = useSettingsFields(bundle.settingsStore, ["stopwatchColor", "stopwatchBreakColor"]);
 	const [, forceTick] = useReducer((n: number) => n + 1, 0);
 
-	const isActive = session !== null && (session.stopwatch.state === "running" || session.stopwatch.state === "paused");
+	const isActive = isActiveSessionState(session);
 
 	useEffect(() => {
 		if (!isActive) return;
