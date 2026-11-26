@@ -2569,6 +2569,9 @@ button[class*=prisma-]:focus-visible {
   filter: none;
   transition: box-shadow 0.2s ease;
 }
+.prisma-calendar-container .fc-timegrid-event.prisma-event-tracked {
+  min-height: 14px;
+}
 .prisma-calendar-container .fc-list-event.prisma-calendar-event.prisma-event-tracked {
   box-shadow: inset 4px 0 0 var(--prisma-tracking-ring);
 }
