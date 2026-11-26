@@ -7,9 +7,6 @@ export * from "./widgets";
 // ─── Markdown code blocks (fence + schema + render) ───
 export * from "./code-blocks";
 
-// ─── Markdown content: native rendering and editing of note bodies ───
-export * from "./markdown";
-
 // ─── Contexts ───
 export { AppContext, useApp } from "./contexts/app-context";
 export type { ScopedTheme, SharedReactTheme, SharedReactThemeProviderProps } from "./contexts/theme-context";
@@ -213,8 +210,8 @@ export {
 } from "./page-header";
 
 // ─── Mount bridges ───
-export type { RenderReactInHostOptions, RenderReactInlineOptions } from "./react-inline";
-export { renderReactInHost, renderReactInline } from "./react-inline";
+export type { RenderReactInlineOptions } from "./react-inline";
+export { renderReactInline } from "./react-inline";
 export type { ReactViewConfig, ReactViewHandle } from "./react-view";
 export { registerReactView } from "./react-view";
 export type {
