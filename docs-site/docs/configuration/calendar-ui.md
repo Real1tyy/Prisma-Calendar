@@ -8,6 +8,7 @@ These settings control the calendar's view modes, time display, visual appearanc
 - **Default mobile view**: set initial calendar view for mobile devices (screen width ≤ 768px). Independent from desktop default view (dayGridMonth, timeGridWeek, timeGridDay, listWeek)
 - **Hide weekends**: toggle Saturday/Sunday visibility
 - **First day of week**: choose locale preference (0 = Sunday, 1 = Monday, etc.)
+- **Reflection tab: default events**: which events the [Reflection](../features/views/reflection.md) tab steps through when it opens — Both, Timed, or All-day (default: Both)
 
 ## Time Display
 
