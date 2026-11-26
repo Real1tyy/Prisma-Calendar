@@ -83,10 +83,14 @@
 		}
 	}
 
-	&-actions {
-		display: flex;
-		gap: 4px;
+	// Not `display: flex`: a flex `td` drops out of the table grid and loses its borders.
+	&-table &-actions {
 		white-space: nowrap;
+		text-align: right;
+
+		button + button {
+			margin-left: 4px;
+		}
 	}
 
 	&-action-btn {
@@ -128,12 +132,6 @@
 	.prisma-deleted-events-missing {
 		color: var(--text-faint);
 		font-style: italic;
-	}
-
-	// A flex `td` drops out of the table grid and loses its borders.
-	.prisma-deleted-events-actions {
-		white-space: nowrap;
-		text-align: right;
 	}
 }
 

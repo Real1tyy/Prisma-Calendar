@@ -1675,10 +1675,12 @@ button[class*=prisma-]:focus-visible {
 .prisma-virtual-events-table tr:hover {
   background: var(--background-modifier-hover);
 }
-.prisma-virtual-events-actions {
-  display: flex;
-  gap: 4px;
+.prisma-virtual-events-table .prisma-virtual-events-actions {
   white-space: nowrap;
+  text-align: right;
+}
+.prisma-virtual-events-table .prisma-virtual-events-actions button + button {
+  margin-left: 4px;
 }
 .prisma-virtual-events-action-btn {
   padding: 2px 8px;
@@ -1712,10 +1714,6 @@ button[class*=prisma-]:focus-visible {
 .prisma-deleted-events-block .prisma-deleted-events-missing {
   color: var(--text-faint);
   font-style: italic;
-}
-.prisma-deleted-events-block .prisma-deleted-events-actions {
-  white-space: nowrap;
-  text-align: right;
 }
 
 .prisma-view-header-title-container {
