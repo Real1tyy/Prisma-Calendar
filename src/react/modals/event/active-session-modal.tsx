@@ -2,10 +2,10 @@ import {
 	ensureISOSuffix,
 	extractContentAfterFrontmatter,
 	formatMsToHHMMSS,
-	sanitizeForFilename,
 	toLocalISOString,
 } from "@real1ty/obsidian-plugins";
 import {
+	MarkdownNoteInput,
 	ObsidianIcon,
 	showReactModal,
 	useApp,
@@ -19,12 +19,11 @@ import { memo, useCallback, useEffect, useReducer, useRef, useState } from "reac
 import { cls, CSS_PREFIX, tid } from "../../../constants";
 import type { CalendarBundle } from "../../../core/calendar-bundle";
 import { DeleteEventCommand } from "../../../core/commands";
+import { applyEventTitle } from "../../../core/event-title";
 import { createIntegrationDeletionLifecycle } from "../../../core/integrations/deleted-event-tombstones";
 import { MinimizedModalManager } from "../../../core/minimized-modal-manager";
 import type { Frontmatter } from "../../../types";
-import { generateUniqueEventPath } from "../../../utils/events/file-naming";
 import { validateEventTitle } from "../../../utils/events/title-validation";
-import { extractZettelId, removeZettelId } from "../../../utils/events/zettel-id";
 
 export interface ActiveSessionModalContentProps {
 	bundle: CalendarBundle;
@@ -46,7 +45,7 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 	const [contentDirty, setContentDirty] = useState<boolean>(() => Boolean(session?.contentDirty));
 
 	const titleInputRef = useRef<HTMLInputElement | null>(null);
-	const notesInputRef = useRef<HTMLTextAreaElement | null>(null);
+	const notesInputRef = useRef<HTMLElement | null>(null);
 	const titleDraftRef = useRef(titleDraft);
 	titleDraftRef.current = titleDraft;
 	const contentDraftRef = useRef(contentDraft);
@@ -147,28 +146,9 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 		} else {
 			const file = app.vault.getAbstractFileByPath(resolvedPath);
 			if (file instanceof TFile) {
-				const settings = bundle.settingsStore.currentSettings;
-				const { titleProp } = settings;
-				if (titleProp) {
-					// Compare against disk, not `current.title`: every keystroke already
-					// mirrors the draft into the session state, so that would always match.
-					if (finalTitle !== current.originalFrontmatter[titleProp]) {
-						await bundle.fileRepository.writeFrontmatter(file.path, (fm: Frontmatter) => {
-							fm[titleProp] = finalTitle;
-						});
-					}
-				} else {
-					const cleanNew = sanitizeForFilename(removeZettelId(finalTitle), { style: "preserve" });
-					const cleanOld = removeZettelId(file.basename);
-					if (cleanNew && cleanNew !== cleanOld) {
-						const zettel = extractZettelId(file.basename);
-						const newBasename = zettel ? `${cleanNew}-${zettel}` : cleanNew;
-						const parentPath = file.parent?.path || "";
-						const { fullPath } = generateUniqueEventPath(app, parentPath, newBasename);
-						await app.fileManager.renameFile(file, fullPath);
-						resolvedPath = fullPath;
-					}
-				}
+				// Compare against the frontmatter the session loaded, not `current.title`:
+				// every keystroke already mirrors the draft into the session state.
+				resolvedPath = await applyEventTitle(app, bundle, file.path, finalTitle, current.originalFrontmatter);
 
 				if (isDirtyContent) {
 					await bundle.fileRepository.replaceBodyByPath(resolvedPath, nextContent);
@@ -388,24 +368,22 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 				</div>
 
 				<div className={cls("active-session-field")}>
-					<label className={cls("active-session-field-label")} htmlFor="prisma-active-session-content-input">
-						Note content
-					</label>
-					<textarea
-						ref={notesInputRef}
-						id="prisma-active-session-content-input"
-						className={cls("active-session-notes")}
-						rows={5}
-						placeholder="Session notes..."
-						value={contentDraft}
-						onChange={(e) => {
-							const next = e.target.value;
-							setContentDirty(true);
-							setContentDraft(next);
-							MinimizedModalManager.updateSessionDetails({ content: next, contentDirty: true });
-						}}
-						data-testid={tid("event-control-content")}
-					/>
+					<span className={cls("active-session-field-label")}>Note content</span>
+					<div className={cls("active-session-notes")}>
+						<MarkdownNoteInput
+							inputRef={notesInputRef}
+							value={contentDraft}
+							sourcePath={filePath ?? undefined}
+							placeholder="Session notes..."
+							minHeight="0"
+							onChange={(next) => {
+								setContentDirty(true);
+								setContentDraft(next);
+								MinimizedModalManager.updateSessionDetails({ content: next, contentDirty: true });
+							}}
+							testId={tid("event-control-content")}
+						/>
+					</div>
 				</div>
 			</div>
 
