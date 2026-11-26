@@ -65,10 +65,6 @@ export async function triggerCurrentEventStopwatch(
 ): Promise<boolean> {
 	return withActiveFileBundle(plugin, calendarId, async (bundle, activeFile) => {
 		const settings = bundle.settingsStore.currentSettings;
-		if (!settings.showStopwatch) {
-			new Notice("Enable time tracker in settings to use this action");
-			return false;
-		}
 		if (!isPathInCalendarDirectory(activeFile.path, settings.directory)) {
 			new Notice("Active note is outside the selected planning system directory");
 			return false;
