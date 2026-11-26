@@ -24,27 +24,27 @@ export interface ReactCodeBlockOptions<T> {
 	renderInvalid?: ((failure: CodeBlockFailure, context: ReactCodeBlockContext) => ReactNode) | undefined;
 }
 
-/**
- * A `MarkdownRenderChild` that mounts `content` for the block's lifetime. A factory, not a
- * subclass: `class … extends MarkdownRenderChild` would run at import time and break every
- * plugin test suite whose `obsidian` mock lacks that class, just for importing this package.
- */
-export function createReactCodeBlockChild(
-	containerEl: HTMLElement,
-	app: App,
-	content: ReactNode,
-	mountOptions: RenderReactInlineOptions = {}
-): MarkdownRenderChild {
-	const child = new MarkdownRenderChild(containerEl);
-	let unmount: (() => void) | null = null;
-	child.onload = () => {
-		unmount = renderReactInline(containerEl, content, app, mountOptions);
-	};
-	child.onunload = () => {
-		unmount?.();
-		unmount = null;
-	};
-	return child;
+/** Mounts a React tree into a code-block processor's element for the block's lifetime. */
+export class ReactCodeBlockChild extends MarkdownRenderChild {
+	private unmount: (() => void) | null = null;
+
+	constructor(
+		containerEl: HTMLElement,
+		private readonly app: App,
+		private readonly content: ReactNode,
+		private readonly mountOptions: RenderReactInlineOptions = {}
+	) {
+		super(containerEl);
+	}
+
+	override onload(): void {
+		this.unmount = renderReactInline(this.containerEl, this.content, this.app, this.mountOptions);
+	}
+
+	override onunload(): void {
+		this.unmount?.();
+		this.unmount = null;
+	}
 }
 
 /**
@@ -61,6 +61,6 @@ export function registerReactCodeBlock<T>(plugin: Plugin, options: ReactCodeBloc
 			read.kind === "ok"
 				? render(read.value, context)
 				: (renderInvalid?.(read, context) ?? <CodeBlockError fence={fence} failure={read} />);
-		ctx.addChild(createReactCodeBlockChild(el, plugin.app, content, { cssPrefix, testIdPrefix }));
+		ctx.addChild(new ReactCodeBlockChild(el, plugin.app, content, { cssPrefix, testIdPrefix }));
 	});
 }
