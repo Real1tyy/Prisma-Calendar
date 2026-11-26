@@ -10,7 +10,7 @@ import {
 	waitForCacheReady,
 	type Sequencer,
 } from "@real1ty/obsidian-plugins";
-import { registerReactCodeBlock, showReactIconPicker, showWhatsNewReactModal } from "@real1ty/obsidian-plugins-react";
+import { showReactIconPicker, showWhatsNewReactModal } from "@real1ty/obsidian-plugins-react";
 import { Notice, Plugin, TFile, type View, type WorkspaceLeaf } from "obsidian";
 
 import CHANGELOG_CONTENT from "../../docs-site/docs/changelog.md";
@@ -18,10 +18,11 @@ import { registerPrismaCalendarCommands } from "./commands";
 import { CustomCalendarSettingsTab } from "./components";
 import { AI_CHAT_VIEW_TYPE, AIChatView } from "./components/ai-chat-view";
 import type { CalendarComponent } from "./components/calendar-view";
-import { deletedEventsCodeBlock } from "./components/deleted-events-block";
+import { DeletedEventsBlockRenderer } from "./components/deleted-events-block";
 import { showICSImportProgressModal } from "./components/modals";
 import { registerPrismaBasesView } from "./components/views/bases-calendar-view";
-import { virtualEventsCodeBlock } from "./components/virtual-events-block";
+import { VirtualEventsBlockRenderer } from "./components/virtual-events-block";
+import { DELETED_EVENTS_CODE_FENCE, VIRTUAL_EVENTS_CODE_FENCE } from "./constants";
 import {
 	CalendarBundle,
 	DeviceRoleStore,
@@ -30,7 +31,6 @@ import {
 	MinimizedModalManager,
 	PrismaCalendarApiManager,
 } from "./core";
-import { findBundleById, findBundleForDataFile } from "./core/api/bundle-resolver";
 import { registerPrismaLogoIcon } from "./core/brand-icon";
 import { scanVaultForDirectorySuggestions } from "./core/directory-suggestions";
 import { registerFileMenuActions } from "./core/file-menu";
@@ -217,8 +217,13 @@ export default class CustomCalendarPlugin extends Plugin {
 	}
 
 	private registerDataFileCodeFences(): void {
-		registerReactCodeBlock(this, virtualEventsCodeBlock(this));
-		registerReactCodeBlock(this, deletedEventsCodeBlock(this));
+		this.registerMarkdownCodeBlockProcessor(VIRTUAL_EVENTS_CODE_FENCE, (source, el, ctx) => {
+			const renderer = new VirtualEventsBlockRenderer(el, source, this);
+			ctx.addChild(renderer);
+		});
+		this.registerMarkdownCodeBlockProcessor(DELETED_EVENTS_CODE_FENCE, (source, el, ctx) => {
+			ctx.addChild(new DeletedEventsBlockRenderer(el, source, ctx.sourcePath, this));
+		});
 	}
 
 	private registerAIChatView(): void {
@@ -236,12 +241,8 @@ export default class CustomCalendarPlugin extends Plugin {
 		return this.getActiveBundleFromLeaf()?.viewRef.calendarComponent ?? null;
 	}
 
-	getBundleById(calendarId: string): CalendarBundle | null {
-		return findBundleById(this.calendarBundles, calendarId);
-	}
-
-	getBundleForDataFile(filePath: string): CalendarBundle | null {
-		return findBundleForDataFile(this.calendarBundles, filePath);
+	getBundleById(calendarId: string): CalendarBundle | undefined {
+		return this.calendarBundles.find((b) => b.calendarId === calendarId);
 	}
 
 	private initializeCalendarBundles(): void {
@@ -402,7 +403,7 @@ export default class CustomCalendarPlugin extends Plugin {
 	}
 
 	async syncSingleAccount(account: CalDAVAccount): Promise<void> {
-		const bundle = this.getBundleById(account.calendarId);
+		const bundle = this.calendarBundles.find((b) => b.calendarId === account.calendarId);
 		if (!bundle) {
 			new Notice("Planning system not found for this account");
 			return;
@@ -412,7 +413,7 @@ export default class CustomCalendarPlugin extends Plugin {
 	}
 
 	async syncSingleICSSubscription(subscription: ICSSubscription): Promise<void> {
-		const bundle = this.getBundleById(subscription.calendarId);
+		const bundle = this.calendarBundles.find((b) => b.calendarId === subscription.calendarId);
 		if (!bundle) {
 			new Notice("Planning system not found for this subscription");
 			return;
