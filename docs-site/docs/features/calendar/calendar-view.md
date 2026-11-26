@@ -77,6 +77,8 @@ Zoom controls the granularity of time slots in day and week views. The default z
 
 **Pinch to zoom.** On a phone or tablet, put two fingers on the day or week grid and spread them to zoom in (shorter slots), or pinch them together to zoom out (longer slots). One long pinch steps through several zoom levels — one each time the gap between your fingers grows or shrinks by about a quarter — and the time between your fingers stays in place. Pinching does nothing in month, list and year views.
 
+**Swipe & double-tap.** On a touch screen, swipe left on the calendar to advance to the next period or swipe right to return to the previous period. Double-tap a day column header (in week or multi-day views) to open that day in day view.
+
 ### Filtering
 
 | Button | Action |
