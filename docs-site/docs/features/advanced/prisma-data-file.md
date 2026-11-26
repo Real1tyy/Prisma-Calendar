@@ -27,10 +27,12 @@ Holds records of remote integration events (CalDAV or ICS subscriptions) that yo
 - `kind`: `"caldav"` or `"ics-subscription"`
 - Source identifier: `accountId` and `calendarHref` for CalDAV; `subscriptionId` for ICS subscriptions
 - `uid`: Remote event UID
+- `title`: The event title at the time you deleted it (display only; records saved by older versions have none)
 
 When sync runs, it checks these records to ensure suppressed events are not recreated. Restoring an event with Undo removes its deletion record, making it eligible for sync again.
 
 When you open `Prisma.md` in Obsidian, Prisma renders these records as a table instead of raw JSON:
+- **Title**: the deleted event's title, or — for records that predate stored titles
 - **Source**: CalDAV or ICS subscription
 - **Account**: the CalDAV account or ICS subscription name from your settings. A source you have since removed shows its stored id, marked *(removed)*.
 - **Calendar**: the CalDAV calendar the event came from (ICS subscriptions show —)
