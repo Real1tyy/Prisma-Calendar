@@ -23,7 +23,7 @@ export const VirtualEventsBlock = memo(function VirtualEventsBlock({
 			emptyText="No virtual events"
 		>
 			{(items) => (
-				<table className={cls("virtual-events-table")}>
+				<table className={cls("data-table")}>
 					<thead>
 						<tr>
 							<th>Title</th>
@@ -44,11 +44,11 @@ export const VirtualEventsBlock = memo(function VirtualEventsBlock({
 								<td>{row.category}</td>
 								<td>{row.location}</td>
 								<td>{row.participants}</td>
-								<td className={cls("virtual-events-actions")}>
-									<button className={cls("virtual-events-action-btn")} onClick={() => onMakeReal(row)}>
+								<td className={cls("data-table-actions")}>
+									<button className={cls("data-table-action-btn")} onClick={() => onMakeReal(row)}>
 										Make real
 									</button>
-									<button className={cls("virtual-events-action-btn")} onClick={() => onShow(row)}>
+									<button className={cls("data-table-action-btn")} onClick={() => onShow(row)}>
 										Show
 									</button>
 								</td>
