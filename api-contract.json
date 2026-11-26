@@ -2756,12 +2756,6 @@
 								"description": "Display a marker indicator on source recurring events (the original event that generates instances).",
 								"type": "boolean"
 							},
-							"showStopwatch": {
-								"default": true,
-								"description": "Track time on an event: Trigger stopwatch and Continue stopwatch in the event context menu, a live session button in the view header, and the Active Session modal. Start fills the start date, stop fills the end date, and break time is tracked automatically.",
-								"title": "Enable time tracker",
-								"type": "boolean"
-							},
 							"skipNewlyCreatedNotifications": {
 								"default": true,
 								"description": "Automatically mark events as notified if they were created within the last minute. Prevents notifications for events created via Create Event, Stopwatch, or other creation methods.",
@@ -3020,7 +3014,6 @@
 							"directory",
 							"defaultDurationMinutes",
 							"showDurationField",
-							"showStopwatch",
 							"stopwatchColor",
 							"stopwatchBreakColor",
 							"showRibbonIcon",
@@ -5429,12 +5422,6 @@
 							"showSourceRecurringMarker": {
 								"default": true,
 								"description": "Display a marker indicator on source recurring events (the original event that generates instances).",
-								"type": "boolean"
-							},
-							"showStopwatch": {
-								"default": true,
-								"description": "Track time on an event: Trigger stopwatch and Continue stopwatch in the event context menu, a live session button in the view header, and the Active Session modal. Start fills the start date, stop fills the end date, and break time is tracked automatically.",
-								"title": "Enable time tracker",
 								"type": "boolean"
 							},
 							"skipNewlyCreatedNotifications": {
