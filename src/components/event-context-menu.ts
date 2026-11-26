@@ -923,11 +923,6 @@ export class EventContextMenu {
 	}
 
 	private async triggerStopwatch(event: CalendarEventInfo): Promise<void> {
-		const settings = this.bundle.settingsStore.currentSettings;
-		if (!settings.showStopwatch) {
-			new Notice("Enable time tracker in settings to use this action");
-			return;
-		}
 		await this.withFilePath(event, "trigger stopwatch", (filePath) => {
 			if (MinimizedModalManager.isTrackingFile(filePath)) {
 				MinimizedModalManager.stopAndSaveCurrentEvent(this.app, this.bundle.plugin.calendarBundles);
@@ -939,10 +934,6 @@ export class EventContextMenu {
 	}
 
 	private async continueStopwatch(event: CalendarEventInfo): Promise<void> {
-		if (!this.bundle.settingsStore.currentSettings.showStopwatch) {
-			new Notice("Enable time tracker in settings to use this action");
-			return;
-		}
 		await this.withFilePath(event, "continue stopwatch", () => {
 			MinimizedModalManager.continueStopwatchSession(this.app, this.bundle, event);
 		});

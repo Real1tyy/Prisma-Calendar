@@ -39,7 +39,7 @@ While a session is running or paused on break, Prisma Calendar displays a single
 
 ## Active Session Modal
 
-Clicking the header indicator (or running **Open time-tracking session**) opens the focused **Active Session** modal:
+Clicking the header indicator (or running **Restore time-tracking session**) opens the focused **Active Session** modal:
 
 - **Timers**:
   - **Total** (`HH:MM:SS`): Total elapsed time since the session started.
@@ -87,7 +87,7 @@ Clicking the header indicator (or running **Open time-tracking session**) opens 
 - **Quick Commands**:
   - **Create new event with stopwatch**: Starts a new session and opens the Active Session modal.
   - **Trigger current event stopwatch**: Starts tracking the note open in the editor.
-  - **Open time-tracking session**: Opens the Active Session modal while a session is running.
+  - **Restore time-tracking session**: Opens the Active Session modal while a session is running.
   - **Assign categories to minimized event**: Opens the category picker for the active session.
 
 ## Integration
@@ -98,7 +98,7 @@ Clicking the header indicator (or running **Open time-tracking session**) opens 
 
 ## Configuration
 
-- **Enable/Disable**: Settings → [Calendar] → General → Time tracker → "Enable time tracker" (controls stopwatch availability in menus and commands).
+- **Always available**: The time tracker shows nothing until you start a session. If you never track time, hide **Trigger stopwatch** and **Continue stopwatch** with **Manage menu items…** at the bottom of the event context menu (see [Toolbar & Menus](../../configuration/toolbar-and-menus.md)).
 - **Tracking color**: Settings → [Calendar] → General → Time tracker → "Tracking color" — the header indicator and the tracked event's ring while you work.
 - **Break color**: Settings → [Calendar] → General → Time tracker → "Break color" — the same two surfaces while you are on a break.
 - **Break Property**: Settings → [Calendar] → Properties → "Break property" (default: `Break`).
