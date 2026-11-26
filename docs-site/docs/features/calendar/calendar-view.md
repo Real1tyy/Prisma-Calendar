@@ -63,7 +63,7 @@ The jump keeps whatever view you're in: from Week view you land on the target da
 
 </div>
 
-The Create Event and Edit Event modals include a **Note content** field for the Markdown body of file-backed events. It edits the body the way an Obsidian note does: in **Markdown** mode (the default) you type in Obsidian's own editor, so headings, lists, callouts and links render as you write, and your **Vim key bindings** (Settings → Editor) work here too — **Escape** leaves insert mode without closing the modal. Click **Raw** above the field to edit the plain text instead; the switch lasts until the modal closes, and the next modal opens on **Markdown** again. While the modal is open, the field listens for changes to its backing note: an untouched field updates automatically; after you type, Prisma retains your draft and surfaces a conflict notice if the file changes. Saving a conflict asks before replacing the note body. The content field expands to fit its text without an inner scrollbar in either mode; the modal retains its usual height and scrolls its event fields. The event header, Title field, and divider remain visible while scrolling; select the header's down-arrow button, or press `Ctrl/Cmd+Shift+N`, to scroll to and focus the content field. The up-arrow beside **Cancel** returns to event details. Virtual events do not include the field because they have no backing note.
+The Create Event and Edit Event modals include a **Note content** field for the Markdown body of file-backed events. It supports agendas, meeting notes, links, and other note text. While the modal is open, the field listens for changes to its backing note: an untouched field updates automatically; after you type, Prisma retains your draft and surfaces a conflict notice if the file changes. Saving a conflict asks before replacing the note body. The content field expands to fit its text without an inner scrollbar; the modal retains its usual height and scrolls its event fields. The event header, Title field, and divider remain visible while scrolling; select the header's down-arrow button, or press `Ctrl/Cmd+Shift+N`, to scroll to and focus the content field. The up-arrow beside **Cancel** returns to event details. Virtual events do not include the field because they have no backing note.
 
 In Week and Day view, each day column keeps an empty gutter on its right, beside its events. Click the gutter to create a new event at that time, even when events already fill the slot. **Week view create gutter (%)** and **Day view create gutter (%)** in **Settings → Calendar → Event overlap** set its width as a percentage of the column, separately for each view: 3.5 for Week and 1.5 for Day by default, any value up to 50 (decimals such as 4.5 work), or 0 to remove it. The calendar resizes as soon as you change either.
 
@@ -76,25 +76,6 @@ In Week and Day view, each day column keeps an empty gutter on its right, beside
 Zoom controls the granularity of time slots in day and week views. The default zoom levels are `1, 2, 3, 5, 10, 15, 20, 30, 45, 60` minutes, configurable in **Settings → Calendar → Time Display → Zoom levels**. The viewport stays centered on the same time when zooming.
 
 **Pinch to zoom.** On a phone or tablet, put two fingers on the day or week grid and spread them to zoom in (shorter slots), or pinch them together to zoom out (longer slots). One long pinch steps through several zoom levels — one each time the gap between your fingers grows or shrinks by about a quarter — and the time between your fingers stays in place. Pinching does nothing in month, list and year views.
-
-### Touch Gestures
-
-On a phone or tablet, the calendar responds to these gestures:
-
-| Gesture | Where | What it does |
-|---------|-------|--------------|
-| **Swipe left** | Anywhere on the calendar | Next period (next day, week or month, depending on the view) |
-| **Swipe right** | Anywhere on the calendar | Previous period |
-| **Spread two fingers** | Day or week grid | Zoom in (shorter time slots) |
-| **Pinch two fingers** | Day or week grid | Zoom out (longer time slots) |
-| **Double-tap a day header** | Week or multi-day view | Open that day in day view |
-
-**Swiping between periods.** Swipe at any speed: a quick flick and a slow drag both change the period. A swipe has to be mostly sideways, so scrolling up and down through the day never changes the period by accident. Swipes are ignored while you drag or resize an event, and whenever two fingers are on the screen.
-
-**Opening Obsidian's sidebars.** A swipe that starts on the calendar always belongs to the calendar, so it never pulls out a sidebar. To open one, either:
-
-- start the swipe right at the left or right edge of the screen (within about 20 px of it), or
-- tap the sidebar buttons in the view header.
 
 ### Filtering
 
