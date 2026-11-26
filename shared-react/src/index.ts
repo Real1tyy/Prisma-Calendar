@@ -210,8 +210,8 @@ export {
 } from "./page-header";
 
 // ─── Mount bridges ───
-export type { RenderReactInlineOptions } from "./react-inline";
-export { renderReactInline } from "./react-inline";
+export type { RenderReactInHostOptions, RenderReactInlineOptions } from "./react-inline";
+export { renderReactInHost, renderReactInline } from "./react-inline";
 export type { ReactViewConfig, ReactViewHandle } from "./react-view";
 export { registerReactView } from "./react-view";
 export type {
