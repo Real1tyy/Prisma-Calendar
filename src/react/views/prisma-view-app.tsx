@@ -3,7 +3,7 @@ import {
 	MountImperative,
 	registerPageHeaderCommands,
 	registerTabCommands,
-	renderReactInHost,
+	renderReactInline,
 	TabbedContainer,
 	useApp,
 	type PageHeaderHandle,
@@ -13,16 +13,14 @@ import {
 	type TabDefinition,
 	type TabEntry,
 } from "@real1ty/obsidian-plugins-react";
-import { DateTime } from "luxon";
 import type { App, WorkspaceLeaf } from "obsidian";
-import { createElement, memo, useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { createElement, memo, useEffect, useRef, type RefObject } from "react";
 
 import { CalendarComponent } from "../../components/calendar-view";
-import { cls, CSS_PREFIX } from "../../constants";
+import { CSS_PREFIX } from "../../constants";
 import type { CalendarBundle } from "../../core/calendar-bundle";
 import type CustomCalendarPlugin from "../../main";
 import { getLeafContainerEl } from "../../utils/obsidian";
-import type { ReflectionInterval } from "../../utils/reflection/reflection-navigation";
 import { BundleContext } from "../contexts/bundle-context";
 import { PluginContext } from "../contexts/plugin-context";
 import { ActiveSessionIndicator } from "./active-session-indicator";
@@ -37,7 +35,6 @@ import { HeatmapTab, type HeatmapTabHandle } from "./heatmap-tab";
 import { makeReactTab } from "./make-react-tab";
 import { MonthlyCalendarStatsTab, type MonthlyCalendarStatsTabHandle } from "./monthly-calendar-stats-tab";
 import { buildPageHeaderActions, DEFAULT_ORDERED_ACTION_IDS } from "./page-header-actions";
-import { ReflectionTab, type ReflectionTabHandle } from "./reflection/reflection-tab";
 import { TimelineTab } from "./timeline-tab";
 
 const DEFAULT_VISIBLE_TAB_IDS: readonly string[] = [
@@ -48,23 +45,7 @@ const DEFAULT_VISIBLE_TAB_IDS: readonly string[] = [
 	"daily-stats",
 	"monthly-calendar-stats",
 	"dual-daily",
-	"reflection",
 	"dashboard",
-];
-
-// Every tab that shipped before saved layouts recorded `knownTabIds`. A layout
-// saved earlier has seen these; any default-visible tab outside this list is
-// new to it and gets appended. Never add a tab here — new tabs are detected.
-const TABS_BEFORE_NEW_TAB_TRACKING: readonly string[] = [
-	"calendar",
-	"timeline",
-	"heatmap",
-	"gantt",
-	"daily-stats",
-	"monthly-calendar-stats",
-	"dual-daily",
-	"dashboard",
-	"heatmap-monthly-stats",
 ];
 
 export interface PrismaViewRef {
@@ -109,7 +90,6 @@ interface TabHandleRefs {
 	dailyStats: RefObject<DailyStatsTabHandle | null>;
 	monthlyStats: RefObject<MonthlyCalendarStatsTabHandle | null>;
 	dualDaily: RefObject<DualDailyTabHandle | null>;
-	reflection: RefObject<ReflectionTabHandle | null>;
 }
 
 interface MountCtx {
@@ -117,15 +97,6 @@ interface MountCtx {
 	plugin: CustomCalendarPlugin;
 	bundle: CalendarBundle;
 	leaf: WorkspaceLeaf;
-}
-
-/** The interval the calendar tab shows — a day, week, month… — as wall-clock days. */
-function calendarReflectionInterval(viewRef: PrismaViewRef): ReflectionInterval | null {
-	const context = viewRef.calendarComponent?.getViewContext();
-	if (!context) return null;
-	const start = DateTime.fromJSDate(context.currentStart).toISODate();
-	const end = DateTime.fromJSDate(context.currentEnd).toISODate();
-	return start && end ? { start, end } : null;
 }
 
 function buildTabs(ctx: MountCtx, viewRef: PrismaViewRef, refs: TabHandleRefs): TabEntry[] {
@@ -221,21 +192,6 @@ function buildTabs(ctx: MountCtx, viewRef: PrismaViewRef, refs: TabHandleRefs): 
 			}),
 			render: () => createElement(DualDailyTab, { handleRef: refs.dualDaily }),
 		}),
-		makeReactTab(tabCtx, {
-			id: "reflection",
-			label: "Reflection",
-			icon: "book-open-text",
-			testId: `${CSS_PREFIX}reflection-tab`,
-			keyHandlers: arrowKeyHandlers(refs.reflection, {
-				ArrowLeft: (h) => h.prev(),
-				ArrowRight: (h) => h.next(),
-			}),
-			render: () =>
-				createElement(ReflectionTab, {
-					handleRef: refs.reflection,
-					calendarInterval: () => calendarReflectionInterval(viewRef),
-				}),
-		}),
 		{
 			id: "dashboard",
 			label: "Dashboard",
@@ -289,9 +245,15 @@ function setupTabbedContainer({
 		},
 	};
 
-	// Never mount straight into `el`: the outer root hosting PrismaViewApp already owns it.
-	const unmount = renderReactInHost(
-		el,
+	// Mount the TabbedContainer into its own child node, not directly into `el`.
+	// `el` is already owned by the outer renderReactInline root that hosts
+	// PrismaViewApp; mounting a second root into the same DOM container makes
+	// React's two unmount passes race on shared children and throw
+	// `removeChild: not a child of this node` when the view closes.
+	const tabbedHost = el.createDiv(`${CSS_PREFIX}tabbed-host`);
+
+	const unmount = renderReactInline(
+		tabbedHost,
 		createElement(TabbedContainer, {
 			tabs,
 			cssPrefix: CSS_PREFIX,
@@ -305,20 +267,15 @@ function setupTabbedContainer({
 			app,
 			...(savedState ? { currentState: savedState } : {}),
 			defaults: defaultState,
-			baselineTabIds: TABS_BEFORE_NEW_TAB_TRACKING,
 			onStateChange: (state) => {
 				void bundle.settingsStore.updateSettings((s) => ({ ...s, activeTab: state }));
 				const handle = tabbedHandleRef.current;
 				if (handle) tabCommandUpdater.updateLabels(handle.getVisibleLabels());
 			},
-			// First activation mounts the tab, which syncs itself; later ones land here.
-			onTabChange: (tabId) => {
-				if (tabId === "reflection") refs.reflection.current?.syncToCalendar();
-			},
 			handleRef: tabbedHandleRef,
 		}),
 		app,
-		{ cssPrefix: CSS_PREFIX, hostClass: cls("tabbed-host") }
+		{ cssPrefix: CSS_PREFIX }
 	);
 
 	const tabCommandUpdater = registerTabCommands(
@@ -331,51 +288,64 @@ function setupTabbedContainer({
 
 	return () => {
 		unmount();
+		tabbedHost.remove();
 		tabbedHandleRef.current = null;
 	};
 }
 
-/** Mounts a header widget into its own host inside the view title, under the plugin + bundle contexts. */
-function mountTitleWidget(
-	titleContainer: HTMLElement,
-	mountCtx: MountCtx,
-	hostClass: string,
-	widget: ReactNode
-): () => void {
+function setupCapacityIndicator(titleContainer: HTMLElement, mountCtx: MountCtx, viewRef: PrismaViewRef): () => void {
 	const { app, plugin, bundle } = mountCtx;
-	return renderReactInHost(
-		titleContainer,
+	const host = titleContainer.createDiv(`${CSS_PREFIX}capacity-indicator-host`);
+	const unmount = renderReactInline(
+		host,
 		<PluginContext value={plugin}>
-			<BundleContext value={bundle}>{widget}</BundleContext>
+			<BundleContext value={bundle}>
+				<CapacityIndicator
+					ref={(handle: CapacityIndicatorHandle | null) => {
+						viewRef.capacityIndicatorHandle = handle;
+					}}
+				/>
+			</BundleContext>
 		</PluginContext>,
 		app,
-		{ cssPrefix: CSS_PREFIX, hostClass }
+		{ cssPrefix: CSS_PREFIX }
 	);
+	return () => {
+		unmount();
+		host.remove();
+	};
 }
 
-function setupTitleWidgets(titleContainer: HTMLElement, mountCtx: MountCtx, viewRef: PrismaViewRef): () => void {
-	const teardowns = [
-		mountTitleWidget(
-			titleContainer,
-			mountCtx,
-			cls("capacity-indicator-host"),
-			<CapacityIndicator
-				ref={(handle: CapacityIndicatorHandle | null) => {
-					viewRef.capacityIndicatorHandle = handle;
-				}}
-			/>
-		),
-		mountTitleWidget(titleContainer, mountCtx, cls("active-session-indicator-host"), <ActiveSessionIndicator />),
-		mountTitleWidget(
-			titleContainer,
-			mountCtx,
-			cls("header-expand-chevron-host"),
-			<HeaderExpandChevron onExpand={() => viewRef.calendarComponent?.expandHeader()} />
-		),
-	];
+function setupActiveSessionIndicator(titleContainer: HTMLElement, mountCtx: MountCtx): () => void {
+	const { app, plugin, bundle } = mountCtx;
+	const host = titleContainer.createDiv(`${CSS_PREFIX}active-session-indicator-host`);
+	const unmount = renderReactInline(
+		host,
+		<PluginContext value={plugin}>
+			<BundleContext value={bundle}>
+				<ActiveSessionIndicator />
+			</BundleContext>
+		</PluginContext>,
+		app,
+		{ cssPrefix: CSS_PREFIX }
+	);
 	return () => {
-		for (const teardown of teardowns) teardown();
-		viewRef.capacityIndicatorHandle = null;
+		unmount();
+		host.remove();
+	};
+}
+
+function setupHeaderExpandChevron(titleContainer: HTMLElement, mountCtx: MountCtx, viewRef: PrismaViewRef): () => void {
+	const host = titleContainer.createDiv(`${CSS_PREFIX}header-expand-chevron-host`);
+	const unmount = renderReactInline(
+		host,
+		<HeaderExpandChevron onExpand={() => viewRef.calendarComponent?.expandHeader()} />,
+		mountCtx.app,
+		{ cssPrefix: CSS_PREFIX }
+	);
+	return () => {
+		unmount();
+		host.remove();
 	};
 }
 
@@ -414,7 +384,6 @@ export const PrismaViewApp = memo(function PrismaViewApp({
 	const dailyStatsRef = useRef<DailyStatsTabHandle>(null);
 	const monthlyStatsRef = useRef<MonthlyCalendarStatsTabHandle>(null);
 	const dualDailyRef = useRef<DualDailyTabHandle>(null);
-	const reflectionRef = useRef<ReflectionTabHandle>(null);
 
 	useEffect(() => {
 		const titleContainer = headerEl.querySelector<HTMLElement>(".view-header-title-container") ?? null;
@@ -424,7 +393,6 @@ export const PrismaViewApp = memo(function PrismaViewApp({
 			dailyStats: dailyStatsRef,
 			monthlyStats: monthlyStatsRef,
 			dualDaily: dualDailyRef,
-			reflection: reflectionRef,
 		};
 		const mountCtx: MountCtx = { app, plugin, bundle, leaf };
 
@@ -436,13 +404,18 @@ export const PrismaViewApp = memo(function PrismaViewApp({
 			viewRef,
 			refs,
 		});
-		const teardownTitleWidgets = titleContainer ? setupTitleWidgets(titleContainer, mountCtx, viewRef) : null;
+		const teardownCapacity = titleContainer ? setupCapacityIndicator(titleContainer, mountCtx, viewRef) : null;
+		const teardownActiveSession = titleContainer ? setupActiveSessionIndicator(titleContainer, mountCtx) : null;
+		const teardownChevron = titleContainer ? setupHeaderExpandChevron(titleContainer, mountCtx, viewRef) : null;
 		const teardownPageHeader = setupPageHeader(mountCtx, viewRef);
 
 		return () => {
 			viewRef.calendarComponent?.unload();
 			viewRef.calendarComponent = null;
-			teardownTitleWidgets?.();
+			teardownChevron?.();
+			teardownActiveSession?.();
+			teardownCapacity?.();
+			viewRef.capacityIndicatorHandle = null;
 			teardownPageHeader();
 			viewRef.pageHeaderHandle = null;
 			teardownTabs();
