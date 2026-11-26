@@ -810,11 +810,14 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		event: { end: Date | null; start: Date | null; allDay: boolean; extendedProps: Record<string, unknown> };
 		view: { type: string };
 	}): string[] {
-		const filePath = arg.event.extendedProps["filePath"];
-		const classes = trackedTileClassNames(
-			typeof filePath === "string" ? filePath : null,
-			MinimizedModalManager.getState()
-		);
+		// FullCalendar rewrites the whole className whenever this list changes,
+		// wiping classes eventDidMount added — so the base class every tile style
+		// (the tracking ring included) keys on must come from here too.
+		const filePath: unknown = arg.event.extendedProps["filePath"];
+		const classes = [
+			cls("calendar-event"),
+			...trackedTileClassNames(typeof filePath === "string" ? filePath : null, MinimizedModalManager.getState()),
+		];
 
 		const settings = this.bundle.settingsStore.currentSettings;
 		if (settings.eventTitleSeparatorDisplay === "when-time-hidden") {
