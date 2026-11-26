@@ -140,10 +140,13 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 			const file = app.vault.getAbstractFileByPath(resolvedPath);
 			if (file instanceof TFile) {
 				const settings = bundle.settingsStore.currentSettings;
-				if (settings.titleProp) {
-					if (finalTitle !== current.title) {
+				const { titleProp } = settings;
+				if (titleProp) {
+					// Compare against disk, not `current.title`: every keystroke already
+					// mirrors the draft into the session state, so that would always match.
+					if (finalTitle !== current.originalFrontmatter[titleProp]) {
 						await bundle.fileRepository.writeFrontmatter(file.path, (fm: Frontmatter) => {
-							fm[settings.titleProp!] = finalTitle;
+							fm[titleProp] = finalTitle;
 						});
 					}
 				} else {
