@@ -60,6 +60,7 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
 ## Tracked Event Highlight
 
 - **Ring**: The tracked event card has a ring in the **Tracking color**. While you are on a break, the ring switches to the **Break color**, matching the header indicator. The ring stays visible at any zoom level and window size, even on an event too short to show its title.
+- **Grows With the Clock**: On the calendar, the tracked event is drawn at least 5 minutes long and, after that, to one minute past the current time — so it grows as you work and the red current-time line always sits just inside it. This is display only: the note's End Date is written on its own schedule (see [Periodic End Time Sync](#background-sync--auto-updates)) and when you stop.
 - **Context Menu**: Right-clicking an event offers **Trigger stopwatch** (start tracking from now) and, for a timed event, **Continue stopwatch** (keep counting from the event's own start time, carrying over its existing break minutes). Either one stops and saves any previous active session first. Right-clicking the tracked event offers **Stop stopwatch** instead.
 - **File Menu**: The note's file menu offers **Trigger stopwatch**, or **Stop stopwatch** for the tracked note.
 - **Untracked Events**: The **▶** button on an untracked event starts tracking it.

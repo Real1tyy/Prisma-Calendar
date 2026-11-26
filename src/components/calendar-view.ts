@@ -38,6 +38,7 @@ import {
 	removeCls,
 	RESTORATION_DELAY_MS,
 	toggleCls,
+	TRACKED_END_SYNC_MS,
 	UPCOMING_EVENT_CHECK_INTERVAL_MS,
 } from "../constants";
 import type { CalendarBundle } from "../core/calendar-bundle";
@@ -116,6 +117,7 @@ import {
 	attachLazyNotePreview,
 	buildColorDotsContainer,
 	getEventTimeAutoRootClass,
+	projectTrackedEnd,
 	renderEventContent,
 	trackedTileClassNames,
 	TRACKING_CLASSES_PROP,
@@ -319,6 +321,13 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			this.updateTrackedEventHighlight();
 		});
 		this.register(() => activeSessionSubscription.unsubscribe());
+		// Keeps the tracked tile's projected end in step with the clock; a no-op
+		// write-wise (FullCalendar only), and cheap when nothing is tracked.
+		this.registerInterval(
+			window.setInterval(() => {
+				if (MinimizedModalManager.isSessionActive()) this.updateTrackedEventHighlight();
+			}, TRACKED_END_SYNC_MS)
+		);
 	}
 
 	override unmount(): Promise<void> {
@@ -1879,11 +1888,19 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private updateTrackedEventHighlight(): void {
 		if (!this.calendar) return;
 		const session = MinimizedModalManager.getState();
+		const now = Date.now();
 		for (const event of this.calendar.getEvents()) {
 			const filePath: unknown = event.extendedProps["filePath"];
-			const next = trackedTileClassNames(typeof filePath === "string" ? filePath : null, session).join(" ");
+			const classes = trackedTileClassNames(typeof filePath === "string" ? filePath : null, session);
+			const next = classes.join(" ");
 			const current: unknown = event.extendedProps[TRACKING_CLASSES_PROP] ?? "";
 			if (current !== next) event.setExtendedProp(TRACKING_CLASSES_PROP, next);
+			// The file's End Date lags the clock by up to the session's write
+			// interval; show the tracked tile growing with the clock instead.
+			if (classes.length > 0 && event.start && !event.allDay) {
+				const projected = projectTrackedEnd(event.start, now);
+				if (event.end?.getTime() !== projected.getTime()) event.setEnd(projected);
+			}
 		}
 	}
 
