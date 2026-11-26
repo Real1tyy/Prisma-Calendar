@@ -69,4 +69,4 @@ When you change the calendar directory in settings, the plugin waits **3 seconds
 
 ## Concurrent Edits and Conflict Resolution
 
-Let synchronization complete before editing from another device. If concurrent offline edits happen, resolve sync conflict copies through your synchronization tool without dropping either data section. Malformed JSON or duplicate managed blocks pause edits to that section until repaired.
+Let synchronization complete before editing from another device. If concurrent offline edits happen, resolve sync conflict copies through your synchronization tool without dropping either data section. Malformed JSON or duplicate managed blocks pause edits to that section until repaired. While a section's JSON is malformed, its block in `Prisma.md` shows the parse error in place of the table, so you can see what to fix.
