@@ -2570,14 +2570,6 @@ button[class*=prisma-]:focus-visible {
   filter: none;
   transition: box-shadow 0.2s ease;
 }
-.prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked.prisma-event-tracked-fresh, .prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked.prisma-event-tracked-fresh:hover, .prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked.prisma-event-tracked-fresh:active, .prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked.prisma-event-tracked-fresh:focus {
-  animation: prisma-tracking-ring-pulse 2s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked.prisma-event-tracked-fresh, .prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked.prisma-event-tracked-fresh:hover, .prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked.prisma-event-tracked-fresh:active, .prisma-calendar-container .fc-event.prisma-calendar-event.prisma-event-tracked.prisma-event-tracked-fresh:focus {
-    animation: none;
-  }
-}
 .prisma-calendar-container .fc-timegrid-event.prisma-event-tracked {
   min-height: 14px;
 }
@@ -2611,14 +2603,6 @@ button[class*=prisma-]:focus-visible {
   100% {
     background: color-mix(in srgb, var(--event-color) 20%, var(--background-primary));
     box-shadow: 0 0 15px 6px color-mix(in srgb, var(--event-color) 35%, transparent);
-  }
-}
-@keyframes prisma-tracking-ring-pulse {
-  0%, 100% {
-    box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 4px var(--prisma-tracking-ring);
-  }
-  50% {
-    box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 7px var(--prisma-tracking-ring);
   }
 }
 .prisma-calendar-container .fc-zoomLevel-button {
