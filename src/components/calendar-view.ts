@@ -120,7 +120,6 @@ import {
 	pickTrackedSlotTime,
 	projectTrackedEnd,
 	renderEventContent,
-	trackedPulseRemainingMs,
 	trackedSessionKey,
 	trackedTileClassNames,
 	TRACKING_CLASSES_PROP,
@@ -142,7 +141,6 @@ import { toLiveEvent } from "./views/shared-calendar-options";
 
 export class CalendarComponent extends MountableComponent(Component, "prisma") implements CalendarHost {
 	calendar: Calendar | null = null;
-	private trackedPulseTimer: number | null = null;
 	private trackedSessionKey: string | null = null;
 	private readonly findCalendarEvent: FindCalendarEvent = (id) => this.calendar?.getEventById(id) ?? null;
 	private eventContextMenu: EventContextMenu;
@@ -334,7 +332,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			this.trackedSessionKey = key;
 		});
 		this.register(() => activeSessionSubscription.unsubscribe());
-		this.register(() => this.clearTrackedPulseTimer());
 		// Keeps the tracked tile's projected end in step with the clock; a no-op
 		// write-wise (FullCalendar only), and cheap when nothing is tracked.
 		this.registerInterval(
@@ -839,11 +836,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		const filePath: unknown = arg.event.extendedProps["filePath"];
 		const classes = [
 			cls("calendar-event"),
-			...trackedTileClassNames(
-				typeof filePath === "string" ? filePath : null,
-				MinimizedModalManager.getState(),
-				Date.now()
-			),
+			...trackedTileClassNames(typeof filePath === "string" ? filePath : null, MinimizedModalManager.getState()),
 		];
 
 		const settings = this.bundle.settingsStore.currentSettings;
@@ -1909,7 +1902,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		const now = Date.now();
 		for (const event of this.calendar.getEvents()) {
 			const filePath: unknown = event.extendedProps["filePath"];
-			const classes = trackedTileClassNames(typeof filePath === "string" ? filePath : null, session, now);
+			const classes = trackedTileClassNames(typeof filePath === "string" ? filePath : null, session);
 			const next = classes.join(" ");
 			const current: unknown = event.extendedProps[TRACKING_CLASSES_PROP] ?? "";
 			if (current !== next) event.setExtendedProp(TRACKING_CLASSES_PROP, next);
@@ -1920,23 +1913,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				if (event.end?.getTime() !== projected.getTime()) event.setEnd(projected);
 			}
 		}
-		this.scheduleTrackedPulseEnd(trackedPulseRemainingMs(session, now));
-	}
-
-	/** Re-evaluates the classes the moment the start pulse runs out, rather than on the next 15 s tick. */
-	private scheduleTrackedPulseEnd(remainingMs: number): void {
-		this.clearTrackedPulseTimer();
-		if (remainingMs <= 0) return;
-		this.trackedPulseTimer = window.setTimeout(() => {
-			this.trackedPulseTimer = null;
-			this.updateTrackedEventHighlight();
-		}, remainingMs);
-	}
-
-	private clearTrackedPulseTimer(): void {
-		if (this.trackedPulseTimer === null) return;
-		window.clearTimeout(this.trackedPulseTimer);
-		this.trackedPulseTimer = null;
 	}
 
 	/**
