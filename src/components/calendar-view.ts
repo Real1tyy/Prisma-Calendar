@@ -109,14 +109,15 @@ import { invalidatePropertyExtractionCache } from "../utils/filters/expressions"
 import { getFilePath, getVirtualKind } from "../utils/frontmatter/extended-props";
 import { emitHover, getFileByPathOrThrow } from "../utils/obsidian";
 import { shouldUseMobileLayout } from "../utils/responsive";
+import { applyTrackingColors } from "../utils/tracking-colors";
 import { BatchSelectionManager } from "./batch-selection-manager";
 import {
 	applyEventMountStyling,
 	attachLazyNotePreview,
 	buildColorDotsContainer,
-	createStopTrackingButton,
 	getEventTimeAutoRootClass,
 	renderEventContent,
+	resolveTrackedTileState,
 	type EventRenderContext,
 } from "./calendar-event-renderer";
 import type { CalendarHost } from "./calendar-host";
@@ -273,9 +274,10 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		});
 
 		// Settings subscription
-		const settingsSubscription = this.bundle.settingsStore.settings$.subscribe((settings: SingleCalendarConfig) =>
-			this.updateCalendarSettings(settings)
-		);
+		const settingsSubscription = this.bundle.settingsStore.settings$.subscribe((settings: SingleCalendarConfig) => {
+			applyTrackingColors(this.container, settings);
+			this.updateCalendarSettings(settings);
+		});
 		this.register(() => settingsSubscription.unsubscribe());
 
 		const caldavSettingsSubscription = this.bundle.settingsStore.mainSettingsStore.settings$.subscribe(
@@ -1829,13 +1831,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			settings: this.bundle.settingsStore.currentSettings,
 			isMobile: this.isMobileView(),
 			calendarIconCache: this.calendarIconCache,
-			trackedFilePath: MinimizedModalManager.getActiveFilePath(),
-			onStopTrackedEvent: () => this.stopTrackedEvent(),
 		};
-	}
-
-	private stopTrackedEvent(): void {
-		MinimizedModalManager.stopAndSaveCurrentEvent(this.app, this.bundle.plugin.calendarBundles);
 	}
 
 	private getEventColor(event: Pick<CalendarEvent, "meta">): string {
@@ -1869,30 +1865,17 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	}
 
 	private updateTrackedEventHighlight(): void {
-		const activeFilePath = MinimizedModalManager.getActiveFilePath();
 		const elements = this.container.querySelectorAll<HTMLElement>('[data-testid="prisma-cal-event"]');
 		for (let i = 0; i < elements.length; i++) {
 			const el = elements[i];
-			const filePath = el.getAttribute("data-event-file-path");
-			this.syncTrackedElementState(el, filePath, activeFilePath);
+			this.syncTrackedElementState(el, el.getAttribute("data-event-file-path"));
 		}
 	}
 
-	private syncTrackedElementState(
-		element: HTMLElement,
-		filePath: string | null,
-		activeFilePath: string | null = MinimizedModalManager.getActiveFilePath()
-	): void {
-		const isTracked = Boolean(filePath && activeFilePath && filePath === activeFilePath);
-		element.classList.toggle(cls("event-tracked"), isTracked);
-
-		const existingBtn = element.querySelector<HTMLButtonElement>(`.${cls("event-stop-tracking-btn")}`);
-		if (isTracked && !existingBtn) {
-			const wrapper = element.querySelector<HTMLElement>(`.${cls("fc-event-content-wrapper")}`) ?? element;
-			createStopTrackingButton(wrapper, () => this.stopTrackedEvent());
-		} else if (!isTracked && existingBtn) {
-			existingBtn.remove();
-		}
+	private syncTrackedElementState(element: HTMLElement, filePath: string | null): void {
+		const { tracked, onBreak } = resolveTrackedTileState(filePath, MinimizedModalManager.getState());
+		element.classList.toggle(cls("event-tracked"), tracked);
+		element.classList.toggle(cls("event-tracked-break"), onBreak);
 	}
 
 	private updateColorDots(): void {

@@ -1225,12 +1225,6 @@
 										},
 										"type": "object"
 									},
-									"knownTabIds": {
-										"items": {
-											"type": "string"
-										},
-										"type": "array"
-									},
 									"renames": {
 										"additionalProperties": {
 											"type": "string"
@@ -2690,34 +2684,6 @@
 								"title": "Property order",
 								"type": "array"
 							},
-							"reflectionCollapseDisplayProperties": {
-								"default": false,
-								"description": "Start the Properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.",
-								"title": "Reflection tab: collapse properties",
-								"type": "boolean"
-							},
-							"reflectionCollapseOtherProperties": {
-								"default": true,
-								"description": "Start the Other properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.",
-								"title": "Reflection tab: collapse other properties",
-								"type": "boolean"
-							},
-							"reflectionDefaultScope": {
-								"default": "both",
-								"description": "Which events the Reflection tab steps through when it opens. Switching it in the tab lasts until you close the view.",
-								"enum": [
-									"both",
-									"timed",
-									"allDay"
-								],
-								"enumLabels": {
-									"allDay": "All-day",
-									"both": "Both",
-									"timed": "Timed"
-								},
-								"title": "Reflection tab: default events",
-								"type": "string"
-							},
 							"rruleIdProp": {
 								"default": "RRuleID",
 								"description": "Frontmatter property name for recurring event unique identifier",
@@ -2788,6 +2754,12 @@
 							"showSourceRecurringMarker": {
 								"default": true,
 								"description": "Display a marker indicator on source recurring events (the original event that generates instances).",
+								"type": "boolean"
+							},
+							"showStopwatch": {
+								"default": true,
+								"description": "Track time on an event: Trigger stopwatch and Continue stopwatch in the event context menu, a live session button in the view header, and the Active Session modal. Start fills the start date, stop fills the end date, and break time is tracked automatically.",
+								"title": "Enable time tracker",
 								"type": "boolean"
 							},
 							"skipNewlyCreatedNotifications": {
@@ -3033,7 +3005,7 @@
 									45,
 									60
 								],
-								"description": "Available zoom levels for Ctrl+scroll and pinch zooming. Enter comma-separated values (1-60 minutes each)",
+								"description": "Available zoom levels for Ctrl+scroll zooming. Enter comma-separated values (1-60 minutes each)",
 								"items": {
 									"maximum": 60,
 									"minimum": 1,
@@ -3048,6 +3020,7 @@
 							"directory",
 							"defaultDurationMinutes",
 							"showDurationField",
+							"showStopwatch",
 							"stopwatchColor",
 							"stopwatchBreakColor",
 							"showRibbonIcon",
@@ -3150,9 +3123,6 @@
 							"autoAssignCategoriesOnImport",
 							"titleAutocomplete",
 							"categoryAssignmentPresets",
-							"reflectionDefaultScope",
-							"reflectionCollapseDisplayProperties",
-							"reflectionCollapseOtherProperties",
 							"contextMenuItems",
 							"fileMenuExplorerActions",
 							"fileMenuHeaderActions",
@@ -3930,12 +3900,6 @@
 										},
 										"type": "object"
 									},
-									"knownTabIds": {
-										"items": {
-											"type": "string"
-										},
-										"type": "array"
-									},
 									"renames": {
 										"additionalProperties": {
 											"type": "string"
@@ -5395,34 +5359,6 @@
 								"title": "Property order",
 								"type": "array"
 							},
-							"reflectionCollapseDisplayProperties": {
-								"default": false,
-								"description": "Start the Properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.",
-								"title": "Reflection tab: collapse properties",
-								"type": "boolean"
-							},
-							"reflectionCollapseOtherProperties": {
-								"default": true,
-								"description": "Start the Other properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.",
-								"title": "Reflection tab: collapse other properties",
-								"type": "boolean"
-							},
-							"reflectionDefaultScope": {
-								"default": "both",
-								"description": "Which events the Reflection tab steps through when it opens. Switching it in the tab lasts until you close the view.",
-								"enum": [
-									"both",
-									"timed",
-									"allDay"
-								],
-								"enumLabels": {
-									"allDay": "All-day",
-									"both": "Both",
-									"timed": "Timed"
-								},
-								"title": "Reflection tab: default events",
-								"type": "string"
-							},
 							"rruleIdProp": {
 								"default": "RRuleID",
 								"description": "Frontmatter property name for recurring event unique identifier",
@@ -5493,6 +5429,12 @@
 							"showSourceRecurringMarker": {
 								"default": true,
 								"description": "Display a marker indicator on source recurring events (the original event that generates instances).",
+								"type": "boolean"
+							},
+							"showStopwatch": {
+								"default": true,
+								"description": "Track time on an event: Trigger stopwatch and Continue stopwatch in the event context menu, a live session button in the view header, and the Active Session modal. Start fills the start date, stop fills the end date, and break time is tracked automatically.",
+								"title": "Enable time tracker",
 								"type": "boolean"
 							},
 							"skipNewlyCreatedNotifications": {
@@ -5738,7 +5680,7 @@
 									45,
 									60
 								],
-								"description": "Available zoom levels for Ctrl+scroll and pinch zooming. Enter comma-separated values (1-60 minutes each)",
+								"description": "Available zoom levels for Ctrl+scroll zooming. Enter comma-separated values (1-60 minutes each)",
 								"items": {
 									"maximum": 60,
 									"minimum": 1,
