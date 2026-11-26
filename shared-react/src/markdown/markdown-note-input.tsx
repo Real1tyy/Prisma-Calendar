@@ -1,15 +1,4 @@
-import { Scope } from "obsidian";
-import {
-	memo,
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-	type FocusEvent,
-	type RefObject,
-} from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { useApp } from "../contexts/app-context";
 import { useScopedStyles } from "../hooks/styles/use-styles";
@@ -115,50 +104,6 @@ export const MarkdownNoteInput = memo(function MarkdownNoteInput({
 		if (mode === "raw" && inputRef) inputRef.current = textareaRef.current;
 	}, [mode, inputRef]);
 
-	// Inside a workspace leaf, Obsidian moves focus back to the leaf after a click,
-	// so a click into the editor would leave it unfocused. Hand focus back once the
-	// click settles; the editor keeps the selection the click placed. Also makes a
-	// click on the empty area below the text start typing.
-	const reclaimFocus = useCallback(() => {
-		const host = editorHostRef.current;
-		if (!host) return;
-		const win = host.ownerDocument.defaultView ?? window;
-		win.requestAnimationFrame(() => {
-			if (!host.contains(host.ownerDocument.activeElement)) editorRef.current?.focus();
-		});
-	}, []);
-
-	// With Obsidian's Vim key bindings, Escape leaves insert or visual mode. Obsidian's
-	// keymap hands Escape to the surrounding modal before the editor sees it, so while
-	// Vim is in one of those modes a scope claims Escape without preventing it — the
-	// editor still receives the key. Back in normal mode the scope is released and
-	// Escape closes the modal as usual.
-	const vimScopeRef = useRef<Scope | null>(null);
-	const releaseVimEscape = useCallback(() => {
-		const scope = vimScopeRef.current;
-		if (!scope) return;
-		vimScopeRef.current = null;
-		app.keymap.popScope(scope);
-	}, [app]);
-	const syncVimEscape = useCallback(() => {
-		if (!editorRef.current?.isInVimEditingMode()) {
-			releaseVimEscape();
-			return;
-		}
-		if (vimScopeRef.current) return;
-		const scope = new Scope(app.scope);
-		scope.register(null, "Escape", () => true);
-		app.keymap.pushScope(scope);
-		vimScopeRef.current = scope;
-	}, [app, releaseVimEscape]);
-	const onEditorBlur = useCallback(
-		(e: FocusEvent<HTMLDivElement>) => {
-			if (!e.currentTarget.contains(e.relatedTarget)) releaseVimEscape();
-		},
-		[releaseVimEscape]
-	);
-	useEffect(() => releaseVimEscape, [mode, releaseVimEscape]);
-
 	return (
 		<div className={cls("")}>
 			{nativeAvailable && (
@@ -178,15 +123,7 @@ export const MarkdownNoteInput = memo(function MarkdownNoteInput({
 				</div>
 			)}
 			{mode === "markdown" ? (
-				<div
-					ref={editorHostRef}
-					className={cls("editor")}
-					style={{ minHeight }}
-					onPointerUp={reclaimFocus}
-					onKeyUp={syncVimEscape}
-					onFocus={syncVimEscape}
-					onBlur={onEditorBlur}
-				/>
+				<div ref={editorHostRef} className={cls("editor")} style={{ minHeight }} />
 			) : (
 				<textarea
 					ref={textareaRef}
