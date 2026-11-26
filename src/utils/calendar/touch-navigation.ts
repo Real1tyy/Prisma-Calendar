@@ -1,12 +1,12 @@
 /** -1 navigates to the previous period (swipe right), +1 to the next period (swipe left). */
 export type SwipeDirection = -1 | 1;
 
-export const SWIPE_MIN_DISTANCE_PX = 60;
-export const SWIPE_HORIZONTAL_RATIO = 1.5;
-export const SWIPE_MAX_DURATION_MS = 700;
-export const SWIPE_LOCK_DISTANCE_PX = 16;
-export const SWIPE_LOCK_MAX_DELAY_MS = 450;
-export const SWIPE_EDGE_MARGIN_PX = 28;
+export const SWIPE_MIN_DISTANCE_PX = 50;
+export const SWIPE_HORIZONTAL_RATIO = 1.2;
+export const SWIPE_MAX_DURATION_MS = 1400;
+export const SWIPE_LOCK_DISTANCE_PX = 6;
+export const SWIPE_LOCK_MAX_DELAY_MS = 1000;
+export const SWIPE_EDGE_MARGIN_PX = 20;
 export const TAP_MAX_MOVE_PX = 15;
 export const DOUBLE_TAP_MAX_DELAY_MS = 350;
 export const DOUBLE_TAP_MAX_DISTANCE_PX = 30;
@@ -104,6 +104,8 @@ export function attachCalendarTouchNavigation({
 			cancelTouch();
 			return;
 		}
+		// Keep touchstart inside the calendar so Obsidian's workspace drawer never starts tracking a sidebar drag.
+		e.stopPropagation();
 		activeTouch = { x: touch.clientX, y: touch.clientY, time: now(), lockedHorizontal: false };
 	};
 
