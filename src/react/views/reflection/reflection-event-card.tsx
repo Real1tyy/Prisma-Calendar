@@ -1,84 +1,62 @@
 import { formatDurationHumanReadable } from "@real1ty/obsidian-plugins";
-import { CollapsibleSection, PropertyItem } from "@real1ty/obsidian-plugins-react";
+import { PropertyItem } from "@real1ty/obsidian-plugins-react";
 import { DateTime } from "luxon";
 import type { App } from "obsidian";
-import { memo } from "react";
+import { memo, useCallback, type KeyboardEvent } from "react";
 
 import { cls, tid } from "../../../constants";
 import type { CalendarBundle } from "../../../core/calendar-bundle";
 import type { CalendarEvent } from "../../../types/calendar";
 import { removeZettelId } from "../../../utils/events/zettel-id";
 import { categorizeProperties, formatAllDayDateRange } from "../../../utils/format";
-import { ReflectionNoteBody } from "./reflection-note-body";
-import { ReflectionTitle } from "./reflection-title";
+import { NoteMarkdown } from "./note-markdown";
 import { useNoteContent } from "./use-note-content";
-
-export type ReflectionPropertySection = "display" | "other";
-export type ReflectionCollapsedSections = Record<ReflectionPropertySection, boolean>;
 
 interface ReflectionEventCardProps {
 	app: App;
 	bundle: CalendarBundle;
 	event: CalendarEvent;
-	collapsed: ReflectionCollapsedSections;
-	onToggleSection: (section: ReflectionPropertySection, collapsed: boolean) => void;
 }
 
-/** When it happened (the dominant line) and how long it took (secondary). */
-export function reflectionTimeParts(event: CalendarEvent): { when: string; duration: string | null } {
+export function formatReflectionTime(event: CalendarEvent): string {
 	const start = DateTime.fromISO(event.start);
 	if (event.type === "allDay") {
-		const when = formatAllDayDateRange(
+		const range = formatAllDayDateRange(
 			start.toJSDate(),
 			event.end ? DateTime.fromISO(event.end).toJSDate() : null,
 			(date) => DateTime.fromJSDate(date).toLocaleString(DateTime.DATE_MED)
 		);
-		return { when, duration: "All day" };
+		return `All day · ${range}`;
 	}
 	const end = DateTime.fromISO(event.end);
-	if (!(end > start)) return { when: start.toLocaleString(DateTime.TIME_SIMPLE), duration: null };
+	if (!(end > start)) return start.toLocaleString(DateTime.TIME_SIMPLE);
 	const endLabel = end.hasSame(start, "day")
 		? end.toLocaleString(DateTime.TIME_SIMPLE)
 		: end.toLocaleString(DateTime.DATETIME_MED);
-	return {
-		when: `${start.toLocaleString(DateTime.TIME_SIMPLE)} – ${endLabel}`,
-		duration: formatDurationHumanReadable(start, end),
-	};
+	return `${start.toLocaleString(DateTime.TIME_SIMPLE)} – ${endLabel} · ${formatDurationHumanReadable(start, end)}`;
 }
 
 interface PropertiesBlockProps {
-	label: string;
-	section: ReflectionPropertySection;
+	title: string;
+	testId: string;
 	properties: [string, unknown][];
-	collapsed: boolean;
-	onToggle: (section: ReflectionPropertySection, collapsed: boolean) => void;
 }
 
-function PropertiesBlock({ label, section, properties, collapsed, onToggle }: PropertiesBlockProps) {
+function PropertiesBlock({ title, testId, properties }: PropertiesBlockProps) {
 	if (properties.length === 0) return null;
 	return (
-		<CollapsibleSection
-			label={`${label} (${properties.length})`}
-			collapsed={collapsed}
-			onToggle={(next) => onToggle(section, next)}
-			testIdSlug={`reflection-${section}-props`}
-		>
-			<div className={cls("reflection-props-grid")}>
+		<section className={cls("reflection-section")} data-testid={testId}>
+			<div className={cls("reflection-section-title")}>{title}</div>
+			<div className={cls("event-preview-props-grid")}>
 				{properties.map(([key, value]) => (
 					<PropertyItem key={key} keyLabel={key} value={value} scope="event-preview-prop" />
 				))}
 			</div>
-		</CollapsibleSection>
+		</section>
 	);
 }
 
-export const ReflectionEventCard = memo(function ReflectionEventCard({
-	app,
-	bundle,
-	event,
-	collapsed,
-	onToggleSection,
-}: ReflectionEventCardProps) {
+export const ReflectionEventCard = memo(function ReflectionEventCard({ app, bundle, event }: ReflectionEventCardProps) {
 	const filePath = event.ref.filePath;
 	const note = useNoteContent(app, filePath);
 	const { displayProperties, otherProperties } = categorizeProperties(
@@ -87,27 +65,40 @@ export const ReflectionEventCard = memo(function ReflectionEventCard({
 		event.allDay
 	);
 	const categories = event.metadata.categories ?? [];
-	const { when, duration } = reflectionTimeParts(event);
+
+	const openNote = useCallback(() => {
+		void app.workspace.openLinkText(filePath, "", false);
+	}, [app, filePath]);
+	const openNoteFromKey = useCallback(
+		(e: KeyboardEvent<HTMLSpanElement>) => {
+			if (e.key === "Enter" || e.key === " ") {
+				e.preventDefault();
+				openNote();
+			}
+		},
+		[openNote]
+	);
 
 	return (
 		<article className={cls("reflection-card")} data-testid={tid("reflection-card")}>
 			<header className={cls("reflection-card-header")}>
-				<ReflectionTitle
-					app={app}
-					bundle={bundle}
-					filePath={filePath}
-					title={removeZettelId(event.title)}
-					icon={event.metadata.icon}
-				/>
-				<div className={cls("reflection-when")}>
-					<span className={cls("reflection-time")} data-testid={tid("reflection-time")}>
-						{when}
+				{/* A text link, not a <button>: Obsidian paints every button with a fill
+				    that would turn the heading into a chip. */}
+				<h2 className={cls("reflection-title")}>
+					<span
+						role="link"
+						tabIndex={0}
+						className={cls("reflection-title-link")}
+						onClick={openNote}
+						onKeyDown={openNoteFromKey}
+						data-testid={tid("reflection-title")}
+					>
+						{event.metadata.icon ? `${event.metadata.icon} ` : ""}
+						{removeZettelId(event.title) || "Untitled Event"}
 					</span>
-					{duration && (
-						<span className={cls("reflection-duration")} data-testid={tid("reflection-duration")}>
-							{duration}
-						</span>
-					)}
+				</h2>
+				<div className={cls("reflection-time")} data-testid={tid("reflection-time")}>
+					{formatReflectionTime(event)}
 				</div>
 				{categories.length > 0 && (
 					<div className={cls("reflection-categories")}>
@@ -124,26 +115,17 @@ export const ReflectionEventCard = memo(function ReflectionEventCard({
 				)}
 			</header>
 
-			<PropertiesBlock
-				label="Properties"
-				section="display"
-				properties={displayProperties}
-				collapsed={collapsed.display}
-				onToggle={onToggleSection}
-			/>
-			<PropertiesBlock
-				label="Other properties"
-				section="other"
-				properties={otherProperties}
-				collapsed={collapsed.other}
-				onToggle={onToggleSection}
-			/>
+			<PropertiesBlock title="Properties" testId={tid("reflection-display-props")} properties={displayProperties} />
+			<PropertiesBlock title="Other properties" testId={tid("reflection-other-props")} properties={otherProperties} />
 
-			<section className={cls("reflection-section", "reflection-note")}>
-				{note ? (
-					<ReflectionNoteBody bundle={bundle} filePath={filePath} body={note.body} />
+			<section className={cls("reflection-section")}>
+				<div className={cls("reflection-section-title")}>Notes</div>
+				{note && note.body.trim() !== "" ? (
+					<NoteMarkdown app={app} markdown={note.body} sourcePath={filePath} />
 				) : (
-					<div className={cls("reflection-empty-note")}>Loading…</div>
+					<div className={cls("reflection-empty-note")} data-testid={tid("reflection-empty-note")}>
+						{note ? "Nothing written for this event yet." : "Loading…"}
+					</div>
 				)}
 			</section>
 		</article>
