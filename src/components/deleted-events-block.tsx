@@ -3,7 +3,6 @@ import { Notice } from "obsidian";
 import { z } from "zod";
 
 import { CSS_PREFIX, DELETED_EVENTS_CODE_FENCE } from "../constants";
-import type { CalendarBundle } from "../core/calendar-bundle";
 import {
 	IntegrationDeletionRecordSchema,
 	type IntegrationDeletionRecord,
@@ -17,7 +16,7 @@ export function deletedEventsCodeBlock(
 	plugin: CustomCalendarPlugin
 ): ReactCodeBlockOptions<IntegrationDeletionRecord[]> {
 	const restore = async (sourcePath: string, tombstone: IntegrationDeletionTombstone): Promise<void> => {
-		const bundle = findBundle(plugin, sourcePath);
+		const bundle = plugin.getBundleForDataFile(sourcePath);
 		if (!bundle) {
 			new Notice("No calendar found for this file");
 			return;
@@ -44,10 +43,4 @@ export function deletedEventsCodeBlock(
 			return <DeletedEventsBlock rows={rows} onRestore={(t) => void restore(sourcePath, t)} />;
 		},
 	};
-}
-
-// Several calendars sharing a planning folder bind the same Prisma.md; any of them can remove the record.
-function findBundle(plugin: CustomCalendarPlugin, sourcePath: string): CalendarBundle | null {
-	const bundles = plugin.calendarBundles;
-	return bundles.find((b) => b.integrationDeletionStore.getFilePath() === sourcePath) ?? bundles.at(0) ?? null;
 }
