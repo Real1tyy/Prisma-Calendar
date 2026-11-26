@@ -21,7 +21,7 @@ export const ActiveSessionIndicator = memo(function ActiveSessionIndicator() {
 		return () => window.clearInterval(id);
 	}, [isActive]);
 
-	if (!isActive || !session) return null;
+	if (!isActive) return null;
 
 	const isPaused = session.stopwatch.state === "paused";
 	const elapsed = formatMsToHHMMSS(MinimizedModalManager.getElapsedMs());
