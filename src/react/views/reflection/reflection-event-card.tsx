@@ -139,8 +139,7 @@ export const ReflectionEventCard = memo(function ReflectionEventCard({
 				onToggle={onToggleSection}
 			/>
 
-			<section className={cls("reflection-section")}>
-				<div className={cls("reflection-section-title")}>Notes</div>
+			<section className={cls("reflection-section", "reflection-note")}>
 				{note ? (
 					<ReflectionNoteBody bundle={bundle} filePath={filePath} body={note.body} />
 				) : (

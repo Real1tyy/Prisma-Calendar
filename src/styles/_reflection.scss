@@ -115,8 +115,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--size-4-1);
-		padding-bottom: var(--size-4-3);
-		border-bottom: 1px solid var(--background-modifier-border);
 	}
 
 	// Title and time lead the card: they are what you scan for when reviewing a day.
@@ -202,12 +200,10 @@
 		gap: var(--size-4-2);
 	}
 
-	&-section-title {
-		font-size: var(--font-ui-smaller);
-		font-weight: var(--font-semibold);
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
-		color: var(--text-faint);
+	// A divider, not a label, separates the note from the header and properties above it.
+	&-note {
+		padding-top: var(--size-4-4);
+		border-top: 1px solid var(--background-modifier-border);
 	}
 
 	&-empty,
