@@ -15,7 +15,6 @@ import { openCategoryAssignModal } from "../react/modals";
 import { openActiveSessionModal } from "../react/modals/event/active-session-modal";
 import { openEventCreateModal, type EventModalData } from "../react/modals/event/event-create-modal";
 import { deriveEditFormState, openEventEditModal } from "../react/modals/event/event-edit-modal";
-import type { StopwatchSnapshot } from "../react/views/stopwatch";
 import type { Frontmatter } from "../types";
 import type { UpdateEventData } from "../types/event-boundaries";
 import type { EventPreset, SingleCalendarConfig } from "../types/settings";
@@ -41,6 +40,17 @@ export interface FormData extends PresetFormData {
 	date?: string | undefined;
 	startDate?: string | undefined;
 	endDate?: string | undefined;
+}
+
+export type StopwatchState = "idle" | "running" | "paused" | "stopped";
+
+/** A time-tracking session's clock. Elapsed and break time derive from these timestamps. */
+export interface StopwatchSnapshot {
+	state: StopwatchState;
+	startTime: number | null;
+	breakStartTime: number | null;
+	sessionStartTime: number | null;
+	totalBreakMs: number;
 }
 
 /**
