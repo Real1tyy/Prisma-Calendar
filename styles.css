@@ -9186,12 +9186,16 @@ div.vis-tooltip {
 }
 
 .prisma-reflection {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
   height: 100%;
   min-height: 0;
   gap: var(--size-4-3);
   padding: var(--size-4-3);
+  overflow-x: hidden;
 }
 .prisma-reflection-toolbar {
   display: flex;
@@ -9199,12 +9203,17 @@ div.vis-tooltip {
   align-items: center;
   justify-content: space-between;
   gap: var(--size-4-2);
+  min-width: 0;
 }
 .prisma-reflection-day-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--size-4-1);
   min-width: 0;
+}
+.prisma-reflection-date-picker {
+  width: auto;
 }
 .prisma-reflection-day-label {
   margin-left: var(--size-4-2);
@@ -9260,12 +9269,17 @@ div.vis-tooltip {
   font-size: var(--h2-size);
   line-height: 1.25;
 }
-.prisma-reflection-title-link {
-  color: inherit;
-  cursor: pointer;
+.prisma-reflection-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-1);
+  min-width: 0;
 }
-.prisma-reflection-title-link:hover {
-  color: var(--text-accent);
+.prisma-reflection-title-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--h2-size);
+  font-weight: var(--h2-weight, var(--font-bold));
 }
 .prisma-reflection-time {
   color: var(--text-muted);
@@ -9293,9 +9307,6 @@ div.vis-tooltip {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-faint);
-}
-.prisma-reflection-note-body {
-  user-select: text;
 }
 .prisma-reflection-empty, .prisma-reflection-empty-note {
   color: var(--text-muted);

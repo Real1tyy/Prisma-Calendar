@@ -1,4 +1,4 @@
-import { parseFileContent } from "@real1ty/obsidian-plugins";
+import { extractContentAfterFrontmatter } from "@real1ty/obsidian-plugins";
 import { TFile, type App } from "obsidian";
 import { useEffect, useState } from "react";
 
@@ -33,7 +33,7 @@ export function useNoteContent(app: App, filePath: string): NoteContent | null {
 			setContent({
 				filePath,
 				frontmatter: cached ? { ...cached } : {},
-				body: parseFileContent(raw).body,
+				body: extractContentAfterFrontmatter(raw),
 			});
 		};
 
