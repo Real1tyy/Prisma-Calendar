@@ -14,6 +14,7 @@ import {
 
 import { cls, tid } from "../../../constants";
 import type { CalendarEvent } from "../../../types/calendar";
+import { attachCalendarTouchNavigation } from "../../../utils/calendar/touch-navigation";
 import {
 	filterReflectionEvents,
 	REFLECTION_SCOPE_LABELS,
@@ -35,6 +36,9 @@ import {
 } from "./reflection-event-card";
 
 const REFRESH_DEBOUNCE_MS = 100;
+// Swiping inside the note editor would fight text selection and its drag
+// handles, so only the card around it (header, properties, empty space) swipes.
+const REFLECTION_IGNORED_SWIPE_ORIGINS = "input, textarea, select, button, .cm-editor, [contenteditable]";
 
 export interface ReflectionTabHandle {
 	prev(): void;
@@ -131,6 +135,18 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef }: Reflecti
 
 	useImperativeHandle(handleRef, () => ({ prev: () => step("prev"), next: () => step("next") }), [step]);
 
+	const rootRef = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		const container = rootRef.current;
+		if (!container) return;
+		return attachCalendarTouchNavigation({
+			container,
+			onPrev: () => step("prev"),
+			onNext: () => step("next"),
+			ignoredOrigins: REFLECTION_IGNORED_SWIPE_ORIGINS,
+		});
+	}, [step]);
+
 	const goToDay = useCallback((day: string) => setCursor({ day, target: "first" }), []);
 
 	// Narrowing keeps the event you are reading when it survives the new scope.
@@ -154,7 +170,7 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef }: Reflecti
 	const isToday = cursor.day === todayIso();
 
 	return (
-		<div className={cls("reflection")} data-testid={tid("reflection")}>
+		<div ref={rootRef} className={cls("reflection")} data-testid={tid("reflection")}>
 			<div className={cls("reflection-toolbar")}>
 				<div className={cls("reflection-day-nav")}>
 					<IconButton

@@ -10,7 +10,7 @@ export const TAP_MAX_MOVE_PX = 15;
 export const DOUBLE_TAP_MAX_DELAY_MS = 350;
 export const DOUBLE_TAP_MAX_DISTANCE_PX = 30;
 
-const IGNORED_SWIPE_ORIGIN_SELECTOR = ".fc-toolbar, .prisma-mobile-controls, input, textarea, select, button";
+export const CALENDAR_IGNORED_SWIPE_ORIGINS = ".fc-toolbar, .prisma-mobile-controls, input, textarea, select, button";
 const DAY_HEADER_SELECTOR = ".fc-col-header-cell[data-date]";
 
 function asElement(target: EventTarget | null): Element | null {
@@ -59,20 +59,25 @@ export interface CalendarTouchNavigationOptions {
 	container: HTMLElement;
 	onPrev: () => void;
 	onNext: () => void;
-	onOpenDay: (dateStr: string) => void;
+	/** Day-header double-tap / double-click; omit on a surface without day headers. */
+	onOpenDay?: (dateStr: string) => void;
+	/** A touch starting inside one of these never swipes (it belongs to the control). */
+	ignoredOrigins?: string;
 	isBlocked?: () => boolean;
 	now?: () => number;
 }
 
 /**
- * Attaches horizontal swipe period navigation and day-header double-tap/double-click
- * handlers to a FullCalendar container. Returns a cleanup function.
+ * Attaches horizontal swipe navigation (and, with `onOpenDay`, day-header
+ * double-tap/double-click) to a container — the calendar grid, or the
+ * Reflection tab stepping between events. Returns a cleanup function.
  */
 export function attachCalendarTouchNavigation({
 	container,
 	onPrev,
 	onNext,
 	onOpenDay,
+	ignoredOrigins = CALENDAR_IGNORED_SWIPE_ORIGINS,
 	isBlocked = () => false,
 	now = () => Date.now(),
 }: CalendarTouchNavigationOptions): () => void {
@@ -110,7 +115,7 @@ export function attachCalendarTouchNavigation({
 			return;
 		}
 		const target = asElement(e.target);
-		if (target?.closest(IGNORED_SWIPE_ORIGIN_SELECTOR)) {
+		if (target?.closest(ignoredOrigins)) {
 			cancelTouch();
 			return;
 		}
@@ -172,7 +177,7 @@ export function attachCalendarTouchNavigation({
 				lastTap = null;
 				lastTouchDoubleTapTime = endTime;
 				e.preventDefault();
-				onOpenDay(dateStr);
+				onOpenDay?.(dateStr);
 			} else {
 				lastTap = tap;
 			}
@@ -193,7 +198,7 @@ export function attachCalendarTouchNavigation({
 		if (now() - lastTouchDoubleTapTime < 500) return;
 		const headerCell = asElement(e.target)?.closest<HTMLElement>(DAY_HEADER_SELECTOR) ?? null;
 		const dateStr = headerCell?.getAttribute("data-date");
-		if (dateStr) onOpenDay(dateStr);
+		if (dateStr) onOpenDay?.(dateStr);
 	};
 
 	container.addEventListener("touchstart", claimSwipe, { capture: true, passive: true });
