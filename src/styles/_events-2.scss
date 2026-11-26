@@ -216,57 +216,28 @@
 	// TRACKED EVENT HIGHLIGHT (active stopwatch session)
 	// ========================================
 
-	.fc-event.prisma-calendar-event.prisma-event-tracked {
-		box-shadow:
-			0 0 18px 6px color-mix(in srgb, var(--color-green) 55%, transparent),
-			0 0 32px 12px color-mix(in srgb, var(--color-green) 30%, transparent),
-			0 2px 8px rgb(0 0 0 / 18%);
-		z-index: 12;
-		border: 2px solid var(--color-green);
+	// A crisp two-step ring (background gap, then the tracking color) instead of
+	// a glow: it reads at any tile size and never bleeds into neighbours. The
+	// ring color comes from settings via --prisma-tracking-color /
+	// --prisma-tracking-break-color, set on the calendar container.
+	.prisma-calendar-event.prisma-event-tracked {
+		--prisma-tracking-ring: var(--prisma-tracking-color, var(--color-green));
 
-		.fc-event-main {
-			border: 2px solid color-mix(in srgb, var(--color-green) 85%, white);
-			border-radius: var(--radius-s);
+		&.prisma-event-tracked-break {
+			--prisma-tracking-ring: var(--prisma-tracking-break-color, var(--color-orange));
 		}
+	}
+
+	.fc-event.prisma-calendar-event.prisma-event-tracked {
+		z-index: 12;
+		box-shadow:
+			0 0 0 2px var(--background-primary),
+			0 0 0 4px var(--prisma-tracking-ring);
+		transition: box-shadow 0.2s ease;
 	}
 
 	.fc-list-event.prisma-calendar-event.prisma-event-tracked {
-		background: linear-gradient(
-			90deg,
-			color-mix(in srgb, var(--color-green) 22%, var(--background-primary)) 0%,
-			color-mix(in srgb, var(--color-green) 10%, var(--background-primary)) 100%
-		);
-		border-left: 4.5px solid var(--color-green);
-		box-shadow: 0 0 14px 5px color-mix(in srgb, var(--color-green) 35%, transparent);
-	}
-
-	.prisma-event-stop-tracking-btn {
-		position: absolute;
-		top: 3px;
-		right: 3px;
-		width: 22px;
-		height: 22px;
-		padding: 0;
-		border-radius: var(--radius-s);
-		border: 1px solid rgb(255 255 255 / 45%);
-		background: color-mix(in srgb, var(--color-red) 85%, black);
-		color: white;
-		font-size: 11px;
-		line-height: 1;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		cursor: pointer;
-		z-index: 15;
-		box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
-		transition:
-			transform 0.15s ease,
-			background-color 0.15s ease;
-
-		&:hover {
-			background: var(--color-red);
-			transform: scale(1.08);
-		}
+		box-shadow: inset 4px 0 0 var(--prisma-tracking-ring);
 	}
 }
 
