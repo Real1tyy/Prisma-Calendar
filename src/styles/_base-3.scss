@@ -55,68 +55,66 @@
 	cursor: not-allowed;
 }
 
-// Shared by every Prisma.md data block (virtual events, deleted events).
-.prisma-data-table {
-	width: 100%;
-	border-collapse: collapse;
-	font-size: var(--font-smaller);
-
-	th {
-		text-align: left;
-		padding: 6px 8px;
-		border-bottom: 2px solid var(--background-modifier-border);
-		font-weight: 600;
-		color: var(--text-muted);
+.prisma-virtual-events {
+	&-block {
+		padding: 8px 0;
 	}
 
-	td {
-		padding: 6px 8px;
-		border-bottom: 1px solid var(--background-modifier-border);
-	}
+	&-table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: var(--font-smaller);
 
-	tr:hover {
-		background: var(--background-modifier-hover);
-	}
+		th {
+			text-align: left;
+			padding: 6px 8px;
+			border-bottom: 2px solid var(--background-modifier-border);
+			font-weight: 600;
+			color: var(--text-muted);
+		}
 
-	// Not `display: flex`: a flex `td` drops out of the table grid and loses its borders.
-	.prisma-data-table-actions {
-		white-space: nowrap;
-		text-align: right;
+		td {
+			padding: 6px 8px;
+			border-bottom: 1px solid var(--background-modifier-border);
+		}
 
-		button + button {
-			margin-left: 4px;
+		tr:hover {
+			background: var(--background-modifier-hover);
 		}
 	}
-}
 
-.prisma-data-table-action-btn {
-	padding: 2px 8px;
-	font-size: var(--font-smallest);
-	border-radius: var(--radius-s);
-	cursor: pointer;
-	background: var(--interactive-normal);
-	border: 1px solid var(--background-modifier-border);
-	color: var(--text-normal);
+	&-actions {
+		display: flex;
+		gap: 4px;
+		white-space: nowrap;
+	}
 
-	&:hover {
-		background: var(--interactive-hover);
+	&-action-btn {
+		padding: 2px 8px;
+		font-size: var(--font-smallest);
+		border-radius: var(--radius-s);
+		cursor: pointer;
+		background: var(--interactive-normal);
+		border: 1px solid var(--background-modifier-border);
+		color: var(--text-normal);
+
+		&:hover {
+			background: var(--interactive-hover);
+		}
+	}
+
+	&-empty {
+		color: var(--text-muted);
+		font-style: italic;
 	}
 }
 
-.prisma-virtual-events-block,
-.prisma-deleted-events-block {
-	padding: 8px 0;
-}
-
-// The empty paragraph `CollectionBoundary` derives from each block's class.
-.prisma-virtual-events-block-empty,
-.prisma-deleted-events-block-empty {
-	color: var(--text-muted);
-	font-style: italic;
-}
-
+// Reuses the virtual-events table styles; only the block wrapper and the
+// cells unique to deletion records are defined here.
 // Scoped under the block so Obsidian's `.markdown-rendered td` rules don't win.
 .prisma-deleted-events-block {
+	padding: 8px 0;
+
 	.prisma-deleted-events-uid {
 		max-width: 16em;
 		overflow: hidden;
@@ -131,6 +129,12 @@
 		color: var(--text-faint);
 		font-style: italic;
 	}
+
+	// A flex `td` drops out of the table grid and loses its borders.
+	.prisma-deleted-events-actions {
+		white-space: nowrap;
+		text-align: right;
+	}
 }
 
 .prisma-view-header-title-container {
@@ -138,116 +142,12 @@
 	flex-shrink: 0;
 }
 
-.prisma-active-session-indicator-host {
-	display: inline-flex;
-	align-items: center;
-	min-width: 0;
-}
-
-.prisma-active-session-indicator {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	padding: 3px 10px;
-	margin-left: 6px;
-	border-radius: 999px;
-	border: 1px solid
-		color-mix(in srgb, var(--prisma-tracking-color, var(--color-green)) 60%, var(--background-modifier-border));
-	background: color-mix(in srgb, var(--prisma-tracking-color, var(--color-green)) 14%, var(--background-secondary));
-	color: var(--text-normal);
-	font-size: var(--font-ui-smaller);
-	font-weight: var(--font-weight-semibold);
-	cursor: pointer;
-	transition:
-		background-color 0.15s ease,
-		border-color 0.15s ease,
-		transform 0.15s ease;
-	max-width: 240px;
-	min-width: 0;
-
-	&:hover {
-		background: color-mix(
-			in srgb,
-			var(--prisma-tracking-color, var(--color-green)) 24%,
-			var(--background-modifier-hover)
-		);
-		border-color: var(--prisma-tracking-color, var(--color-green));
-		transform: translateY(-1px);
-	}
-
-	&.prisma-paused {
-		border-color: color-mix(
-			in srgb,
-			var(--prisma-tracking-break-color, var(--color-orange)) 65%,
-			var(--background-modifier-border)
-		);
-		background: color-mix(
-			in srgb,
-			var(--prisma-tracking-break-color, var(--color-orange)) 16%,
-			var(--background-secondary)
-		);
-
-		&:hover {
-			background: color-mix(
-				in srgb,
-				var(--prisma-tracking-break-color, var(--color-orange)) 26%,
-				var(--background-modifier-hover)
-			);
-			border-color: var(--prisma-tracking-break-color, var(--color-orange));
-		}
-	}
-
-	&-icon {
-		display: inline-flex;
-		align-items: center;
-		color: var(--prisma-tracking-color, var(--color-green));
-		flex-shrink: 0;
-
-		svg {
-			width: 14px;
-			height: 14px;
-		}
-	}
-
-	&.prisma-paused &-icon {
-		color: var(--prisma-tracking-break-color, var(--color-orange));
-	}
-
-	&-title {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		min-width: 0;
-		flex: 1 1 auto;
-	}
-
-	&-time {
-		font-family: var(--font-monospace);
-		font-size: var(--font-ui-smaller);
-		color: var(--text-normal);
-		flex-shrink: 0;
-	}
-}
-
 // A phone header has room for one readout: the capacity figure when tracking
 // is on (the indicator renders nothing otherwise), else the view's name.
 // See [[decision-mobile-ui-conventions]].
 @media (width <= 768px) {
-	.view-header-title-container:has(.prisma-capacity-indicator) .view-header-title,
-	.view-header-title-container:has(.prisma-active-session-indicator) .view-header-title {
+	.view-header-title-container:has(.prisma-capacity-indicator) .view-header-title {
 		display: none;
-	}
-
-	// Thumb-sized: the pill is the phone's only way back into the session.
-	.prisma-active-session-indicator {
-		padding: 4px 10px;
-		gap: 5px;
-		max-width: 140px;
-		min-height: 32px;
-
-		&-title {
-			display: none;
-		}
 	}
 
 	// When the row is tight, the figure gives way — never the ▾ beside it. The
@@ -257,17 +157,12 @@
 		min-width: 0;
 	}
 
-	// The pill itself is the flex item, so it can shrink and ellipsize. As an inline-flex
-	// box inside a shrinking host its text spilled under the ▾ instead.
 	.prisma-capacity-indicator-host {
-		display: contents;
+		min-width: 0;
 	}
 
-	.prisma-capacity-indicator.prisma-capacity-indicator {
-		display: block;
+	.prisma-capacity-indicator {
 		min-width: 0;
-		margin-left: 4px;
-		padding: 2px 6px;
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
@@ -277,28 +172,17 @@
 // The collapsed phone header's ▾, in the view header. Shown only while the visible
 // calendar tab's header is collapsed (the class is set on phones only), so it never
 // appears on desktop or on another tab. See [[spec-mobile-calendar-header-row-economy]].
-.prisma-header-expand-chevron-host,
-.prisma-header-toggle-host {
+.prisma-header-expand-chevron-host {
 	display: contents;
 }
 
-// Every phone view-header toggle (the calendar's ▾, the toolbar ▾/▴, Nav, Tabs) looks the
-// same, tight enough to sit beside a long capacity figure at 320 px. They render only at
-// mobile width; the CSS below decides which tab shows which.
-// See [[knowledge-collapsible-mobile-chrome-tab-bar-and-calendar-header]].
-.prisma-header-expand-chevron,
-.prisma-header-toggle {
+.prisma-header-expand-chevron {
+	display: none;
 	flex-shrink: 0;
-	margin-left: 4px;
-	padding: 2px 8px;
+	margin-left: 6px;
+	padding: 2px 10px;
 	font-size: 13px;
 	line-height: 1;
-}
-
-.prisma-header-expand-chevron,
-.prisma-header-toolbar-toggle,
-.prisma-header-nav-toggle {
-	display: none;
 }
 
 .workspace-leaf-content:has(
@@ -309,48 +193,8 @@
 	display: inline-flex;
 }
 
-// Heatmap, Timeline and Gantt (the tabs with a filter bar) get the toolbar ▾ and Nav.
-.workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-view-filter-bar) {
-	.prisma-header-toolbar-toggle,
-	.prisma-header-nav-toggle {
-		display: inline-flex;
-	}
-}
-
-@media (width <= 768px) {
-	// The toolbar ▾ folds filters, modes and Create; hidden, never unmounted, so typed
-	// filters survive. Scoped to a leaf: the same renderers run unfolded in series modals.
-	.workspace-leaf-content[data-prisma-view-toolbar="collapsed"] {
-		.prisma-view-header-left:has(.prisma-view-filter-bar),
-		.prisma-view-header-row:has(.prisma-heatmap-mode-group),
-		.prisma-gantt-toolbar-left,
-		.prisma-gantt-toolbar-right {
-			display: none;
-		}
-	}
-
-	// Nav holds the arrows, the date and Today/Now, hidden until asked for.
-	.workspace-leaf-content[data-prisma-view-nav="hidden"] {
-		.prisma-heatmap-controls,
-		.prisma-timeline-nav-date-group,
-		.prisma-gantt-nav {
-			display: none;
-		}
-	}
-
-	// Both folded: drop the now-empty rows themselves.
-	.workspace-leaf-content[data-prisma-view-toolbar="collapsed"][data-prisma-view-nav="hidden"] {
-		.prisma-view-header-row:has(.prisma-view-filter-bar),
-		.prisma-gantt-toolbar {
-			display: none;
-		}
-	}
-
-	// The capacity figure is the calendar's; on every other tab it gives way to the toggles.
-	.workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden)):not(
-			:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-calendar-container)
-		)
-		.prisma-capacity-indicator-host {
-		display: none;
-	}
+// Selecting events has nothing to do with untracked ones, and on a phone the
+// button pushed the date off-centre.
+.prisma-batch-mode .prisma-untracked-dropdown-wrapper {
+	display: none;
 }
