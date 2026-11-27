@@ -1792,9 +1792,10 @@ button[class*=prisma-]:focus-visible {
     display: none;
   }
   .prisma-active-session-indicator {
-    padding: 2px 8px;
-    gap: 4px;
+    padding: 4px 10px;
+    gap: 5px;
     max-width: 140px;
+    min-height: 32px;
   }
   .prisma-active-session-indicator-title {
     display: none;
@@ -4279,6 +4280,71 @@ button[class*=prisma-]:focus-visible {
   padding: 16px;
 }
 
+@media (width <= 768px) {
+  .prisma-active-session-modal-content {
+    gap: 12px;
+  }
+  .prisma-active-session-header {
+    gap: 10px;
+    padding-bottom: 10px;
+  }
+  .prisma-active-session-header h2 {
+    font-size: 1.1rem;
+  }
+  .prisma-active-session-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+  .prisma-active-session-action-btn {
+    justify-content: center;
+    min-height: 36px;
+    padding: 5px 6px;
+    white-space: nowrap;
+  }
+  .prisma-active-session-action-btn svg {
+    display: none;
+  }
+  .prisma-active-session-footer button {
+    width: 100%;
+    min-height: 40px;
+  }
+  .prisma-active-session-modal .prisma-stopwatch-container {
+    padding: 12px;
+  }
+  .prisma-active-session-modal .prisma-stopwatch-display-section {
+    flex-flow: row nowrap;
+    justify-content: space-evenly;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .prisma-active-session-modal .prisma-stopwatch-time,
+  .prisma-active-session-modal .prisma-stopwatch-break-time {
+    font-size: 1.15rem;
+    letter-spacing: 1px;
+    padding: 4px 10px;
+  }
+  .prisma-active-session-modal .prisma-stopwatch-controls {
+    flex-wrap: nowrap;
+  }
+  .prisma-active-session-modal .prisma-stopwatch-btn {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+  .prisma-active-session-modal .prisma-stopwatch-mid-display-section {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+  .prisma-active-session-modal .prisma-stopwatch-mid-display {
+    flex-direction: row;
+    gap: 10px;
+  }
+  .prisma-active-session-modal .prisma-stopwatch-mid-time {
+    font-size: 1.1rem;
+    padding: 4px 10px;
+  }
+}
 @media (width <= 768px) {
   .prisma-weekday-grid {
     grid-template-columns: 1fr;
