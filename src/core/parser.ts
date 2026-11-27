@@ -4,7 +4,7 @@ import type { BehaviorSubject, Subscription } from "rxjs";
 import type { CalendarEvent } from "../types/calendar";
 import { buildEventSchemaInput, createEventSchema, type CalendarEventParser } from "../types/event-schemas";
 import type { AutomaticFrontmatterWriter, RawEventSource } from "../types/event-source";
-import type { PrismaCalendarSettingsStore, SingleCalendarConfig } from "../types/index";
+import type { Frontmatter, PrismaCalendarSettingsStore, SingleCalendarConfig } from "../types/index";
 import { findConflictForCalendar } from "../utils/calendar/conflicts";
 import { applyDateNormalizationToFile } from "../utils/events/frontmatter";
 import { log } from "./logging";
@@ -58,8 +58,12 @@ export class Parser {
 		this.subscriptions = [];
 	}
 
+	matchesFilters(frontmatter: Frontmatter): boolean {
+		return this.filterEvaluator.evaluateFilters(frontmatter);
+	}
+
 	parseEventSource(source: RawEventSource): CalendarEvent | null {
-		if (!this.filterEvaluator.evaluateFilters(source.frontmatter)) {
+		if (!this.matchesFilters(source.frontmatter)) {
 			return null;
 		}
 

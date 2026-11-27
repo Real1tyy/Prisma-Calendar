@@ -66,7 +66,13 @@ export class EventStore extends IndexedCacheStore<CalendarEvent> {
 
 		this.settingsSubscription = settingsStore.subscribe((newSettings) => {
 			const markDoneChanged = this.settings.markPastInstancesAsDone !== newSettings.markPastInstancesAsDone;
+			const filtersChanged =
+				JSON.stringify(this.settings.filterExpressions) !== JSON.stringify(newSettings.filterExpressions);
 			this.settings = newSettings;
+
+			// Virtual events are filtered at query time, so no cached row changes
+			// when only they are affected — the calendar still has to re-query.
+			if (filtersChanged) this.scheduleRefresh();
 
 			if (markDoneChanged) {
 				if (newSettings.markPastInstancesAsDone) {
@@ -165,7 +171,12 @@ export class EventStore extends IndexedCacheStore<CalendarEvent> {
 
 			// Physical events are pre-sorted. Sort only the supplementary arrays
 			// (typically small) and merge, avoiding a full O(N log N) re-sort.
-			const supplementary = [...virtualEvents, ...holidays, ...manualVirtual];
+			// Note-backed events were filtered when parsed; virtual events carry their
+			// note-like properties in `meta` and must pass the same settings filter.
+			const visibleVirtual = [...virtualEvents, ...manualVirtual].filter((event) =>
+				this.parser.matchesFilters(event.meta)
+			);
+			const supplementary = [...visibleVirtual, ...holidays];
 			if (supplementary.length === 0) return physical;
 
 			supplementary.sort(EventStore.compareByStart);
