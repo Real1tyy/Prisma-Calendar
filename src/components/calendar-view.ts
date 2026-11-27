@@ -45,6 +45,7 @@ import type { CalendarBundle } from "../core/calendar-bundle";
 import { fillTime, UpdateEventCommand, updateFrontmatter } from "../core/commands";
 import { buildDependencyGraph } from "../core/dependency-graph";
 import { PRO_FEATURES } from "../core/license";
+import { log } from "../core/logging";
 import { MinimizedModalManager } from "../core/minimized-modal-manager";
 import { getProGateUrls } from "../core/pro-feature-previews";
 import {
@@ -80,7 +81,11 @@ import {
 	resolveDayMaxEvents,
 	type AllDayMode,
 } from "../utils/calendar/all-day-mode";
-import { shouldCalendarTakeFocus } from "../utils/calendar/calendar-focus";
+import {
+	describeEditorFocusLoss,
+	focusCalendarOnActivation,
+	shouldCalendarTakeFocus,
+} from "../utils/calendar/calendar-focus";
 import {
 	edgeScrollDirection,
 	shouldPageOnDrag,
@@ -277,14 +282,14 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			activeDocument.removeEventListener("pointerup", this.handleGlobalPointerUpForUntrackedDrop, true)
 		);
 
-		window.requestAnimationFrame(() => this.hostEl.focus());
+		window.requestAnimationFrame(() => focusCalendarOnActivation(this.hostEl));
 
 		// Re-focus container when this leaf becomes active (e.g. switching back from another tab)
 		// so keyboard navigation (arrow keys for intervals) works immediately without clicking
 		this.registerEvent(
 			this.app.workspace.on("active-leaf-change", (leaf) => {
 				if (leaf === this.leaf) {
-					this.hostEl.focus();
+					focusCalendarOnActivation(this.hostEl);
 				}
 			})
 		);
@@ -3132,6 +3137,15 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 		this.hostEl.addEventListener("click", (e: MouseEvent) => {
 			if (shouldCalendarTakeFocus(e.target)) this.hostEl.focus();
+		});
+
+		// A tap that only flashes the note editor's focus means something took focus back;
+		// iOS can't be debugged on the device, so the log names the element and the caller.
+		this.hostEl.addEventListener("focusout", (e: FocusEvent) => {
+			const to = describeEditorFocusLoss(e.target, e.relatedTarget);
+			if (to === null) return;
+			const caller = new Error().stack?.split("\n").slice(1, 8).join(" | ");
+			log.debug("focus", "Note editor lost focus", { to, caller });
 		});
 
 		// Register cleanup
