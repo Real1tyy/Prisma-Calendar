@@ -1,4 +1,4 @@
-import { buildUtmUrl, createCssUtils } from "@real1ty/obsidian-plugins";
+import { buildUtmUrl, createCssUtils, type LeafPlacement } from "@real1ty/obsidian-plugins";
 
 /** Obsidian plugin id (matches manifest) — used for full command palette ids. */
 export const PRISMA_CALENDAR_PLUGIN_ID = "prisma-calendar" as const;
@@ -134,6 +134,16 @@ const CALENDAR_VIEW_TYPE = "custom-calendar-view";
 
 export function getCalendarViewType(calendarId: string): string {
 	return `${CALENDAR_VIEW_TYPE}-${calendarId}`;
+}
+
+/** Workspace view type of the calendar's untracked-events sidebar leaf. */
+export function getUntrackedSidebarViewType(calendarId: string): string {
+	return `${getCalendarViewType(calendarId)}-untracked`;
+}
+
+/** Map the per-calendar `untrackedSidebarPlacement` setting onto a workspace leaf placement. */
+export function toSidebarLeafPlacement(placement: "left" | "right"): LeafPlacement {
+	return placement === "left" ? "left-sidebar" : "right-sidebar";
 }
 
 // Concurrency control for parallel file processing

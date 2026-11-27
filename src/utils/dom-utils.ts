@@ -24,6 +24,21 @@ export function isPointInsideElement(x: number, y: number, el: Element | null | 
 	return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 }
 
+/**
+ * `isPointInsideElement`, but a zero-size element never reports a hit.
+ *
+ * Obsidian keeps a collapsed sidebar's leaf mounted at zero size, and a
+ * degenerate rect still "contains" the points on its own edge — enough for an
+ * ordinary calendar drag that happens to end on that coordinate to silently
+ * unschedule the event. Use this whenever the target may be collapsed.
+ */
+export function isPointInsideVisibleElement(x: number, y: number, el: Element | null | undefined): boolean {
+	if (!el) return false;
+	const rect = el.getBoundingClientRect();
+	if (rect.width <= 0 || rect.height <= 0) return false;
+	return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+}
+
 // ─── Modal Helpers ──────────────────────────────────────────
 
 interface ModalButtonOptions {

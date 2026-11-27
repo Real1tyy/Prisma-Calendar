@@ -54,6 +54,23 @@
 	&.prisma-hidden {
 		display: none;
 	}
+
+	&-sidebar-btn {
+		width: 100%;
+		padding: 6px 12px;
+		border: none;
+		border-bottom: 1px solid var(--background-modifier-border);
+		background-color: var(--background-secondary);
+		color: var(--text-muted);
+		font-size: var(--font-ui-smaller);
+		font-family: var(--font-interface);
+		cursor: pointer;
+
+		&:hover {
+			background-color: var(--background-modifier-hover);
+			color: var(--text-normal);
+		}
+	}
 }
 
 // The sidebar leaf's root container, so the panel can claim the full height

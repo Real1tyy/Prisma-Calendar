@@ -845,6 +845,7 @@ export type PrismaCalendarGetSettingsOutput = {
 	 * JavaScript expressions to filter untracked events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.
 	 */
 	untrackedFilterExpressions: string[];
+	untrackedSidebarPlacement: UntrackedEventsSidebar;
 	/**
 	 * File name for the virtual events storage file (without .md extension)
 	 */
@@ -1148,6 +1149,10 @@ export type SyncedNoteNaming = "uid" | "zettel";
  * Control how timed event start times appear in week and day views
  */
 export type EventTimeInWeekDayViews = "normal" | "small" | "hidden" | "auto";
+/**
+ * Which sidebar the untracked events panel opens in. Run the 'Toggle untracked events sidebar' command to show or hide it.
+ */
+export type UntrackedEventsSidebar = "left" | "right";
 /**
  * Percentage of each Week view day column kept empty on the right, beside its events. Click it to create a new event at that time, even when events already fill the slot. Set 0 to disable.
  */
@@ -1556,6 +1561,10 @@ export type PrismaCalendarToggleSkipOutput = boolean;
 
 /**
  * Control how timed event start times appear in week and day views
+ */
+
+/**
+ * Which sidebar the untracked events panel opens in. Run the 'Toggle untracked events sidebar' command to show or hide it.
  */
 
 /**
@@ -2175,6 +2184,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 * JavaScript expressions to filter untracked events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.
 		 */
 		untrackedFilterExpressions?: string[];
+		untrackedSidebarPlacement?: UntrackedEventsSidebar;
 		/**
 		 * File name for the virtual events storage file (without .md extension)
 		 */
