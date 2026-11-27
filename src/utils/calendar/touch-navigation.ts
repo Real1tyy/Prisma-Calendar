@@ -99,7 +99,7 @@ export function attachCalendarTouchNavigation({
 	// never the drawer's, however fast, blocked or multi-finger; only a touch that
 	// starts in the screen-edge zone is handed to the sidebar.
 	const claimSwipe = (e: TouchEvent): void => {
-		const touch = e.touches[0];
+		const touch = e.touches.item(0);
 		if (touch && inSidebarEdgeZone(touch)) delete container.dataset["ignoreSwipe"];
 		else container.dataset["ignoreSwipe"] = "true";
 	};
