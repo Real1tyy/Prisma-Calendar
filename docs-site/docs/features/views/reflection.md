@@ -13,7 +13,7 @@ The **Reflection** tab shows your events one at a time — the whole note, not j
 - **Categories**, each marked with its category color.
 - **Properties**: the properties you chose as display properties for timed or all-day events (Settings → Properties), the same split the **Enlarge** preview uses.
 - **Other properties**: every remaining non-empty property that isn't one Prisma manages itself.
-- **Notes**: the note's body in Obsidian's own editor, so you can read and write it right here — headings, lists, callouts and links render as you type, just like in the note. What you write is saved to the note automatically a moment after you stop typing; the frontmatter is never touched. A small **Markdown / Raw** switch above the body shows the plain text when you want it; it always opens on **Markdown**.
+- **Notes**: the note's body in Obsidian's own editor, so you can read and write it right here — headings, lists, callouts and links render as you type, just like in the note, with your Vim key bindings if you use them. What you write is saved to the note automatically a moment after you stop typing; the frontmatter is never touched. A small **Markdown / Raw** switch above the body shows the plain text when you want it; it always opens on **Markdown**.
 
 Only events with their own note appear. Recurring occurrences that haven't been turned into a note, holidays and virtual events are left out, as are skipped events.
 
