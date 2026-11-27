@@ -90,6 +90,11 @@ export const UntrackedEventsDropdown = memo(
 			}
 		}, [isOpen]);
 
+		const handleOpenSidebar = useCallback(() => {
+			close();
+			void bundle.openUntrackedSidebar();
+		}, [bundle, close]);
+
 		return (
 			<>
 				<button
@@ -108,6 +113,19 @@ export const UntrackedEventsDropdown = memo(
 
 				{isOpen && (
 					<div ref={dropdownRef} className={cls("untracked-dropdown")} data-testid={tid("untracked-dropdown")}>
+						<button
+							type="button"
+							className={cls("untracked-dropdown-sidebar-btn")}
+							title="Open the untracked events panel in the sidebar"
+							data-testid={tid("untracked-open-sidebar")}
+							onClick={(e) => {
+								e.stopPropagation();
+								handleOpenSidebar();
+							}}
+						>
+							Open in sidebar
+						</button>
+
 						<UntrackedEventsPanel
 							bundle={bundle}
 							variant="dropdown"

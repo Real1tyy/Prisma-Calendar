@@ -291,6 +291,7 @@ export default class CustomCalendarPlugin extends Plugin {
 		const bundle = this.calendarBundles[idx];
 
 		this.app.workspace.detachLeavesOfType(bundle.viewType);
+		this.app.workspace.detachLeavesOfType(bundle.untrackedSidebarViewType);
 		this.registeredViewTypes.delete(bundle.viewType);
 
 		// `destroy()` deliberately preserves the persisted operation log (an
@@ -316,9 +317,17 @@ export default class CustomCalendarPlugin extends Plugin {
 				.filter((b) => this.app.workspace.getLeavesOfType(b.viewType).length > 0)
 				.map((b) => b.viewType)
 		);
+		// Reopened below by calendarId, since the new bundle's leaf is a
+		// different object than the one we're about to detach.
+		const openUntrackedSidebars = new Set(
+			this.calendarBundles
+				.filter((b) => this.app.workspace.getLeavesOfType(b.untrackedSidebarViewType).length > 0)
+				.map((b) => b.calendarId)
+		);
 
 		for (const bundle of this.calendarBundles) {
 			this.app.workspace.detachLeavesOfType(bundle.viewType);
+			this.app.workspace.detachLeavesOfType(bundle.untrackedSidebarViewType);
 			this.registeredViewTypes.delete(bundle.viewType);
 		}
 
@@ -333,6 +342,9 @@ export default class CustomCalendarPlugin extends Plugin {
 		for (const bundle of this.calendarBundles) {
 			if (openViewTypes.has(bundle.viewType)) {
 				await bundle.activateCalendarView();
+			}
+			if (openUntrackedSidebars.has(bundle.calendarId)) {
+				await bundle.openUntrackedSidebar();
 			}
 		}
 	}

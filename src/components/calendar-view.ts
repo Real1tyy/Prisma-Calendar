@@ -97,7 +97,7 @@ import {
 import { isTouchContextMenu } from "../utils/calendar/touch";
 import { attachCalendarTouchNavigation } from "../utils/calendar/touch-navigation";
 import { stripZ } from "../utils/dates/iso";
-import { isPointInsideElement, toggleEventHighlight } from "../utils/dom-utils";
+import { isPointInsideElement, isPointInsideVisibleElement, toggleEventHighlight } from "../utils/dom-utils";
 import {
 	isBatchSelectable,
 	isFileBackedEvent,
@@ -2359,15 +2359,31 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		const buttonEl = this.container.querySelector(`.${cls("untracked-dropdown-button")}`);
 		const dropdownEl = this.container.querySelector(`.${cls("untracked-dropdown")}`);
 
-		const hitByRect = isPointInsideElement(x, y, buttonEl) || isPointInsideElement(x, y, dropdownEl);
+		const hitDropdown = isPointInsideElement(x, y, buttonEl) || isPointInsideElement(x, y, dropdownEl);
+		const hitSidebar = !hitDropdown && isPointInsideVisibleElement(x, y, this.findUntrackedSidebarPanel());
 
-		if (!hitByRect) return;
+		if (!hitDropdown && !hitSidebar) return;
 
-		// Prevent the trailing click after pointerup from being treated as an outside click and closing the dropdown.
-		this.untrackedEventsDropdown?.ignoreOutsideClicksFor(POINTER_UP_IGNORE_CLICKS_DELAY_MS);
+		if (hitDropdown) {
+			// Prevent the trailing click after pointerup from being treated as an outside click and closing the dropdown.
+			this.untrackedEventsDropdown?.ignoreOutsideClicksFor(POINTER_UP_IGNORE_CLICKS_DELAY_MS);
+		}
 
 		void this.moveCalendarEventToUntracked(this.draggingCalendarEventFilePath);
 	};
+
+	/**
+	 * This calendar's untracked sidebar panel, if one is open — matched on
+	 * `data-calendar-id` so calendar A's drag can never land in calendar B's
+	 * panel. Resolved from the calendar's *own* document: a popout window and
+	 * the main window are separate documents that FullCalendar's drag mirror
+	 * cannot bridge anyway, so scoping here keeps the behaviour predictable
+	 * rather than half-working. See [[spec-untracked-events-sidebar-panel]].
+	 */
+	private findUntrackedSidebarPanel(): Element | null {
+		const doc = this.container.ownerDocument;
+		return doc.querySelector(`.${cls("untracked-sidebar")}[data-calendar-id="${this.bundle.calendarId}"]`);
+	}
 
 	private async moveCalendarEventToUntracked(filePath: string): Promise<void> {
 		const settings = this.bundle.settingsStore.currentSettings;

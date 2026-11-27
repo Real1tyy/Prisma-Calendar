@@ -7274,6 +7274,21 @@ body .modal.prisma-weekly-stats-modal {
 .prisma-untracked-dropdown.prisma-hidden {
   display: none;
 }
+.prisma-untracked-dropdown-sidebar-btn {
+  width: 100%;
+  padding: 6px 12px;
+  border: none;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background-color: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-family: var(--font-interface);
+  cursor: pointer;
+}
+.prisma-untracked-dropdown-sidebar-btn:hover {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
 
 .prisma-untracked-sidebar {
   display: flex;

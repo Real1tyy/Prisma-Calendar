@@ -124,6 +124,16 @@ const GeneralSettingsSchema = z
 				"Add Prisma actions (edit, time tracker, mark done, skip) to Obsidian's own right-click menu for notes that are events in this planning system. Notes that aren't events are never touched."
 			)
 			.meta({ title: "Show event actions in the file menu" }),
+		untrackedSidebarPlacement: z
+			.enum(["left", "right"])
+			.catch("right")
+			.describe(
+				"Which sidebar the untracked events panel opens in. Run the 'Toggle untracked events sidebar' command to show or hide it."
+			)
+			.meta({
+				title: "Untracked events sidebar",
+				enumLabels: { left: "Left sidebar", right: "Right sidebar" },
+			}),
 		locale: z
 			.enum(LOCALE_KEYS)
 			.catch("en")

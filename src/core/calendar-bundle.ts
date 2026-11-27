@@ -5,13 +5,15 @@ import {
 	TemplaterService,
 	type Command,
 	type HistoryStack,
+	type ViewComponentConfig,
 } from "@real1ty/obsidian-plugins";
 import { Notice, TFile, type App } from "obsidian";
 import { distinctUntilChanged, filter, firstValueFrom, type Subscription } from "rxjs";
 
-import { getCalendarViewType, tid } from "../constants";
+import { getCalendarViewType, getUntrackedSidebarViewType, tid, toSidebarLeafPlacement } from "../constants";
 import type CustomCalendarPlugin from "../main";
 import { registerPrismaReactView, type PrismaViewRef } from "../react/views/register-prisma-view";
+import { registerUntrackedSidebarView } from "../react/views/untracked-events-sidebar";
 import type { PrismaCalendarSettingsStore } from "../types";
 import type { CreateEventData, UpdateEventData } from "../types/event-boundaries";
 import { isPathInCalendarDirectory } from "../utils/calendar/directory";
@@ -94,6 +96,8 @@ export class CalendarBundle {
 	public readonly virtualEventStore: VirtualEventStore;
 	public readonly integrationDeletionStore: IntegrationDeletionStore;
 	public readonly viewType: string;
+	public readonly untrackedSidebarViewType: string;
+	private untrackedSidebarViewConfig: ViewComponentConfig | null = null;
 	private readonly firstIndexNoticeStore = new FirstIndexNoticeStore();
 
 	private app: App;
@@ -123,6 +127,7 @@ export class CalendarBundle {
 		this.mainSettingsStore = mainSettingsStore;
 		this.settingsStore = new CalendarSettingsStore(mainSettingsStore, calendarId);
 		this.viewType = getCalendarViewType(calendarId);
+		this.untrackedSidebarViewType = getUntrackedSidebarViewType(calendarId);
 		this.directory = this.settingsStore.currentSettings.directory;
 
 		this.indexerRegistry = IndexerRegistry.getInstance(this.app);
@@ -235,14 +240,15 @@ export class CalendarBundle {
 	}
 
 	/**
-	 * Register the workspace view type synchronously so Obsidian can restore
-	 * a leaf of this view from workspace.json *before* onLayoutReady fires.
+	 * Register the workspace view types synchronously so Obsidian can restore
+	 * a leaf of either view from workspace.json *before* onLayoutReady fires.
 	 * Deferring this until doInitialize() runs causes reloads to drop the
 	 * active calendar leaf (it falls back to a "New tab" because the view
 	 * type is unknown when layout restoration runs).
 	 */
 	registerView(): void {
 		registerPrismaReactView(this.plugin, this, this.viewRef);
+		this.untrackedSidebarViewConfig = registerUntrackedSidebarView(this.plugin, this);
 	}
 
 	private async doInitialize(): Promise<void> {
@@ -268,6 +274,14 @@ export class CalendarBundle {
 			name: `Open ${this.settingsStore.currentSettings.name}`,
 			callback: () => {
 				void this.activateCalendarView();
+			},
+		});
+
+		this.plugin.addCommand({
+			id: `toggle-untracked-sidebar-${this.calendarId}`,
+			name: `Toggle untracked events sidebar (${this.settingsStore.currentSettings.name})`,
+			callback: () => {
+				void this.openUntrackedSidebar({ toggle: true });
 			},
 		});
 
@@ -342,6 +356,7 @@ export class CalendarBundle {
 
 		this.plugin.removeCommand(`open-calendar-${this.calendarId}`);
 		this.plugin.removeCommand(`open-virtual-events-${this.calendarId}`);
+		this.plugin.removeCommand(`toggle-untracked-sidebar-${this.calendarId}`);
 
 		this.caldavSync.destroy();
 		this.icsSubscriptionSync.destroy();
@@ -380,22 +395,27 @@ export class CalendarBundle {
 		if (this.viewRef.viewConfig) {
 			this.viewRef.viewConfig.displayText = name;
 		}
-		for (const leaf of this.app.workspace.getLeavesOfType(this.viewType)) {
-			const leafAny = leaf as unknown as Record<string, unknown>;
-			if (typeof leafAny["updateHeader"] === "function") {
-				(leafAny["updateHeader"] as () => void)();
-			}
-			const titleEl = leafAny["tabHeaderInnerTitleEl"] as HTMLElement | undefined;
-			if (titleEl) titleEl.textContent = name;
+		if (this.untrackedSidebarViewConfig) {
+			this.untrackedSidebarViewConfig.displayText = name;
 		}
-		if (typeof activeDocument !== "undefined") {
-			activeDocument
-				.querySelectorAll<HTMLElement>(
-					`.workspace-tab-header[data-type="${this.viewType}"] .workspace-tab-header-inner-title`
-				)
-				.forEach((el) => {
-					el.textContent = name;
-				});
+		for (const viewType of [this.viewType, this.untrackedSidebarViewType]) {
+			for (const leaf of this.app.workspace.getLeavesOfType(viewType)) {
+				const leafAny = leaf as unknown as Record<string, unknown>;
+				if (typeof leafAny["updateHeader"] === "function") {
+					(leafAny["updateHeader"] as () => void)();
+				}
+				const titleEl = leafAny["tabHeaderInnerTitleEl"] as HTMLElement | undefined;
+				if (titleEl) titleEl.textContent = name;
+			}
+			if (typeof activeDocument !== "undefined") {
+				activeDocument
+					.querySelectorAll<HTMLElement>(
+						`.workspace-tab-header[data-type="${viewType}"] .workspace-tab-header-inner-title`
+					)
+					.forEach((el) => {
+						el.textContent = name;
+					});
+			}
 		}
 	}
 
@@ -407,6 +427,8 @@ export class CalendarBundle {
 		if (openCmd) openCmd.name = `${prefix}Open ${name}`;
 		const dataFileCmd = commands[`prisma-calendar:open-virtual-events-${this.calendarId}`];
 		if (dataFileCmd) dataFileCmd.name = `${prefix}${dataFileCommandName(name)}`;
+		const untrackedSidebarCmd = commands[`prisma-calendar:toggle-untracked-sidebar-${this.calendarId}`];
+		if (untrackedSidebarCmd) untrackedSidebarCmd.name = `${prefix}Toggle untracked events sidebar (${name})`;
 	}
 
 	/** Opens this calendar's `Prisma.md` (virtual events + integration deletion history). */
@@ -418,6 +440,19 @@ export class CalendarBundle {
 		} else {
 			new Notice(`Prisma data file not found: ${filePath}`);
 		}
+	}
+
+	/**
+	 * Reveal this calendar's untracked-events sidebar leaf, in whichever
+	 * sidebar `untrackedSidebarPlacement` names. With `toggle`, an already-open
+	 * leaf is detached instead — that's what the palette command binds to.
+	 */
+	async openUntrackedSidebar(options?: { toggle?: boolean }): Promise<void> {
+		await activateView(this.app.workspace, {
+			viewType: this.untrackedSidebarViewType,
+			placement: toSidebarLeafPlacement(this.settingsStore.currentSettings.untrackedSidebarPlacement),
+			toggle: options?.toggle ?? false,
+		});
 	}
 
 	async activateCalendarView(): Promise<void> {

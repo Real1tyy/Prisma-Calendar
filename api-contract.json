@@ -3000,6 +3000,17 @@
 								},
 								"type": "array"
 							},
+							"untrackedSidebarPlacement": {
+								"default": "right",
+								"description": "Which sidebar the untracked events panel opens in. Run the 'Toggle untracked events sidebar' command to show or hide it.",
+								"enum": ["left", "right"],
+								"enumLabels": {
+									"left": "Left sidebar",
+									"right": "Right sidebar"
+								},
+								"title": "Untracked events sidebar",
+								"type": "string"
+							},
 							"virtualEventsFileName": {
 								"default": "Virtual Events",
 								"description": "File name for the virtual events storage file (without .md extension)",
@@ -3052,6 +3063,7 @@
 							"stopwatchBreakColor",
 							"showRibbonIcon",
 							"showFileMenuActions",
+							"untrackedSidebarPlacement",
 							"locale",
 							"markPastInstancesAsDone",
 							"virtualEventsFileName",
@@ -5704,6 +5716,17 @@
 									"type": "string"
 								},
 								"type": "array"
+							},
+							"untrackedSidebarPlacement": {
+								"default": "right",
+								"description": "Which sidebar the untracked events panel opens in. Run the 'Toggle untracked events sidebar' command to show or hide it.",
+								"enum": ["left", "right"],
+								"enumLabels": {
+									"left": "Left sidebar",
+									"right": "Right sidebar"
+								},
+								"title": "Untracked events sidebar",
+								"type": "string"
 							},
 							"virtualEventsFileName": {
 								"default": "Virtual Events",
