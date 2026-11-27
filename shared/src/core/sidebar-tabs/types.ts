@@ -32,25 +32,13 @@ export interface SidebarTabRenderContext {
 	context$: Observable<SidebarTabContext>;
 	/** Snapshot of `context$`. */
 	readonly context: SidebarTabContext;
-	/**
-	 * Emits when the user explicitly navigated to this tab (its "Show" command or
-	 * `handle.focus()`) — the cue to move keyboard focus inside the tab. A request
-	 * made before the content subscribed is delivered on subscribe. Never emits
-	 * for an automatic appearance.
-	 */
-	focus$: Observable<void>;
 }
 
-export type SidebarTabRender = (el: HTMLElement, ctx: SidebarTabRenderContext) => (() => void) | undefined;
+export type SidebarTabRender = (el: HTMLElement, ctx: SidebarTabRenderContext) => (() => void) | void;
 
 export interface SidebarTabDefinition {
-	/**
-	 * Unique within the plugin. The leaf's view type is `<plugin id>-<id>` and
-	 * the auto-registered command id is `show-<id>` — keep it stable, users bind
-	 * hotkeys to it.
-	 */
+	/** Unique within the plugin; the leaf's view type is `<plugin id>-<id>`. */
 	id: string;
-	/** Tab tooltip and the source of the `Show <title>` command name; both follow it live. */
 	title: Reactive<string>;
 	icon: string;
 	side: Reactive<SidebarSide>;
@@ -60,6 +48,11 @@ export interface SidebarTabDefinition {
 	enabled?: Reactive<boolean>;
 	/** Re-evaluate `when` on every emission — for rules that read settings through getters. */
 	refresh$?: Observable<unknown>;
+	/**
+	 * Select the tab in its sidebar when it appears. Defaults to `true`. Never
+	 * expands a collapsed sidebar or opens a mobile drawer.
+	 */
+	reveal?: boolean;
 	/** Space-separated classes for the tab's content element. */
 	cls?: string;
 	render: SidebarTabRender;
@@ -67,16 +60,14 @@ export interface SidebarTabDefinition {
 
 export interface SidebarTabHandle {
 	readonly viewType: string;
-	/** The auto-registered command's id, un-prefixed (`show-<id>`). */
-	readonly commandId: string;
 	/** Re-evaluate this tab now (e.g. after a rule input changed outside any observable). */
 	refresh(): void;
 	/**
-	 * Navigate to the tab, as its `Show` command does: undo a manual close,
-	 * expand a collapsed sidebar, select the tab, and emit `focus$`. A no-op when
-	 * the tab is already on screen or its rule doesn't match.
+	 * Bring the tab to the front once pending passes settle, expanding its
+	 * sidebar if collapsed. For explicit user actions (a "show panel" command) —
+	 * automatic appearance never expands a sidebar. No-op while the tab isn't shown.
 	 */
-	focus(): Promise<void>;
-	/** Remove the tab and its command and stop managing it. Idempotent. */
+	reveal(): Promise<void>;
+	/** Remove the tab and stop managing it. Idempotent. */
 	unregister(): void;
 }

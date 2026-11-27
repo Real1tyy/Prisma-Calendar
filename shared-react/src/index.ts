@@ -216,6 +216,8 @@ export {
 // ─── Mount bridges ───
 export type { RenderReactInHostOptions, RenderReactInlineOptions } from "./react-inline";
 export { renderReactInHost, renderReactInline } from "./react-inline";
+export type { SidebarTabProps } from "./react-sidebar-tab";
+export { reactSidebarTab } from "./react-sidebar-tab";
 export type { ReactViewConfig, ReactViewHandle } from "./react-view";
 export { registerReactView } from "./react-view";
 export type {

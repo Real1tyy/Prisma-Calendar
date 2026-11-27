@@ -1,5 +1,5 @@
-import { ItemView, TFile, type Command, type EventRef, type Plugin, type WorkspaceLeaf } from "obsidian";
-import { BehaviorSubject, isObservable, Observable, Subject, type Subscription } from "rxjs";
+import { ItemView, TFile, type EventRef, type Plugin, type WorkspaceLeaf } from "obsidian";
+import { BehaviorSubject, isObservable, type Observable, type Subscription } from "rxjs";
 
 import { applyClsTokens } from "../../utils/css-utils";
 import { planSidebarTab } from "./plan";
@@ -16,27 +16,19 @@ import type {
 interface Entry {
 	def: SidebarTabDefinition;
 	viewType: string;
-	commandId: string;
 	side: SidebarSide;
 	enabled: boolean;
 	title: string;
 	dismissed: boolean;
 	context$: BehaviorSubject<SidebarTabContext>;
-	focus$: Subject<void>;
-	/** A focus request the tab content hadn't subscribed to yet; delivered on its first subscribe. */
-	pendingFocus: boolean;
-	command: Command | null;
-	/** What Obsidian prepended to the command name (`<plugin name>: `), so renames keep it. */
-	commandPrefix: string;
 	subscriptions: Subscription[];
 }
 
 /**
  * Contextual sidebar tabs: each registered tab lives in the left or right
- * sidebar exactly while its rule matches what the main area shows, follows its
- * side/enabled/title streams live, and gets a `Show <title>` command that
- * navigates to it. One registry per plugin; it tears itself down with the
- * plugin. Full model: [[knowledge-contextual-sidebar-tabs]].
+ * sidebar exactly while its rule matches what the main area shows, and follows
+ * its side/enabled/title streams live. One registry per plugin; it tears itself
+ * down with the plugin. Full model: [[knowledge-contextual-sidebar-tabs]].
  */
 export class SidebarTabRegistry {
 	private readonly entries = new Map<string, Entry>();
@@ -73,16 +65,11 @@ export class SidebarTabRegistry {
 		const entry: Entry = {
 			def,
 			viewType,
-			commandId: `show-${def.id}`,
 			side: "right",
 			enabled: true,
 			title: "",
 			dismissed: false,
 			context$: new BehaviorSubject(this.computeContext()),
-			focus$: new Subject<void>(),
-			pendingFocus: false,
-			command: null,
-			commandPrefix: "",
 			subscriptions: [],
 		};
 		this.bind(entry, def.side, (side) => (entry.side = side));
@@ -90,25 +77,27 @@ export class SidebarTabRegistry {
 		this.bind(entry, def.title, (title) => {
 			entry.title = title;
 			this.refreshHeaders(entry);
-			this.renameCommand(entry);
 		});
 		if (def.refresh$) entry.subscriptions.push(def.refresh$.subscribe(() => this.schedule()));
 		this.entries.set(def.id, entry);
-		this.addCommand(entry);
 
 		if (!this.obsidianViewTypes.has(viewType)) {
 			this.obsidianViewTypes.add(viewType);
 			// The factory resolves the definition by id on every open, so a
 			// re-registered id renders through its new closure, never a stale one.
-			this.plugin.registerView(viewType, (leaf) => new (sidebarTabViewClass())(leaf, this, def.id, viewType));
+			this.plugin.registerView(viewType, (leaf) => new SidebarTabView(leaf, this, def.id, viewType));
 		}
 		this.schedule();
 
 		return {
 			viewType,
-			commandId: entry.commandId,
 			refresh: () => this.schedule(),
-			focus: () => this.focus(def.id),
+			reveal: async () => {
+				this.schedule();
+				await this.whenIdle();
+				const [leaf] = this.plugin.app.workspace.getLeavesOfType(viewType);
+				if (leaf && this.entries.has(def.id)) await this.plugin.app.workspace.revealLeaf(leaf);
+			},
 			unregister: () => this.unregister(def.id),
 		};
 	}
@@ -125,15 +114,17 @@ export class SidebarTabRegistry {
 	 * Stop managing every tab **without detaching its leaf**: Obsidian's plugin
 	 * guidelines forbid detaching in `onunload`, because a plugin update would
 	 * otherwise reset the leaf's position. After a reload the restored leaf is
-	 * adopted or removed by the first pass. Commands go with the plugin.
-	 * Later `unregister()` calls are no-ops.
+	 * adopted or removed by the first pass. Later `unregister()` calls are no-ops.
 	 */
 	destroy(): void {
 		if (this.destroyed) return;
 		this.destroyed = true;
 		for (const { source, ref } of this.eventRefs) source.offref(ref);
 		this.eventRefs.length = 0;
-		for (const entry of this.entries.values()) this.release(entry);
+		for (const entry of this.entries.values()) {
+			for (const sub of entry.subscriptions) sub.unsubscribe();
+			entry.context$.complete();
+		}
 		this.entries.clear();
 	}
 
@@ -148,7 +139,6 @@ export class SidebarTabRegistry {
 		const entry = this.entries.get(id);
 		if (!entry || this.destroyed) return;
 		entry.dismissed = true;
-		entry.pendingFocus = false;
 	}
 
 	/** @internal — an opened leaf with no live definition is detached on the next pass. */
@@ -169,75 +159,16 @@ export class SidebarTabRegistry {
 		do {
 			this.pending = false;
 			await this.reconcile();
-		} while (this.shouldDrainAgain());
-	}
-
-	/** A method, not an inline read: `schedule()` sets `pending` during the awaited pass, which flow narrowing can't see. */
-	private shouldDrainAgain(): boolean {
-		return this.pending && !this.destroyed;
+		} while (this.pending && !this.destroyed);
 	}
 
 	private unregister(id: string): void {
 		const entry = this.entries.get(id);
 		if (!entry) return;
 		this.entries.delete(id);
-		this.release(entry);
-		this.plugin.removeCommand(entry.commandId);
-		for (const leaf of this.plugin.app.workspace.getLeavesOfType(entry.viewType)) this.detach(leaf);
-	}
-
-	private release(entry: Entry): void {
 		for (const sub of entry.subscriptions) sub.unsubscribe();
 		entry.context$.complete();
-		entry.focus$.complete();
-	}
-
-	private isAvailable(entry: Entry): boolean {
-		return (
-			!this.destroyed && this.entries.has(entry.def.id) && entry.enabled && this.safeMatch(entry, this.computeContext())
-		);
-	}
-
-	/**
-	 * Already on screen → nothing. Otherwise clear a manual close so the pass
-	 * recreates the tab, then `revealLeaf` (which expands a collapsed sidebar and
-	 * selects the tab) and ask the content to take focus.
-	 */
-	private async focus(id: string): Promise<void> {
-		const entry = this.entries.get(id);
-		if (!entry || !this.isAvailable(entry)) return;
-		const workspace = this.plugin.app.workspace;
-		const before = workspace.getLeavesOfType(entry.viewType).at(0);
-		if (before && this.locate(before) !== "main" && isLeafShown(before)) return;
-
-		entry.dismissed = false;
-		this.schedule();
-		await this.whenIdle();
-		const leaf = workspace.getLeavesOfType(entry.viewType).at(0);
-		if (!leaf || !this.entries.has(id)) return;
-		await workspace.revealLeaf(leaf);
-		if (entry.focus$.observed) entry.focus$.next();
-		else entry.pendingFocus = true;
-	}
-
-	private addCommand(entry: Entry): void {
-		const name = commandName(entry.title);
-		const command = this.plugin.addCommand({
-			id: entry.commandId,
-			name,
-			checkCallback: (checking) => {
-				if (!this.isAvailable(entry)) return false;
-				if (!checking) void this.focus(entry.def.id);
-				return true;
-			},
-		});
-		entry.command = command;
-		// `addCommand` prefixes the name in place with the plugin's name.
-		entry.commandPrefix = command.name.endsWith(name) ? command.name.slice(0, command.name.length - name.length) : "";
-	}
-
-	private renameCommand(entry: Entry): void {
-		if (entry.command) entry.command.name = entry.commandPrefix + commandName(entry.title);
+		for (const leaf of this.plugin.app.workspace.getLeavesOfType(entry.viewType)) this.detach(leaf);
 	}
 
 	private async reconcile(): Promise<void> {
@@ -255,48 +186,24 @@ export class SidebarTabRegistry {
 			if (!matched) entry.dismissed = false;
 			if (matched && !sameContext(entry.context$.value, context)) entry.context$.next(context);
 
-			const leaves = workspace.getLeavesOfType(entry.viewType);
-			const leaf = leaves.at(0);
-			const extras = leaves.slice(1);
+			const [leaf, ...extras] = workspace.getLeavesOfType(entry.viewType);
 			for (const extra of extras) this.detach(extra);
 			const existing = leaf ? this.locate(leaf) : null;
 			const action = planSidebarTab({ matched, side: entry.side, existing, dismissed: entry.dismissed });
 
 			if (action === "keep" && entry.dismissed) entry.dismissed = false;
-			// A tab the user was looking at stays in view when its side changes,
-			// even if the destination sidebar is collapsed.
-			const keepInView = action === "move" && leaf !== undefined && isLeafShown(leaf);
-			if ((action === "detach" || action === "move") && leaf) {
-				this.handBackActive(leaf, context.leaf);
-				this.detach(leaf);
-			}
-			if (action === "detach") entry.pendingFocus = false;
-			if (action === "create" || action === "move") await this.create(entry, keepInView);
+			if ((action === "detach" || action === "move") && leaf) this.detach(leaf);
+			if (action === "create" || action === "move") await this.create(entry);
 		}
 	}
 
-	/**
-	 * A new tab is selected into an **open** sidebar — it appears because the
-	 * user just switched to what it belongs to — but never expands a collapsed
-	 * one: `ensureSideLeaf`'s reveal goes through `revealLeaf`, which would.
-	 */
-	private async create(entry: Entry, forceReveal: boolean): Promise<void> {
+	private async create(entry: Entry): Promise<void> {
 		const workspace = this.plugin.app.workspace;
 		const split = entry.side === "left" ? workspace.leftSplit : workspace.rightSplit;
-		const reveal = forceReveal || !split.collapsed;
+		// `ensureSideLeaf`'s reveal goes through `revealLeaf`, which expands a
+		// collapsed sidebar — only reveal into a sidebar that is already open.
+		const reveal = (entry.def.reveal ?? true) && !split.collapsed;
 		await workspace.ensureSideLeaf(entry.viewType, entry.side, { active: false, reveal });
-	}
-
-	/**
-	 * Detaching the *active* leaf makes Obsidian focus another one, and that
-	 * focus closes an open modal — changing the tab's side from Settings while
-	 * the cursor was last in the tab would close Settings. Quietly make the
-	 * main-area leaf active first.
-	 */
-	private handBackActive(leaf: WorkspaceLeaf, mainLeaf: WorkspaceLeaf | null): void {
-		const workspace = this.plugin.app.workspace;
-		if (!mainLeaf || workspace.getActiveViewOfType(sidebarTabViewClass())?.leaf !== leaf) return;
-		workspace.setActiveLeaf(mainLeaf, { focus: false });
 	}
 
 	private detach(leaf: WorkspaceLeaf): void {
@@ -337,7 +244,7 @@ export class SidebarTabRegistry {
 			return;
 		}
 		entry.subscriptions.push(
-			value.subscribe((next) => {
+			(value as Observable<T>).subscribe((next) => {
 				apply(next);
 				this.schedule();
 			})
@@ -357,100 +264,60 @@ export class SidebarTabRegistry {
 	}
 }
 
-/**
- * `Show <title>` in Obsidian's own sentence case ("Backlinks" → "Show
- * backlinks"); a leading acronym ("AI chat") keeps its capitals.
- */
-function commandName(title: string): string {
-	const leadingAcronym = /^\p{Lu}{2}/u.test(title);
-	return `Show ${leadingAcronym ? title : title.charAt(0).toLowerCase() + title.slice(1)}`;
-}
-
 function sameContext(a: SidebarTabContext, b: SidebarTabContext): boolean {
 	return a.leaf === b.leaf && a.file === b.file && a.viewType === b.viewType;
 }
 
-/** Hand a pending focus request to the first subscriber, then stream later ones. */
-function focusStream(entry: Entry): Observable<void> {
-	return new Observable<void>((subscriber) => {
-		const subscription = entry.focus$.subscribe(subscriber);
-		if (entry.pendingFocus) {
-			entry.pendingFocus = false;
-			subscriber.next();
-		}
-		return subscription;
-	});
-}
+class SidebarTabView extends ItemView {
+	override navigation = false;
+	private cleanup: (() => void) | null = null;
 
-// Built on first use, not at module load: the shared barrel re-exports this
-// file, and plugins whose tests mock `obsidian` without `ItemView` would
-// otherwise crash on import ("Class extends value undefined").
-let SidebarTabViewClass: ReturnType<typeof defineSidebarTabView> | null = null;
+	constructor(
+		leaf: WorkspaceLeaf,
+		private readonly registry: SidebarTabRegistry,
+		private readonly tabId: string,
+		private readonly viewType: string
+	) {
+		super(leaf);
+	}
 
-function sidebarTabViewClass(): ReturnType<typeof defineSidebarTabView> {
-	SidebarTabViewClass ??= defineSidebarTabView();
-	return SidebarTabViewClass;
-}
+	getViewType(): string {
+		return this.viewType;
+	}
 
-function defineSidebarTabView() {
-	return class SidebarTabView extends ItemView {
-		override navigation = false;
-		private cleanup: (() => void) | null = null;
+	getDisplayText(): string {
+		return this.registry.getEntry(this.tabId)?.title ?? "";
+	}
 
-		constructor(
-			leaf: WorkspaceLeaf,
-			private readonly registry: SidebarTabRegistry,
-			private readonly tabId: string,
-			private readonly viewType: string
-		) {
-			super(leaf);
-		}
+	override getIcon(): string {
+		return this.registry.getEntry(this.tabId)?.def.icon ?? "layout";
+	}
 
-		getViewType(): string {
-			return this.viewType;
-		}
-
-		getDisplayText(): string {
-			return this.registry.getEntry(this.tabId)?.title ?? "";
-		}
-
-		override getIcon(): string {
-			return this.registry.getEntry(this.tabId)?.def.icon ?? "layout";
-		}
-
-		override onOpen(): Promise<void> {
-			const entry = this.registry.getEntry(this.tabId);
-			const root = this.contentEl;
-			root.empty();
-			if (!entry) {
-				this.registry.schedule();
-				return Promise.resolve();
-			}
-			applyClsTokens(root, entry.def.cls);
-			const ctx: SidebarTabRenderContext = {
-				app: this.app,
-				leaf: this.leaf,
-				context$: entry.context$.asObservable(),
-				get context() {
-					return entry.context$.value;
-				},
-				focus$: focusStream(entry),
-			};
-			this.cleanup = entry.def.render(root, ctx) ?? null;
+	override onOpen(): Promise<void> {
+		const entry = this.registry.getEntry(this.tabId);
+		const root = this.contentEl;
+		root.empty();
+		if (!entry) {
+			this.registry.schedule();
 			return Promise.resolve();
 		}
+		applyClsTokens(root, entry.def.cls);
+		const ctx: SidebarTabRenderContext = {
+			app: this.app,
+			leaf: this.leaf,
+			context$: entry.context$.asObservable(),
+			get context() {
+				return entry.context$.value;
+			},
+		};
+		this.cleanup = entry.def.render(root, ctx) ?? null;
+		return Promise.resolve();
+	}
 
-		override onClose(): Promise<void> {
-			this.cleanup?.();
-			this.cleanup = null;
-			this.registry.handleLeafClosed(this.tabId, this.leaf);
-			return Promise.resolve();
-		}
-	};
-}
-
-/** The leaf's content is on screen: its sidebar is expanded and it is the selected tab. */
-function isLeafShown(leaf: WorkspaceLeaf): boolean {
-	const rect = leaf.view.containerEl.getBoundingClientRect();
-	return rect.width > 0 && rect.height > 0;
+	override onClose(): Promise<void> {
+		this.cleanup?.();
+		this.cleanup = null;
+		this.registry.handleLeafClosed(this.tabId, this.leaf);
+		return Promise.resolve();
+	}
 }
