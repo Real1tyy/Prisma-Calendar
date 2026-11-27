@@ -19,7 +19,13 @@ export function groupValueOf(meta: Record<string, unknown>, property: string): U
 	const raw: unknown = meta[property];
 	const first: unknown = Array.isArray(raw) ? raw[0] : raw;
 	if (first === null || first === undefined) return null;
-	const text = (typeof first === "object" ? JSON.stringify(first) : String(first)).trim();
+	const text = (
+		typeof first === "string"
+			? first
+			: typeof first === "number" || typeof first === "boolean"
+				? String(first)
+				: JSON.stringify(first)
+	).trim();
 	return text === "" ? null : text;
 }
 
