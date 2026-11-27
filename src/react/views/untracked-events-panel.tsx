@@ -37,10 +37,7 @@ export interface UntrackedEventsPanelProps {
 export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle }: UntrackedEventsPanelProps) {
 	const app = useApp();
 	const [searchQuery, setSearchQuery] = useState("");
-	const [settings] = useSettingsFields(bundle.settingsStore, [
-		"colorRules",
-		"frontmatterDisplayPropertiesUntracked",
-	]);
+	const [settings] = useSettingsFields(bundle.settingsStore, ["colorRules", "frontmatterDisplayPropertiesUntracked"]);
 	const deferredQuery = useDeferredValue(searchQuery);
 	const [allEvents, setAllEvents] = useState<ParsedEvent[]>(() => bundle.untrackedEventStore.getUntrackedEvents());
 
@@ -230,24 +227,22 @@ const UntrackedEventItem = memo(function UntrackedEventItem({
 				</div>
 			)}
 
-			{(
-				<button
-					type="button"
-					className={cls("untracked-item-stopwatch")}
-					title="Start tracking"
-					aria-label="Start tracking"
-					data-testid={tid("untracked-item-start")}
-					onPointerDown={(e) => e.stopPropagation()}
-					onMouseDown={(e) => e.stopPropagation()}
-					onTouchStart={(e) => e.stopPropagation()}
-					onClick={(e) => {
-						e.stopPropagation();
-						onStartStopwatch(event);
-					}}
-				>
-					▶
-				</button>
-			)}
+			<button
+				type="button"
+				className={cls("untracked-item-stopwatch")}
+				title="Start tracking"
+				aria-label="Start tracking"
+				data-testid={tid("untracked-item-start")}
+				onPointerDown={(e) => e.stopPropagation()}
+				onMouseDown={(e) => e.stopPropagation()}
+				onTouchStart={(e) => e.stopPropagation()}
+				onClick={(e) => {
+					e.stopPropagation();
+					onStartStopwatch(event);
+				}}
+			>
+				▶
+			</button>
 		</div>
 	);
 });

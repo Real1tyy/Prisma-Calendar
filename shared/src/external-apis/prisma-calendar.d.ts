@@ -667,7 +667,6 @@ export type PrismaCalendarGetSettingsOutput = {
 		| "filterPresets"
 		| "searchInput"
 		| "expressionFilter"
-		| "untrackedEvents"
 	)[];
 	monthEvenColor: string;
 	monthEventTimeDisplay: EventTimeInMonthViews;
@@ -764,6 +763,7 @@ export type PrismaCalendarGetSettingsOutput = {
 	 * Display a marker indicator on source recurring events (the original event that generates instances).
 	 */
 	showSourceRecurringMarker: boolean;
+	showUntrackedSidebar: ShowUntrackedEventsSidebar;
 	skipNewlyCreatedNotifications: SkipNewlyCreatedEvents;
 	/**
 	 * Frontmatter property name to hide events from the planning system (when set to true)
@@ -839,7 +839,6 @@ export type PrismaCalendarGetSettingsOutput = {
 		| "filterPresets"
 		| "searchInput"
 		| "expressionFilter"
-		| "untrackedEvents"
 	)[];
 	/**
 	 * JavaScript expressions to filter untracked events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.
@@ -1104,6 +1103,10 @@ export type ShowOverflowColorDots = boolean;
  */
 export type ShowEventActionsInTheFileMenu = boolean;
 /**
+ * Show the untracked events panel in a sidebar while this calendar is open. It is removed when you switch to anything else.
+ */
+export type ShowUntrackedEventsSidebar = boolean;
+/**
  * Automatically mark events as notified if they were created within the last minute. Prevents notifications for events created via Create Event, Stopwatch, or other creation methods.
  */
 export type SkipNewlyCreatedEvents = boolean;
@@ -1150,7 +1153,7 @@ export type SyncedNoteNaming = "uid" | "zettel";
  */
 export type EventTimeInWeekDayViews = "normal" | "small" | "hidden" | "auto";
 /**
- * Which sidebar the untracked events panel opens in. Run the 'Toggle untracked events sidebar' command to show or hide it.
+ * Which sidebar the untracked events panel appears in. Changes apply immediately.
  */
 export type UntrackedEventsSidebar = "left" | "right";
 /**
@@ -1524,6 +1527,10 @@ export type PrismaCalendarToggleSkipOutput = boolean;
  */
 
 /**
+ * Show the untracked events panel in a sidebar while this calendar is open. It is removed when you switch to anything else.
+ */
+
+/**
  * Automatically mark events as notified if they were created within the last minute. Prevents notifications for events created via Create Event, Stopwatch, or other creation methods.
  */
 
@@ -1564,7 +1571,7 @@ export type PrismaCalendarToggleSkipOutput = boolean;
  */
 
 /**
- * Which sidebar the untracked events panel opens in. Run the 'Toggle untracked events sidebar' command to show or hide it.
+ * Which sidebar the untracked events panel appears in. Changes apply immediately.
  */
 
 /**
@@ -2006,7 +2013,6 @@ export interface PrismaCalendarUpdateSettingsInput {
 			| "filterPresets"
 			| "searchInput"
 			| "expressionFilter"
-			| "untrackedEvents"
 		)[];
 		monthEvenColor?: string;
 		monthEventTimeDisplay?: EventTimeInMonthViews;
@@ -2103,6 +2109,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 * Display a marker indicator on source recurring events (the original event that generates instances).
 		 */
 		showSourceRecurringMarker?: boolean;
+		showUntrackedSidebar?: ShowUntrackedEventsSidebar;
 		skipNewlyCreatedNotifications?: SkipNewlyCreatedEvents;
 		/**
 		 * Frontmatter property name to hide events from the planning system (when set to true)
@@ -2178,7 +2185,6 @@ export interface PrismaCalendarUpdateSettingsInput {
 			| "filterPresets"
 			| "searchInput"
 			| "expressionFilter"
-			| "untrackedEvents"
 		)[];
 		/**
 		 * JavaScript expressions to filter untracked events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.
