@@ -1,4 +1,4 @@
-import type { VirtualEventData } from "../types/calendar";
+import { VirtualEventsFileSchema, type VirtualEventData } from "../types/calendar";
 import type { SingleCalendarConfig } from "../types/settings";
 import { formatDateOnlyDisplay, formatDateTimeDisplay } from "../utils/format";
 import { extractPropertyText } from "../utils/frontmatter/display";
@@ -15,6 +15,16 @@ export interface VirtualEventRow {
 }
 
 type DisplayProps = Pick<SingleCalendarConfig, "categoryProp" | "locationProp" | "participantsProp">;
+
+/** Malformed JSON or an invalid record renders as an empty block; the store pauses writes on it anyway. */
+export function parseVirtualEventsSource(source: string): VirtualEventData[] {
+	try {
+		const result = VirtualEventsFileSchema.safeParse(JSON.parse(source));
+		return result.success ? result.data : [];
+	} catch {
+		return [];
+	}
+}
 
 export function buildVirtualEventRows(
 	events: readonly VirtualEventData[],
