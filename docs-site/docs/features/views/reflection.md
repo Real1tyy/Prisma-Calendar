@@ -42,7 +42,7 @@ The switch only lasts while the calendar view is open — close and reopen it an
 
 ## On mobile
 
-All controls are buttons sized for touch. At phone width the day controls and the scope switch stack above the note, the note scrolls on its own, and the **Previous / Next** bar stays at the bottom of the screen.
+All controls are buttons sized for touch. At phone width the top of the tab is two rows: **‹‹**, the day, **››** and **Today**, then the **Timed / All-day / Both** switch across the full width. The day shows in short form (like `Tue, Nov 24`); tap it to pick any day with your phone's date picker. The note scrolls on its own, and the **Previous / Next** bar stays at the bottom of the screen.
 
 ## Showing the tab
 

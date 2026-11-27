@@ -461,6 +461,8 @@
 		display: flex;
 		gap: 8px;
 		justify-content: flex-end;
+		// Four buttons outgrow a phone-width modal; wrap rather than clip the first one.
+		flex-wrap: wrap;
 		align-items: center;
 		position: sticky;
 		bottom: 0;
@@ -1480,8 +1482,9 @@
 	}
 
 	// Notes are what you write while tracking, so they get the spare room:
-	// 100px over the base height when the viewport has it. The rest of the modal
-	// is ~560px tall, so the clamp gives the notes back to a short viewport
+	// 100px over the base height when the viewport has it. The rest of the modal,
+	// with Obsidian's modal margins, is ~620px tall on a phone (measured by the
+	// phone E2E), so the clamp gives the notes back to a short viewport
 	// rather than making the modal scroll.
 	// The shared note input fills this box: the mode tabs on top, the editor (or
 	// the Raw textarea) taking the rest and scrolling inside it.
@@ -1489,7 +1492,7 @@
 		display: flex;
 		flex-direction: column;
 		width: 100%;
-		height: clamp(8rem, calc(100dvh - 560px), calc(8rem + 100px));
+		height: clamp(8rem, calc(100dvh - 640px), calc(8rem + 100px));
 
 		.prisma-markdown-note-input {
 			flex: 1 1 auto;

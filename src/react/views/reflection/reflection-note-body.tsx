@@ -42,6 +42,7 @@ export const ReflectionNoteBody = memo(function ReflectionNoteBody({
 			sourcePath={filePath}
 			placeholder="What did you do, run into, learn?"
 			testId={tid("reflection-note-body")}
+			minHeight="12rem"
 		/>
 	);
 });
