@@ -62,6 +62,20 @@ const HOUSE_RULES = {
 	],
 };
 
+const CODE_BLOCK_RULES = [
+	{
+		selector:
+			"MemberExpression[property.name='registerMarkdownCodeBlockProcessor'], MemberExpression[computed=true][property.value='registerMarkdownCodeBlockProcessor']",
+		message: "Register plugin code blocks with registerReactCodeBlock from @real1ty/obsidian-plugins-react.",
+	},
+	{
+		selector:
+			"ClassDeclaration[superClass.name='MarkdownRenderChild'], ClassExpression[superClass.name='MarkdownRenderChild']",
+		message:
+			"Use registerReactCodeBlock from @real1ty/obsidian-plugins-react; the shared bridge owns MarkdownRenderChild.",
+	},
+];
+
 const readManifest = (path) => JSON.parse(readFileSync(path, "utf8"));
 
 export function readPluginManifests(workspace) {
@@ -116,6 +130,12 @@ export function obsidianRuntimeConfig({ files = ["src/**/*.{ts,tsx}"], manifestP
 		files,
 		ignores: ["**/testing/**", "**/tests/**", "**/*.test.*", "**/*.spec.*", "**/*.d.ts"],
 		plugins,
-		rules: { ...runtimeRules, ...HOUSE_RULES },
+		rules: {
+			...runtimeRules,
+			...HOUSE_RULES,
+			...(publishedPlugin
+				? { "no-restricted-syntax": [...HOUSE_RULES["no-restricted-syntax"], ...CODE_BLOCK_RULES] }
+				: {}),
+		},
 	};
 }

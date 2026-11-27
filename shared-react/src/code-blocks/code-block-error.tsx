@@ -36,7 +36,7 @@ export const CodeBlockError = memo(function CodeBlockError({ fence, failure }: C
 	const { cls, tid } = useScopedStyles("code-block", buildCodeBlockStyles);
 	return (
 		<div className={cls("error")} data-testid={tid("error")} role="alert">
-			<p className={cls("error-title")}>This {fence} block can't be read. Fix its JSON to show it again.</p>
+			<p className={cls("error-title")}>This {fence} block can't be read. Correct its contents to show it again.</p>
 			<p className={cls("error-detail")}>{failure.error}</p>
 		</div>
 	);
