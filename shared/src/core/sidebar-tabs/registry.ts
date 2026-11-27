@@ -1,5 +1,5 @@
-import { ItemView, TFile, type EventRef, type Plugin, type WorkspaceLeaf } from "obsidian";
-import { BehaviorSubject, isObservable, type Subscription } from "rxjs";
+import { ItemView, TFile, type Command, type EventRef, type Plugin, type WorkspaceLeaf } from "obsidian";
+import { BehaviorSubject, isObservable, Observable, Subject, type Subscription } from "rxjs";
 
 import { applyClsTokens } from "../../utils/css-utils";
 import { planSidebarTab } from "./plan";
@@ -16,19 +16,27 @@ import type {
 interface Entry {
 	def: SidebarTabDefinition;
 	viewType: string;
+	commandId: string;
 	side: SidebarSide;
 	enabled: boolean;
 	title: string;
 	dismissed: boolean;
 	context$: BehaviorSubject<SidebarTabContext>;
+	focus$: Subject<void>;
+	/** A focus request the tab content hadn't subscribed to yet; delivered on its first subscribe. */
+	pendingFocus: boolean;
+	command: Command | null;
+	/** What Obsidian prepended to the command name (`<plugin name>: `), so renames keep it. */
+	commandPrefix: string;
 	subscriptions: Subscription[];
 }
 
 /**
  * Contextual sidebar tabs: each registered tab lives in the left or right
- * sidebar exactly while its rule matches what the main area shows, and follows
- * its side/enabled/title streams live. One registry per plugin; it tears itself
- * down with the plugin. Full model: [[knowledge-contextual-sidebar-tabs]].
+ * sidebar exactly while its rule matches what the main area shows, follows its
+ * side/enabled/title streams live, and gets a `Show <title>` command that
+ * navigates to it. One registry per plugin; it tears itself down with the
+ * plugin. Full model: [[knowledge-contextual-sidebar-tabs]].
  */
 export class SidebarTabRegistry {
 	private readonly entries = new Map<string, Entry>();
@@ -65,11 +73,16 @@ export class SidebarTabRegistry {
 		const entry: Entry = {
 			def,
 			viewType,
+			commandId: `show-${def.id}`,
 			side: "right",
 			enabled: true,
 			title: "",
 			dismissed: false,
 			context$: new BehaviorSubject(this.computeContext()),
+			focus$: new Subject<void>(),
+			pendingFocus: false,
+			command: null,
+			commandPrefix: "",
 			subscriptions: [],
 		};
 		this.bind(entry, def.side, (side) => (entry.side = side));
@@ -77,9 +90,11 @@ export class SidebarTabRegistry {
 		this.bind(entry, def.title, (title) => {
 			entry.title = title;
 			this.refreshHeaders(entry);
+			this.renameCommand(entry);
 		});
 		if (def.refresh$) entry.subscriptions.push(def.refresh$.subscribe(() => this.schedule()));
 		this.entries.set(def.id, entry);
+		this.addCommand(entry);
 
 		if (!this.obsidianViewTypes.has(viewType)) {
 			this.obsidianViewTypes.add(viewType);
@@ -91,13 +106,9 @@ export class SidebarTabRegistry {
 
 		return {
 			viewType,
+			commandId: entry.commandId,
 			refresh: () => this.schedule(),
-			reveal: async () => {
-				this.schedule();
-				await this.whenIdle();
-				const leaf = this.plugin.app.workspace.getLeavesOfType(viewType).at(0);
-				if (leaf && this.entries.has(def.id)) await this.plugin.app.workspace.revealLeaf(leaf);
-			},
+			focus: () => this.focus(def.id),
 			unregister: () => this.unregister(def.id),
 		};
 	}
@@ -114,17 +125,15 @@ export class SidebarTabRegistry {
 	 * Stop managing every tab **without detaching its leaf**: Obsidian's plugin
 	 * guidelines forbid detaching in `onunload`, because a plugin update would
 	 * otherwise reset the leaf's position. After a reload the restored leaf is
-	 * adopted or removed by the first pass. Later `unregister()` calls are no-ops.
+	 * adopted or removed by the first pass. Commands go with the plugin.
+	 * Later `unregister()` calls are no-ops.
 	 */
 	destroy(): void {
 		if (this.destroyed) return;
 		this.destroyed = true;
 		for (const { source, ref } of this.eventRefs) source.offref(ref);
 		this.eventRefs.length = 0;
-		for (const entry of this.entries.values()) {
-			for (const sub of entry.subscriptions) sub.unsubscribe();
-			entry.context$.complete();
-		}
+		for (const entry of this.entries.values()) this.release(entry);
 		this.entries.clear();
 	}
 
@@ -139,6 +148,7 @@ export class SidebarTabRegistry {
 		const entry = this.entries.get(id);
 		if (!entry || this.destroyed) return;
 		entry.dismissed = true;
+		entry.pendingFocus = false;
 	}
 
 	/** @internal — an opened leaf with no live definition is detached on the next pass. */
@@ -171,9 +181,63 @@ export class SidebarTabRegistry {
 		const entry = this.entries.get(id);
 		if (!entry) return;
 		this.entries.delete(id);
+		this.release(entry);
+		this.plugin.removeCommand(entry.commandId);
+		for (const leaf of this.plugin.app.workspace.getLeavesOfType(entry.viewType)) this.detach(leaf);
+	}
+
+	private release(entry: Entry): void {
 		for (const sub of entry.subscriptions) sub.unsubscribe();
 		entry.context$.complete();
-		for (const leaf of this.plugin.app.workspace.getLeavesOfType(entry.viewType)) this.detach(leaf);
+		entry.focus$.complete();
+	}
+
+	private isAvailable(entry: Entry): boolean {
+		return (
+			!this.destroyed && this.entries.has(entry.def.id) && entry.enabled && this.safeMatch(entry, this.computeContext())
+		);
+	}
+
+	/**
+	 * Already on screen → nothing. Otherwise clear a manual close so the pass
+	 * recreates the tab, then `revealLeaf` (which expands a collapsed sidebar and
+	 * selects the tab) and ask the content to take focus.
+	 */
+	private async focus(id: string): Promise<void> {
+		const entry = this.entries.get(id);
+		if (!entry || !this.isAvailable(entry)) return;
+		const workspace = this.plugin.app.workspace;
+		const before = workspace.getLeavesOfType(entry.viewType).at(0);
+		if (before && this.locate(before) !== "main" && isLeafShown(before)) return;
+
+		entry.dismissed = false;
+		this.schedule();
+		await this.whenIdle();
+		const leaf = workspace.getLeavesOfType(entry.viewType).at(0);
+		if (!leaf || !this.entries.has(id)) return;
+		await workspace.revealLeaf(leaf);
+		if (entry.focus$.observed) entry.focus$.next();
+		else entry.pendingFocus = true;
+	}
+
+	private addCommand(entry: Entry): void {
+		const name = commandName(entry.title);
+		const command = this.plugin.addCommand({
+			id: entry.commandId,
+			name,
+			checkCallback: (checking) => {
+				if (!this.isAvailable(entry)) return false;
+				if (!checking) void this.focus(entry.def.id);
+				return true;
+			},
+		});
+		entry.command = command;
+		// `addCommand` prefixes the name in place with the plugin's name.
+		entry.commandPrefix = command.name.endsWith(name) ? command.name.slice(0, command.name.length - name.length) : "";
+	}
+
+	private renameCommand(entry: Entry): void {
+		if (entry.command) entry.command.name = entry.commandPrefix + commandName(entry.title);
 	}
 
 	private async reconcile(): Promise<void> {
@@ -202,18 +266,37 @@ export class SidebarTabRegistry {
 			// A tab the user was looking at stays in view when its side changes,
 			// even if the destination sidebar is collapsed.
 			const keepInView = action === "move" && leaf !== undefined && isLeafShown(leaf);
-			if ((action === "detach" || action === "move") && leaf) this.detach(leaf);
+			if ((action === "detach" || action === "move") && leaf) {
+				this.handBackActive(leaf, context.leaf);
+				this.detach(leaf);
+			}
+			if (action === "detach") entry.pendingFocus = false;
 			if (action === "create" || action === "move") await this.create(entry, keepInView);
 		}
 	}
 
+	/**
+	 * A new tab is selected into an **open** sidebar — it appears because the
+	 * user just switched to what it belongs to — but never expands a collapsed
+	 * one: `ensureSideLeaf`'s reveal goes through `revealLeaf`, which would.
+	 */
 	private async create(entry: Entry, forceReveal: boolean): Promise<void> {
 		const workspace = this.plugin.app.workspace;
 		const split = entry.side === "left" ? workspace.leftSplit : workspace.rightSplit;
-		// `ensureSideLeaf`'s reveal goes through `revealLeaf`, which expands a
-		// collapsed sidebar — so an automatic appearance only reveals into an open one.
-		const reveal = forceReveal || ((entry.def.reveal ?? true) && !split.collapsed);
+		const reveal = forceReveal || !split.collapsed;
 		await workspace.ensureSideLeaf(entry.viewType, entry.side, { active: false, reveal });
+	}
+
+	/**
+	 * Detaching the *active* leaf makes Obsidian focus another one, and that
+	 * focus closes an open modal — changing the tab's side from Settings while
+	 * the cursor was last in the tab would close Settings. Quietly make the
+	 * main-area leaf active first.
+	 */
+	private handBackActive(leaf: WorkspaceLeaf, mainLeaf: WorkspaceLeaf | null): void {
+		const workspace = this.plugin.app.workspace;
+		if (!mainLeaf || workspace.getActiveViewOfType(sidebarTabViewClass())?.leaf !== leaf) return;
+		workspace.setActiveLeaf(mainLeaf, { focus: false });
 	}
 
 	private detach(leaf: WorkspaceLeaf): void {
@@ -274,8 +357,29 @@ export class SidebarTabRegistry {
 	}
 }
 
+/**
+ * `Show <title>` in Obsidian's own sentence case ("Backlinks" → "Show
+ * backlinks"); a leading acronym ("AI chat") keeps its capitals.
+ */
+function commandName(title: string): string {
+	const leadingAcronym = /^\p{Lu}{2}/u.test(title);
+	return `Show ${leadingAcronym ? title : title.charAt(0).toLowerCase() + title.slice(1)}`;
+}
+
 function sameContext(a: SidebarTabContext, b: SidebarTabContext): boolean {
 	return a.leaf === b.leaf && a.file === b.file && a.viewType === b.viewType;
+}
+
+/** Hand a pending focus request to the first subscriber, then stream later ones. */
+function focusStream(entry: Entry): Observable<void> {
+	return new Observable<void>((subscriber) => {
+		const subscription = entry.focus$.subscribe(subscriber);
+		if (entry.pendingFocus) {
+			entry.pendingFocus = false;
+			subscriber.next();
+		}
+		return subscription;
+	});
 }
 
 // Built on first use, not at module load: the shared barrel re-exports this
@@ -330,6 +434,7 @@ function defineSidebarTabView() {
 				get context() {
 					return entry.context$.value;
 				},
+				focus$: focusStream(entry),
 			};
 			this.cleanup = entry.def.render(root, ctx) ?? null;
 			return Promise.resolve();
