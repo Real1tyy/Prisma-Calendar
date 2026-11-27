@@ -13,6 +13,7 @@ export * from "./logging";
 export * from "./release-check";
 export * from "./release-info";
 export * from "./settings";
+export * from "./sidebar-tabs";
 export * from "./storage";
 export * from "./submission";
 export * from "./vault-table";
