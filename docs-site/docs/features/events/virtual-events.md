@@ -24,6 +24,8 @@ Show recurring events beyond your generation horizon without creating physical f
 
 Virtual events are **read-only calendar entries** that extend your recurring series beyond the physical notes you've generated. They appear in the calendar view but don't create actual files in your vault.
 
+Virtual event tiles appear faded and italic, with a read-only cursor. Holiday tiles use the same styling and show **Holiday (read-only)** when you hover over them.
+
 ### Physical vs Virtual Events
 
 **Physical Events** (up to "Future instances count" setting):

@@ -43,6 +43,7 @@ import {
 import type { CalendarHost } from "../calendar-host";
 import { handleMoreLinkClick } from "../calendar-more-popover";
 import type { EventContextMenu } from "../event-context-menu";
+import { eventTileClassNames } from "../event-tile-classes";
 import { showEventPreviewModal } from "../modals";
 import { buildEventOverlapRule, type FindCalendarEvent } from "./event-overlap-rule";
 import { applyOverlapLayout } from "./overlap-layout";
@@ -247,6 +248,7 @@ export function buildSharedEventDidMount(
 	getBatchSelectionManager: () => BatchSelectionManager | null
 ): (info: SharedEventMountInfo) => void {
 	return (info) => {
+		// FullCalendar rewrites tile className on redraw; styling classes belong in eventClassNames.
 		const { el, event } = info;
 
 		const ep = parseFCExtendedProps(event);
@@ -255,9 +257,7 @@ export function buildSharedEventDidMount(
 		const computedColors = ep.computedColors ?? [];
 
 		if (isAnyVirtual(virtualKind)) {
-			el.classList.add(cls("virtual-event-opacity"), cls("virtual-event-cursor"), cls("virtual-event-italic"));
 			if (virtualKind === "holiday") {
-				el.classList.add(cls("holiday-event"));
 				el.title = "Holiday (read-only)";
 			} else if (virtualKind === "manual") {
 				el.title = "Virtual event (no backing file)";
@@ -306,7 +306,7 @@ export function buildSharedEventClassNames(
 ): (arg: { event: CalendarEventData; view: { type: string } }) => string[] {
 	return (arg) => {
 		const settings = deps.bundle.settingsStore.currentSettings;
-		const classes: string[] = [];
+		const classes = eventTileClassNames(arg.event);
 
 		const autoRootClass = getEventTimeAutoRootClass(settings, {
 			allDay: arg.event.allDay,
@@ -350,9 +350,6 @@ export function mapEventToPrismaInput(
 	const end = event.end ? stripZ(event.end) : undefined;
 
 	const classNames = ["regular-event"];
-	if (isAnyVirtual(event.virtualKind)) {
-		classNames.push(cls("virtual-event"));
-	}
 
 	const folder = event.meta["folder"];
 	const folderStr = typeof folder === "string" ? folder : "";
