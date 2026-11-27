@@ -40,7 +40,8 @@ function buildVM(
 	const fmt = pickDurationFormatter(settings);
 	const label = formatCapacityLabel(capacity, settings.showDecimalHours, compact);
 	return {
-		label: `⏱ ${label} (${capacity.percentUsed.toFixed(0)}%)`,
+		// A phone header shares its row with the toggles, so the icon goes too.
+		label: `${compact ? "" : "⏱ "}${label} (${capacity.percentUsed.toFixed(0)}%)`,
 		tooltip: `Bounds: ${formatBoundaryRange(capacity)}\nRemaining: ${fmt(capacity.remainingMs)}`,
 	};
 }

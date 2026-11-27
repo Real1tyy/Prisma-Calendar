@@ -257,12 +257,17 @@
 		min-width: 0;
 	}
 
+	// The pill itself is the flex item, so it can shrink and ellipsize. As an inline-flex
+	// box inside a shrinking host its text spilled under the ▾ instead.
 	.prisma-capacity-indicator-host {
-		min-width: 0;
+		display: contents;
 	}
 
-	.prisma-capacity-indicator {
+	.prisma-capacity-indicator.prisma-capacity-indicator {
+		display: block;
 		min-width: 0;
+		margin-left: 4px;
+		padding: 2px 6px;
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
@@ -277,20 +282,22 @@
 	display: contents;
 }
 
-// Every phone view-header toggle (the calendar's ▾, the filters ▾/▴, Tabs) looks the
-// same. Tabs and the filters ▾ render only at mobile width; the CSS below decides
-// which tab shows which. See [[knowledge-collapsible-mobile-chrome-tab-bar-and-calendar-header]].
+// Every phone view-header toggle (the calendar's ▾, the toolbar ▾/▴, Nav, Tabs) looks the
+// same, tight enough to sit beside a long capacity figure at 320 px. They render only at
+// mobile width; the CSS below decides which tab shows which.
+// See [[knowledge-collapsible-mobile-chrome-tab-bar-and-calendar-header]].
 .prisma-header-expand-chevron,
 .prisma-header-toggle {
 	flex-shrink: 0;
-	margin-left: 6px;
-	padding: 2px 10px;
+	margin-left: 4px;
+	padding: 2px 8px;
 	font-size: 13px;
 	line-height: 1;
 }
 
 .prisma-header-expand-chevron,
-.prisma-header-filters-toggle {
+.prisma-header-toolbar-toggle,
+.prisma-header-nav-toggle {
 	display: none;
 }
 
@@ -302,16 +309,41 @@
 	display: inline-flex;
 }
 
-// Heatmap, Timeline and Gantt fold their filter bar behind the header ▾.
-.workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-view-filter-bar)
-	.prisma-header-filters-toggle {
-	display: inline-flex;
+// Heatmap, Timeline and Gantt (the tabs with a filter bar) get the toolbar ▾ and Nav.
+.workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-view-filter-bar) {
+	.prisma-header-toolbar-toggle,
+	.prisma-header-nav-toggle {
+		display: inline-flex;
+	}
 }
 
 @media (width <= 768px) {
-	// Hidden, never unmounted: typed filters survive the fold.
-	.prisma-view-filter-bar[data-collapsed="true"] {
-		display: none;
+	// The toolbar ▾ folds filters, modes and Create; hidden, never unmounted, so typed
+	// filters survive. Scoped to a leaf: the same renderers run unfolded in series modals.
+	.workspace-leaf-content[data-prisma-view-toolbar="collapsed"] {
+		.prisma-view-header-left:has(.prisma-view-filter-bar),
+		.prisma-view-header-row:has(.prisma-heatmap-mode-group),
+		.prisma-gantt-toolbar-left,
+		.prisma-gantt-toolbar-right {
+			display: none;
+		}
+	}
+
+	// Nav holds the arrows, the date and Today/Now, hidden until asked for.
+	.workspace-leaf-content[data-prisma-view-nav="hidden"] {
+		.prisma-heatmap-controls,
+		.prisma-timeline-nav-date-group,
+		.prisma-gantt-nav {
+			display: none;
+		}
+	}
+
+	// Both folded: drop the now-empty rows themselves.
+	.workspace-leaf-content[data-prisma-view-toolbar="collapsed"][data-prisma-view-nav="hidden"] {
+		.prisma-view-header-row:has(.prisma-view-filter-bar),
+		.prisma-gantt-toolbar {
+			display: none;
+		}
 	}
 
 	// The capacity figure is the calendar's; on every other tab it gives way to the toggles.

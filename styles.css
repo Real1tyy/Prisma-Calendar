@@ -1814,10 +1814,13 @@ button[class*=prisma-]:focus-visible {
     min-width: 0;
   }
   .prisma-capacity-indicator-host {
-    min-width: 0;
+    display: contents;
   }
-  .prisma-capacity-indicator {
+  .prisma-capacity-indicator.prisma-capacity-indicator {
+    display: block;
     min-width: 0;
+    margin-left: 4px;
+    padding: 2px 6px;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -1831,14 +1834,15 @@ button[class*=prisma-]:focus-visible {
 .prisma-header-expand-chevron,
 .prisma-header-toggle {
   flex-shrink: 0;
-  margin-left: 6px;
-  padding: 2px 10px;
+  margin-left: 4px;
+  padding: 2px 8px;
   font-size: 13px;
   line-height: 1;
 }
 
 .prisma-header-expand-chevron,
-.prisma-header-filters-toggle {
+.prisma-header-toolbar-toggle,
+.prisma-header-nav-toggle {
   display: none;
 }
 
@@ -1846,12 +1850,25 @@ button[class*=prisma-]:focus-visible {
   display: inline-flex;
 }
 
-.workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-view-filter-bar) .prisma-header-filters-toggle {
+.workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-view-filter-bar) .prisma-header-toolbar-toggle,
+.workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-view-filter-bar) .prisma-header-nav-toggle {
   display: inline-flex;
 }
 
 @media (width <= 768px) {
-  .prisma-view-filter-bar[data-collapsed=true] {
+  .workspace-leaf-content[data-prisma-view-toolbar=collapsed] .prisma-view-header-left:has(.prisma-view-filter-bar),
+  .workspace-leaf-content[data-prisma-view-toolbar=collapsed] .prisma-view-header-row:has(.prisma-heatmap-mode-group),
+  .workspace-leaf-content[data-prisma-view-toolbar=collapsed] .prisma-gantt-toolbar-left,
+  .workspace-leaf-content[data-prisma-view-toolbar=collapsed] .prisma-gantt-toolbar-right {
+    display: none;
+  }
+  .workspace-leaf-content[data-prisma-view-nav=hidden] .prisma-heatmap-controls,
+  .workspace-leaf-content[data-prisma-view-nav=hidden] .prisma-timeline-nav-date-group,
+  .workspace-leaf-content[data-prisma-view-nav=hidden] .prisma-gantt-nav {
+    display: none;
+  }
+  .workspace-leaf-content[data-prisma-view-toolbar=collapsed][data-prisma-view-nav=hidden] .prisma-view-header-row:has(.prisma-view-filter-bar),
+  .workspace-leaf-content[data-prisma-view-toolbar=collapsed][data-prisma-view-nav=hidden] .prisma-gantt-toolbar {
     display: none;
   }
   .workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden)):not(:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-calendar-container)) .prisma-capacity-indicator-host {
