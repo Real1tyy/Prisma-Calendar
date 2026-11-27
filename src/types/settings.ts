@@ -805,6 +805,20 @@ const CalendarSettingsSchema = z
 				"Which events the Reflection tab steps through when it opens. Switching it in the tab lasts until you close the view."
 			)
 			.meta({ title: "Reflection tab: default events", enumLabels: REFLECTION_SCOPE_LABELS }),
+		reflectionCollapseDisplayProperties: z
+			.boolean()
+			.catch(false)
+			.describe(
+				"Start the Properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view."
+			)
+			.meta({ title: "Reflection tab: collapse properties" }),
+		reflectionCollapseOtherProperties: z
+			.boolean()
+			.catch(true)
+			.describe(
+				"Start the Other properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view."
+			)
+			.meta({ title: "Reflection tab: collapse other properties" }),
 		contextMenuItems: z.array(ContextMenuItemSchema).catch([...DEFAULT_CONTEXT_MENU_ITEMS]), // Legacy: simple list of enabled item IDs (kept for backward compatibility)
 		contextMenuState: ContextMenuStateSchema.optional().catch(undefined), // Persisted context menu state (order, renames, icons, colors)
 		ganttContextMenuState: ContextMenuStateSchema.optional().catch(undefined), // Persisted gantt bar context menu state
