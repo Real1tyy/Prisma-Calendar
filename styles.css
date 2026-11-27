@@ -4219,6 +4219,7 @@ button[class*=prisma-]:focus-visible {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+  padding-top: 12px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--background-modifier-border);
 }
@@ -4238,6 +4239,7 @@ button[class*=prisma-]:focus-visible {
   background-color: var(--color-green);
   box-shadow: 0 0 8px var(--color-green);
   flex-shrink: 0;
+  margin-inline-start: 8px;
 }
 .prisma-active-session-status-dot.prisma-paused {
   background-color: var(--color-orange);
