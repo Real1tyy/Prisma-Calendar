@@ -1694,7 +1694,9 @@ button[class*=prisma-]:focus-visible {
 .prisma-virtual-events-action-btn:hover {
   background: var(--interactive-hover);
 }
-.prisma-virtual-events-empty {
+
+.prisma-virtual-events-block-empty,
+.prisma-deleted-events-block-empty {
   color: var(--text-muted);
   font-style: italic;
 }
