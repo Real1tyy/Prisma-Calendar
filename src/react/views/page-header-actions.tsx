@@ -141,7 +141,7 @@ const ACTION_SPECS: readonly ActionSpec[] = [
 	{
 		id: "restore-minimized",
 		commandId: FULL_COMMAND_IDS.RESTORE_MINIMIZED_MODAL,
-		label: "Restore Minimized Modal",
+		label: "Restore Event Modal",
 		icon: "maximize-2",
 	},
 	{
