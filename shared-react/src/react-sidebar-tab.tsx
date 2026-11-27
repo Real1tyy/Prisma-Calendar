@@ -1,6 +1,7 @@
 import type { SidebarTabContext, SidebarTabRender } from "@real1ty/obsidian-plugins";
 import type { WorkspaceLeaf } from "obsidian";
 import { createElement, type ComponentType } from "react";
+import type { Observable } from "rxjs";
 
 import { useObservable } from "./hooks/reactive/use-observable";
 import { renderReactInline, type RenderReactInlineOptions } from "./react-inline";
@@ -10,6 +11,11 @@ export interface SidebarTabProps {
 	context: SidebarTabContext;
 	/** The sidebar leaf hosting the tab. */
 	leaf: WorkspaceLeaf;
+	/**
+	 * Emits when the user navigated to the tab on purpose (its `Show` command) —
+	 * subscribe with `useSubscription` to move focus to the tab's primary input.
+	 */
+	focus$: Observable<void>;
 }
 
 /**
@@ -25,7 +31,7 @@ export function reactSidebarTab(
 	return (el, ctx) => {
 		function SidebarTabHost() {
 			const context = useObservable(ctx.context$, ctx.context);
-			return createElement(Component, { context, leaf: ctx.leaf });
+			return createElement(Component, { context, leaf: ctx.leaf, focus$: ctx.focus$ });
 		}
 		return renderReactInline(el, createElement(SidebarTabHost), ctx.app, options);
 	};

@@ -45,6 +45,20 @@ export function extension(...extensions: string[]): SidebarTabMatcher {
 	return (ctx) => ctx.file !== null && wanted.includes(ctx.file.extension.toLowerCase());
 }
 
+/**
+ * The main-area view currently renders an element matching `selector` (and
+ * `filter`, when given) — for tabs that belong to a component rather than a
+ * view type or file, such as a Bases view or a code block embedded in a note.
+ * The DOM changes without a workspace event, so the component calls the tab's
+ * `refresh()` when it mounts and unmounts.
+ */
+export function renders(selector: string, filter?: (el: Element) => boolean): SidebarTabMatcher {
+	return (ctx) => {
+		const found = ctx.view?.containerEl.querySelectorAll(selector) ?? [];
+		return filter ? Array.from(found).some(filter) : found.length > 0;
+	};
+}
+
 /** Escape hatch: any predicate over the context. */
 export function matches(predicate: (ctx: SidebarTabContext) => boolean): SidebarTabMatcher {
 	return predicate;
