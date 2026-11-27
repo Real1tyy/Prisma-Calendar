@@ -9278,8 +9278,8 @@ div.vis-tooltip {
 }
 .prisma-reflection-title {
   margin: 0;
-  font-size: var(--h2-size);
-  line-height: 1.25;
+  font-size: var(--h1-size);
+  line-height: 1.2;
 }
 .prisma-reflection-title-row {
   display: flex;
@@ -9299,12 +9299,31 @@ div.vis-tooltip {
   min-width: 0;
   height: auto;
   padding: 0 var(--size-4-1);
-  font-size: var(--h2-size);
-  font-weight: var(--h2-weight, var(--font-bold));
-  line-height: 1.25;
+  font-size: var(--h1-size);
+  font-weight: var(--h1-weight, var(--font-bold));
+  line-height: 1.2;
+}
+.prisma-reflection-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--size-4-1) var(--size-4-3);
 }
 .prisma-reflection-time {
+  font-size: 1.6em;
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--text-normal);
+}
+.prisma-reflection-duration {
+  font-size: var(--font-ui-medium);
   color: var(--text-muted);
+}
+.prisma-reflection-props-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--size-4-2);
 }
 .prisma-reflection-categories {
   display: flex;
@@ -9410,11 +9429,25 @@ div.vis-tooltip {
   .prisma-reflection-scope-option {
     flex: 1 1 0;
   }
+  .prisma-reflection-card-header {
+    align-items: center;
+    text-align: center;
+  }
+  .prisma-reflection-title-row {
+    align-self: stretch;
+  }
+  .prisma-reflection-title-row, .prisma-reflection-when, .prisma-reflection-categories {
+    justify-content: center;
+  }
   .prisma-reflection-title {
-    font-size: var(--h3-size);
+    font-size: var(--h2-size);
   }
   .prisma-reflection .prisma-reflection-title-input {
-    font-size: var(--h3-size);
+    font-size: var(--h2-size);
+    text-align: center;
+  }
+  .prisma-reflection-time {
+    font-size: 1.45em;
   }
   .prisma-reflection-title-action {
     min-width: 44px;
