@@ -4265,9 +4265,20 @@ button[class*=prisma-]:focus-visible {
   text-align: left;
 }
 .prisma-active-session-notes {
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  height: clamp(6rem, 100dvh - 560px, 6rem + 100px);
-  resize: vertical;
+  height: clamp(8rem, 100dvh - 560px, 8rem + 100px);
+}
+.prisma-active-session-notes .prisma-markdown-note-input {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.prisma-active-session-notes .prisma-markdown-note-input-editor,
+.prisma-active-session-notes .prisma-markdown-note-input-raw {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 .prisma-active-session-footer {
   display: flex;
