@@ -1,34 +1,34 @@
+import type { ReactCodeBlockOptions } from "@real1ty/obsidian-plugins-react";
 import { Notice } from "obsidian";
 
+import { CSS_PREFIX, VIRTUAL_EVENTS_CODE_FENCE } from "../constants";
 import type { CalendarBundle } from "../core/calendar-bundle";
-import { buildVirtualEventRows, parseVirtualEventsSource } from "../core/virtual-events-view-model";
+import { buildVirtualEventRows } from "../core/virtual-events-view-model";
 import type CustomCalendarPlugin from "../main";
 import { VirtualEventsBlock } from "../react/views/virtual-events-block";
-import { ReactCodeBlockChild } from "./react-code-block";
+import { VirtualEventsFileSchema, type VirtualEventData } from "../types/calendar";
 
-export function createVirtualEventsBlock(
-	el: HTMLElement,
-	source: string,
-	sourcePath: string,
-	plugin: CustomCalendarPlugin
-): ReactCodeBlockChild {
-	const bundle = findBundle(plugin, sourcePath);
-	const rows = buildVirtualEventRows(parseVirtualEventsSource(source), bundle?.settingsStore.currentSettings);
-
-	const withBundle = (action: (b: CalendarBundle) => Promise<unknown>): void => {
-		if (bundle) void action(bundle);
-		else new Notice("No calendar found for this file");
+export function virtualEventsCodeBlock(plugin: CustomCalendarPlugin): ReactCodeBlockOptions<VirtualEventData[]> {
+	return {
+		fence: VIRTUAL_EVENTS_CODE_FENCE,
+		schema: VirtualEventsFileSchema,
+		emptyValue: [],
+		cssPrefix: CSS_PREFIX,
+		render: (events, { sourcePath }) => {
+			const bundle = findBundle(plugin, sourcePath);
+			const withBundle = (action: (b: CalendarBundle) => Promise<unknown>): void => {
+				if (bundle) void action(bundle);
+				else new Notice("No calendar found for this file");
+			};
+			return (
+				<VirtualEventsBlock
+					rows={buildVirtualEventRows(events, bundle?.settingsStore.currentSettings)}
+					onMakeReal={(row) => withBundle((b) => b.convertToReal(row.id))}
+					onShow={(row) => withBundle((b) => b.navigateToEvent(row.start, row.id))}
+				/>
+			);
+		},
 	};
-
-	return new ReactCodeBlockChild(
-		el,
-		plugin.app,
-		<VirtualEventsBlock
-			rows={rows}
-			onMakeReal={(row) => withBundle((b) => b.convertToReal(row.id))}
-			onShow={(row) => withBundle((b) => b.navigateToEvent(row.start, row.id))}
-		/>
-	);
 }
 
 function findBundle(plugin: CustomCalendarPlugin, sourcePath: string): CalendarBundle | null {
