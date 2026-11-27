@@ -1840,6 +1840,28 @@ button[class*=prisma-]:focus-visible {
   display: inline-flex;
 }
 
+.prisma-header-tabs-toggle-host {
+  display: contents;
+}
+
+.prisma-header-tabs-toggle {
+  display: none;
+  flex-shrink: 0;
+  margin-left: 6px;
+  padding: 2px 10px;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden)):not(:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-calendar-container)) .prisma-header-tabs-toggle {
+  display: inline-flex;
+}
+@media (width <= 768px) {
+  .workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden)):not(:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-calendar-container)) .prisma-capacity-indicator-host {
+    display: none;
+  }
+}
+
 .prisma-settings-search {
   margin-left: auto;
   flex-shrink: 0;

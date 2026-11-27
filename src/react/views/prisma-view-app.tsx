@@ -32,6 +32,7 @@ import { buildDashboardChildren } from "./dashboard-tab";
 import { DualDailyTab, type DualDailyTabHandle } from "./dual-daily-tab";
 import { GanttTab } from "./gantt-tab";
 import { HeaderExpandChevron } from "./header-expand-chevron";
+import { HeaderTabsToggle, TAB_BAR_COLLAPSE_STORAGE_KEY } from "./header-tabs-toggle";
 import { HeatmapMonthlyStatsTab, type HeatmapMonthlyStatsTabHandle } from "./heatmap-monthly-stats-tab";
 import { HeatmapTab, type HeatmapTabHandle } from "./heatmap-tab";
 import { makeReactTab } from "./make-react-tab";
@@ -302,6 +303,7 @@ function setupTabbedContainer({
 			// button drives the handle), so the container must not render a second
 			// chip above the header.
 			showMobileTabBarToggle: false,
+			tabBarCollapseStorageKey: TAB_BAR_COLLAPSE_STORAGE_KEY,
 			app,
 			...(savedState ? { currentState: savedState } : {}),
 			defaults: defaultState,
@@ -372,6 +374,7 @@ function setupTitleWidgets(titleContainer: HTMLElement, mountCtx: MountCtx, view
 			cls("header-expand-chevron-host"),
 			<HeaderExpandChevron onExpand={() => viewRef.calendarComponent?.expandHeader()} />
 		),
+		mountTitleWidget(titleContainer, mountCtx, cls("header-tabs-toggle-host"), <HeaderTabsToggle />),
 	];
 	return () => {
 		for (const teardown of teardowns) teardown();

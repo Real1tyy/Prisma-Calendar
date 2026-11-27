@@ -293,3 +293,33 @@
 	display: inline-flex;
 }
 
+// Tabs other than the calendar have no toolbar of their own, so on a phone their
+// Tabs toggle sits in the view header, where the capacity readout (a calendar
+// figure) gives way to it. The toggle renders only at mobile width.
+.prisma-header-tabs-toggle-host {
+	display: contents;
+}
+
+.prisma-header-tabs-toggle {
+	display: none;
+	flex-shrink: 0;
+	margin-left: 6px;
+	padding: 2px 10px;
+	font-size: 13px;
+	line-height: 1;
+}
+
+.workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden)):not(
+		:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-calendar-container)
+	) {
+	.prisma-header-tabs-toggle {
+		display: inline-flex;
+	}
+
+	@media (width <= 768px) {
+		.prisma-capacity-indicator-host {
+			display: none;
+		}
+	}
+}
+
