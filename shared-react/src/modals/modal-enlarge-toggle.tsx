@@ -43,6 +43,10 @@ export function ModalEnlargeToggle({ modalEl, scope }: ModalEnlargeToggleProps) 
 			aria-label={label}
 			aria-pressed={enlarged}
 			title={label}
+			// Keep focus in the field being typed into: the toggle sits outside the
+			// modal content, so focusing it would also put the content's own
+			// keyboard handlers (Ctrl/Cmd+Enter to save) out of reach.
+			onMouseDown={(event) => event.preventDefault()}
 			onClick={() => setEnlarged((value) => !value)}
 			data-testid={tid("enlarge-toggle")}
 		>
