@@ -77,6 +77,8 @@ export const CalendarSettingsReact = memo(function CalendarSettingsReact({ setti
 	return (
 		<>
 			{section("Views", VIEW_FIELDS)}
+			{section("Navigation", ["enableKeyboardNavigation"])}
+			{section("Untracked events sidebar", ["showUntrackedSidebar", "untrackedSidebarPlacement"])}
 			<DayCellColoringSection settingsStore={settingsStore} />
 			{section("Event appearance", APPEARANCE_FIELDS)}
 			{section("Sticky & layout", LAYOUT_FIELDS, STEP_OVERRIDES)}

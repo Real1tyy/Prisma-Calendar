@@ -27,16 +27,17 @@ See [Filtering](../organization/filtering.md) for expression syntax and examples
 The panel is a tab in Obsidian's sidebar that belongs to its calendar:
 
 - **It appears while the calendar is open.** As long as a calendar is the view in your main area, its panel is in the sidebar. Open a note, a canvas or anything else and the panel is removed; switch back to the calendar and it returns. Clicking into the panel itself doesn't count as leaving the calendar.
-- **Each calendar has its own.** With several calendars, you see the panel of the calendar you're looking at, listing only that calendar's untracked events.
-- **On by default, on the right.** Choose the side, or turn the panel off, in **Settings → General**:
+- **Bases calendars get it too.** A [Bases calendar](../views/bases-calendar-view.md) set to a calendar shows that calendar's panel, whether you open the `.base` file or a note that embeds it. Switch the base to another view and the panel is removed. Dragging rows onto a Bases calendar isn't supported; schedule from the calendar view.
+- **Each calendar has its own.** With several calendars, you see the panel of the calendar you're looking at, listing only that calendar's untracked events. The tab's tooltip names it: **Untracked events (Main Calendar)**.
+- **On by default, on the right.** Choose the side, or turn the panel off, in **Settings → Calendar → Untracked events sidebar**:
   - **Show untracked events sidebar** — on or off.
-  - **Untracked events sidebar** — **Left sidebar** or **Right sidebar**.
+  - **Sidebar placement** — **Left sidebar** or **Right sidebar**.
 
   Both take effect immediately: switching sides moves the open panel, and turning it off removes it.
-- **Toggle it from the keyboard.** The **"Toggle untracked events sidebar"** command turns the setting on or off for the calendar you're viewing. Turning it on also opens the sidebar if it is collapsed.
-- **Close it for now.** Closing the tab hides the panel until you next come back to the calendar; the setting stays on.
+- **Jump to it from the keyboard.** Each calendar has a **"Show untracked events (Main Calendar)"** command (named after the calendar). It opens the sidebar if it is collapsed, brings the panel to the front if another tab is showing, and puts the cursor in the search box. If the panel is already in front, it does nothing. Bind it to a hotkey in **Settings → Hotkeys**.
+- **Close it for now.** Closing the tab hides the panel until you next come back to the calendar or run its **Show** command; the setting stays on.
 
-The panel appears in the sidebar without opening a collapsed sidebar or taking focus away from the calendar. On a phone it sits in the sidebar drawer — swipe the drawer open to see it.
+When the panel appears, it comes to the front of an open sidebar but never opens a collapsed one, and the calendar keeps the keyboard focus. On a phone it sits in the sidebar drawer — swipe the drawer open to see it, or run the **Show** command.
 
 Each row shows:
 - Event title (ZettelID stripped for clean display)
@@ -55,8 +56,6 @@ A **"+ Create untracked event"** button at the top of the panel opens the create
 ### Start Tracking
 
 Hover over any untracked event to reveal a **▶** button on the right side. Clicking it converts the untracked event into a full timed event and starts the time tracker. Any currently running time tracker session is automatically stopped first.
-
-Requires the time tracker to be enabled in **Settings → Time Tracker → Enable Time Tracker**.
 
 ### Double-Click to Open
 

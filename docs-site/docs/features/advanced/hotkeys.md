@@ -285,13 +285,14 @@ The **Open Current Note in Calendar** command provides quick navigation from any
 -   **Function**: Opens a modal listing all events marked as skipped
 -   **Features**: Quickly enable, navigate to, or open skipped events
 
-### Toggle Untracked Events Sidebar
+### Show Untracked Events (calendar name)
 
--   **Function**: Turns the untracked events sidebar panel on or off for the calendar you're viewing
+-   **Function**: Navigates to the untracked events sidebar panel of the calendar you're viewing. There is one command per calendar, named after it — for example **Show untracked events (Main Calendar)**
 -   **Features**:
-    -   Flips **Settings → General → Show untracked events sidebar**, so the choice is remembered
-    -   Turning it on also opens a collapsed sidebar so you see the panel right away
-    -   Quick keyboard access without using the mouse
+    -   Opens the sidebar if it is collapsed and brings the panel to the front if another tab is showing
+    -   Puts the cursor in the panel's search box
+    -   Does nothing if the panel is already in front
+    -   Available while that calendar (or a Bases calendar set to it) is open and its sidebar is turned on in **Settings → Calendar → Untracked events sidebar**
 -   **See Also**: [Untracked Events documentation](../events/untracked-events.md)
 
 ### Show Disabled Recurring Events

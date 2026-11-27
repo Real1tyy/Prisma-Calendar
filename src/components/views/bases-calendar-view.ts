@@ -11,6 +11,7 @@ import type { CalendarBundle } from "../../core/calendar-bundle";
 import { PRO_FEATURES } from "../../core/license";
 import type CustomCalendarPlugin from "../../main";
 import { openBatchFrontmatterModal, openCategoryAssignModal } from "../../react/modals";
+import { BASES_CALENDAR_ID_ATTR } from "../../react/views/untracked-events-sidebar";
 import type { CalendarEventData, ExtendedButtonInput, FCPrismaEventInput } from "../../types/calendar";
 import type { SingleCalendarConfig } from "../../types/settings";
 import { isBatchSelectable, isFileBackedEvent } from "../../utils/events/classification";
@@ -118,6 +119,10 @@ class PrismaBasesView extends BasesView {
 	}
 
 	private destroyCalendar(): void {
+		// The container outlives the calendar until Obsidian removes it, so drop the
+		// marker first: the untracked tab's rule must stop matching right away.
+		this.calendarContainerEl?.removeAttribute(BASES_CALENDAR_ID_ATTR);
+		if (this.currentBundleId) this.plugin.getBundleById(this.currentBundleId)?.refreshUntrackedSidebar();
 		this.batchSelectionManager = null;
 		this.calendar?.destroy();
 		this.calendar = null;
@@ -180,6 +185,7 @@ class PrismaBasesView extends BasesView {
 		if (!this.calendar) {
 			this.initializeCalendar(bundle);
 			this.currentBundleId = bundle.calendarId;
+			bundle.refreshUntrackedSidebar();
 		}
 
 		if (!this.calendar || !this.colorEvaluator) return;
@@ -241,7 +247,10 @@ class PrismaBasesView extends BasesView {
 	private initializeCalendar(bundle: CalendarBundle): void {
 		this.containerEl.empty();
 
-		this.calendarContainerEl = this.containerEl.createDiv({ cls: cls("calendar-container") });
+		this.calendarContainerEl = this.containerEl.createDiv({
+			cls: cls("calendar-container"),
+			attr: { [BASES_CALENDAR_ID_ATTR]: bundle.calendarId },
+		});
 
 		this.colorEvaluator = new ColorEvaluator<SingleCalendarConfig>(bundle.settingsStore.settings$);
 		this.calendarIconCache = buildCalendarIconCache(bundle);

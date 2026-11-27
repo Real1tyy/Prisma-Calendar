@@ -2790,7 +2790,7 @@
 							},
 							"showUntrackedSidebar": {
 								"default": true,
-								"description": "Show the untracked events panel in a sidebar while this calendar is open. It is removed when you switch to anything else.",
+								"description": "Show the untracked events panel in a sidebar while this calendar, or a Bases calendar set to it, is open. It is removed when you switch to anything else.",
 								"title": "Show untracked events sidebar",
 								"type": "boolean"
 							},
@@ -3013,7 +3013,7 @@
 									"left": "Left sidebar",
 									"right": "Right sidebar"
 								},
-								"title": "Untracked events sidebar",
+								"title": "Sidebar placement",
 								"type": "string"
 							},
 							"virtualEventsFileName": {
@@ -5513,7 +5513,7 @@
 							},
 							"showUntrackedSidebar": {
 								"default": true,
-								"description": "Show the untracked events panel in a sidebar while this calendar is open. It is removed when you switch to anything else.",
+								"description": "Show the untracked events panel in a sidebar while this calendar, or a Bases calendar set to it, is open. It is removed when you switch to anything else.",
 								"title": "Show untracked events sidebar",
 								"type": "boolean"
 							},
@@ -5736,7 +5736,7 @@
 									"left": "Left sidebar",
 									"right": "Right sidebar"
 								},
-								"title": "Untracked events sidebar",
+								"title": "Sidebar placement",
 								"type": "string"
 							},
 							"virtualEventsFileName": {

@@ -426,14 +426,9 @@ export class CalendarBundle {
 		}
 	}
 
-	/**
-	 * Flip the persisted setting; the sidebar tab registry follows it live. Turning
-	 * it on is an explicit request, so the panel is revealed even into a collapsed sidebar.
-	 */
-	async toggleUntrackedSidebar(): Promise<void> {
-		const show = !this.settingsStore.currentSettings.showUntrackedSidebar;
-		await this.settingsStore.updateSettings((s) => ({ ...s, showUntrackedSidebar: show }));
-		if (show) await this.untrackedSidebarTab?.reveal();
+	/** A Bases calendar showing this bundle mounted or unmounted; no workspace event says so. */
+	refreshUntrackedSidebar(): void {
+		this.untrackedSidebarTab?.refresh();
 	}
 
 	async activateCalendarView(): Promise<void> {

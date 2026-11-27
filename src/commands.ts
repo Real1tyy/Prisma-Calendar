@@ -201,10 +201,6 @@ export function registerPrismaCalendarCommands(plugin: CustomCalendarPlugin): vo
 	addCalendarViewCommand(COMMAND_IDS.SHOW_FILTERED_EVENTS, "Show filtered events", (view) =>
 		openFilteredEventsModal(view.app, view.getBundle(), view.filteredEvents)
 	);
-	// The id predates the sidebar (it toggled the retired ⋮ dropdown); kept so bound hotkeys survive.
-	addCalendarViewCommand(COMMAND_IDS.SHOW_UNTRACKED_EVENTS, "Toggle untracked events sidebar", (view) => {
-		void view.getBundle().toggleUntrackedSidebar();
-	});
 	addCalendarViewCommand(COMMAND_IDS.GLOBAL_SEARCH, "Global event search", (view) =>
 		openGlobalSearchModal(view.app, view.getBundle(), view)
 	);
