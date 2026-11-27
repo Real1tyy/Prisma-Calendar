@@ -102,6 +102,7 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef, calendarIn
 			other: settings.reflectionCollapseOtherProperties,
 		};
 	});
+	const [filtersOpen, setFiltersOpen] = useState(false);
 	const toggleSection = useCallback((section: ReflectionPropertySection, next: boolean) => {
 		setCollapsed((prev) => ({ ...prev, [section]: next }));
 	}, []);
@@ -261,8 +262,21 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef, calendarIn
 					>
 						Today
 					</button>
+					{/* Phone only (see _reflection.scss): the scope switch folds behind it to save a row. */}
+					<button
+						type="button"
+						className={cls("reflection-filter-toggle")}
+						aria-label="Filter events"
+						title="Filter events"
+						aria-expanded={filtersOpen}
+						data-filtered={scope !== "both"}
+						onClick={() => setFiltersOpen((open) => !open)}
+						data-testid={tid("reflection-filter-toggle")}
+					>
+						<ObsidianIcon icon="filter" />
+					</button>
 				</div>
-				<div className={cls("reflection-scope")} role="group" aria-label="Events to include">
+				<div className={cls("reflection-scope")} role="group" aria-label="Events to include" data-open={filtersOpen}>
 					{ReflectionScopeSchema.options.map((option) => (
 						<button
 							key={option}

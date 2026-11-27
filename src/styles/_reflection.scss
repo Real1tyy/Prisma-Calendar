@@ -75,6 +75,11 @@
 		padding: var(--size-4-1) var(--size-4-2);
 	}
 
+	// The scope switch always shows on a wide pane; only a phone folds it.
+	&-filter-toggle {
+		display: none;
+	}
+
 	&-scope {
 		display: inline-flex;
 		border: 1px solid var(--background-modifier-border);
@@ -298,8 +303,31 @@
 			cursor: pointer;
 		}
 
+		// Folded by default to give the note the row; the toggle after Today opens it.
 		&-scope {
 			align-self: stretch;
+
+			&[data-open="false"] {
+				display: none;
+			}
+		}
+
+		&-filter-toggle {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			min-width: 44px;
+			min-height: 44px;
+			padding: var(--size-4-1) var(--size-4-2);
+
+			&[aria-expanded="true"] {
+				background: var(--background-modifier-active-hover);
+			}
+
+			// A folded filter that is narrowing the day stays visible through the icon.
+			&[data-filtered="true"] {
+				color: var(--interactive-accent);
+			}
 		}
 
 		&-scope-option {
