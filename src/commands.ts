@@ -332,7 +332,7 @@ export function registerPrismaCalendarCommands(plugin: CustomCalendarPlugin): vo
 	// retires this command in favour of the modal registry's restore commands.
 	plugin.addCommand({
 		id: COMMAND_IDS.RESTORE_MINIMIZED_MODAL,
-		name: "Restore minimized event modal",
+		name: "Restore event modal",
 		checkCallback: (checking: boolean) => {
 			if (!MinimizedModalManager.hasMinimizedModal() || MinimizedModalManager.isSessionActive()) return false;
 			if (!checking) MinimizedModalManager.restoreModal(plugin.app, plugin.calendarBundles);
@@ -341,8 +341,8 @@ export function registerPrismaCalendarCommands(plugin: CustomCalendarPlugin): vo
 	});
 
 	plugin.addCommand({
-		id: COMMAND_IDS.OPEN_TIME_TRACKING_SESSION,
-		name: "Open time-tracking session",
+		id: COMMAND_IDS.RESTORE_TIME_TRACKING_SESSION,
+		name: "Restore time-tracking session",
 		checkCallback: (checking: boolean) => {
 			if (!MinimizedModalManager.isSessionActive()) return false;
 			if (!checking) MinimizedModalManager.openActiveSession(plugin.app, plugin.calendarBundles);

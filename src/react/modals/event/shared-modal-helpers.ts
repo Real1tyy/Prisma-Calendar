@@ -63,7 +63,7 @@ export function saveMinimizedModalState(
 ): void {
 	const state = buildMinimizedState(values, { modalType, filePath, originalFrontmatter, bundle });
 	MinimizedModalManager.saveState(state, bundle);
-	new Notice("Modal minimized. Run command: restore minimized event modal");
+	new Notice("Modal minimized. Run command: Restore event modal");
 }
 
 export function openSavePresetFlow(
