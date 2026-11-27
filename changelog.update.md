@@ -1,3 +1,7 @@
+### Added
+
+- **Pinch to zoom**: On a phone or tablet, spread two fingers on the day or week grid to zoom in and pinch them together to zoom out. One long pinch steps through your zoom levels, and the time between your fingers stays in place. See [Calendar View](/docs/features/calendar/calendar-view#zoom-level).
+
 ### Improved
 
 - **Time Tracker & Active Session Control**: Decoupled the stopwatch from the general Create/Edit Event modal into a dedicated **Active Session Control** workflow:
