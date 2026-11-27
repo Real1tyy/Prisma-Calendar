@@ -9,6 +9,7 @@ import {
 	FrontmatterPropagationDebouncer,
 	getISOTimePart,
 	getObsidianLinkPath,
+	isObsidianLink,
 	perf,
 	pickCanonicalDuplicate,
 	rebuildPhysicalInstanceFilename,
@@ -514,6 +515,7 @@ export class RecurringEventManager extends DebouncedNotifier {
 	}
 
 	private resolvePhysicalSourcePath(sourceLink: string, instancePath: string): string | null {
+		if (!isObsidianLink(sourceLink)) return null;
 		const linkPath = getObsidianLinkPath(sourceLink);
 		const sourceFile = this.app.metadataCache.getFirstLinkpathDest(linkPath, instancePath);
 		return sourceFile?.path || null;

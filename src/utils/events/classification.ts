@@ -1,3 +1,5 @@
+import { isObsidianLink } from "@real1ty/obsidian-plugins";
+
 import { isAnyVirtual, type EventKind, type VirtualKind } from "../../types/calendar";
 import type { Frontmatter } from "../../types/index";
 import type { SingleCalendarConfig } from "../../types/settings";
@@ -32,6 +34,20 @@ export function isRecurringEventKind(kind: EventKind): boolean {
 
 export function isHolidayEvent(event: ClassifiableEvent): boolean {
 	return getVirtualKind(event) === "holiday";
+}
+
+/**
+ * True when a non-source event's `sourceProp` holds an Obsidian wikilink (`[[...]]`).
+ * Plain strings such as external `Source: plaud_api` tags must not be treated as
+ * physical recurring instances.
+ */
+export function hasPhysicalRecurringSourceLink(
+	frontmatter: Frontmatter | undefined,
+	settings: Pick<SingleCalendarConfig, "sourceProp" | "rruleProp">
+): boolean {
+	if (!frontmatter || !settings.sourceProp) return false;
+	if (frontmatter[settings.rruleProp]) return false;
+	return isObsidianLink(frontmatter[settings.sourceProp]);
 }
 
 export function isFileBackedEvent(event: ClassifiableEvent): boolean {
