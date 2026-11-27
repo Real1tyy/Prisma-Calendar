@@ -33,6 +33,23 @@ export function clampLastDay(startDay: string, lastDay?: string | null): string 
 	return lastDay && lastDay >= startDay ? lastDay : startDay;
 }
 
+function parseDay(day: string): DateTime {
+	return DateTime.fromISO(day, WALL_CLOCK_PARSE_OPTS).startOf("day");
+}
+
+/** Inclusive number of days from `startDay` to its (clamped) last day — 1 for a single-day event. */
+export function inclusiveDayCount(startDay: string, lastDay?: string | null): number {
+	const start = parseDay(startDay);
+	const last = parseDay(clampLastDay(startDay, lastDay));
+	if (!start.isValid || !last.isValid) return 1;
+	return Math.round(last.diff(start, "days").days) + 1;
+}
+
+/** The inclusive last day (`YYYY-MM-DD`) of a `days`-long event starting on `startDay`. */
+export function lastDayForCount(startDay: string, days: number): string {
+	return toInternalISO(parseDay(startDay).plus({ days: Math.max(1, days) - 1 })).slice(0, 10);
+}
+
 /** Inclusive last day (`YYYY-MM-DD`) → stored exclusive end day: the day after. */
 export function exclusiveEndDay(startDay: string, lastDay?: string | null): string {
 	return allDayEnd(clampLastDay(startDay, lastDay)).slice(0, 10);

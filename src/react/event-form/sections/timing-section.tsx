@@ -3,7 +3,7 @@ import { memo, useCallback } from "react";
 import { useController, useWatch, type UseFormReturn } from "react-hook-form";
 
 import type { EventFormState } from "../../../components/modals/event/event-form-state";
-import { clampLastDay } from "../../../utils/dates/all-day";
+import { clampLastDay, inclusiveDayCount, lastDayForCount } from "../../../utils/dates/all-day";
 import { formatDateOnly, formatDateTimeForInput } from "../../../utils/format";
 import { PrismaCheckbox } from "../prisma-checkbox";
 import { PrismaSettingItem } from "../prisma-setting-item";
@@ -77,6 +77,26 @@ export const TimingSection = memo(function TimingSection({ form, showDurationFie
 		[onFill, startDateField, endDateField]
 	);
 
+	const dayCount = startDayField.value ? inclusiveDayCount(startDayField.value, endDayField.value) : 1;
+
+	// Moving the start keeps the span's length, so a single day stays a single day.
+	const handleStartDayChange = useCallback(
+		(value: string) => {
+			const previousCount = startDayField.value ? inclusiveDayCount(startDayField.value, endDayField.value) : 1;
+			startDayField.onChange(value);
+			if (value) endDayField.onChange(lastDayForCount(value, previousCount));
+		},
+		[startDayField, endDayField]
+	);
+
+	const setDayCount = useCallback(
+		(days: number) => {
+			if (!startDayField.value || !Number.isInteger(days) || days < 1) return;
+			endDayField.onChange(lastDayForCount(startDayField.value, days));
+		},
+		[startDayField, endDayField]
+	);
+
 	const fillPreviousCb = onFill ? () => handleFill("previous") : undefined;
 	const fillNextCb = onFill ? () => handleFill("next") : undefined;
 
@@ -143,7 +163,7 @@ export const TimingSection = memo(function TimingSection({ form, showDurationFie
 							type="date"
 							className="prisma-setting-item-control"
 							value={startDayField.value}
-							onChange={(e) => startDayField.onChange(e.target.value)}
+							onChange={(e) => handleStartDayChange(e.target.value)}
 							data-testid="prisma-event-control-date"
 						/>
 					</PrismaSettingItem>
@@ -157,6 +177,40 @@ export const TimingSection = memo(function TimingSection({ form, showDurationFie
 							data-testid="prisma-event-control-end-day"
 						/>
 					</PrismaSettingItem>
+					{showDurationField && (
+						<PrismaSettingItem name="Duration (days)" testId="prisma-event-field-duration-days">
+							<div className="prisma-duration-stepper">
+								<button
+									type="button"
+									className="prisma-duration-stepper-button"
+									aria-label="One day shorter"
+									disabled={dayCount <= 1}
+									onClick={() => setDayCount(dayCount - 1)}
+									data-testid="prisma-event-control-duration-days-decrement"
+								>
+									−
+								</button>
+								<input
+									type="number"
+									className="prisma-setting-item-control"
+									min={1}
+									step={1}
+									value={dayCount}
+									onChange={(e) => setDayCount(Number.parseInt(e.target.value, 10))}
+									data-testid="prisma-event-control-duration-days"
+								/>
+								<button
+									type="button"
+									className="prisma-duration-stepper-button"
+									aria-label="One day longer"
+									onClick={() => setDayCount(dayCount + 1)}
+									data-testid="prisma-event-control-duration-days-increment"
+								>
+									+
+								</button>
+							</div>
+						</PrismaSettingItem>
+					)}
 				</div>
 			)}
 		</>

@@ -746,7 +746,7 @@ export type PrismaCalendarGetSettingsOutput = {
 	 */
 	showDecimalHours: boolean;
 	/**
-	 * Display a duration in minutes field in the event creation/edit modal for quick editing. Changes to duration automatically update the end date, and vice versa.
+	 * Display a duration field in the event creation/edit modal for quick editing — minutes for timed events, days for all-day events. Changes to duration automatically update the end, and vice versa.
 	 */
 	showDurationField: boolean;
 	showDurationInTitle: ShowDurationInEventTitle;
@@ -2076,7 +2076,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 */
 		showDecimalHours?: boolean;
 		/**
-		 * Display a duration in minutes field in the event creation/edit modal for quick editing. Changes to duration automatically update the end date, and vice versa.
+		 * Display a duration field in the event creation/edit modal for quick editing — minutes for timed events, days for all-day events. Changes to duration automatically update the end, and vice versa.
 		 */
 		showDurationField?: boolean;
 		showDurationInTitle?: ShowDurationInEventTitle;
