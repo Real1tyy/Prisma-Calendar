@@ -139,6 +139,20 @@ const GeneralSettingsSchema = z
 				title: "Sidebar placement",
 				enumLabels: { left: "Left sidebar", right: "Right sidebar" },
 			}),
+		untrackedGroupByProperty: z
+			.string()
+			.catch("")
+			.describe(
+				"Group the untracked events panel by this frontmatter property (for example Status). Dragging an event onto another group writes that group's value. Leave empty for one list."
+			)
+			.meta({ title: "Group by property", placeholder: "e.g., Status" }),
+		untrackedGroupValues: z
+			.array(z.string())
+			.catch([])
+			.describe(
+				"Comma-separated values always shown as groups, in this order, even when empty — so you can drag events onto them. Other values found in your notes follow."
+			)
+			.meta({ title: "Group values" }),
 		locale: z
 			.enum(LOCALE_KEYS)
 			.catch("en")

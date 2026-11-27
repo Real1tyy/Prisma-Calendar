@@ -114,6 +114,7 @@ import { getFilePath, getVirtualKind } from "../utils/frontmatter/extended-props
 import { emitHover, getFileByPathOrThrow } from "../utils/obsidian";
 import { shouldUseMobileLayout } from "../utils/responsive";
 import { applyTrackingColors } from "../utils/tracking-colors";
+import { findUntrackedGroupAt, type UntrackedGroupValue } from "../utils/untracked-groups";
 import { findUntrackedSidebarPanel } from "../utils/untracked-sidebar";
 import { BatchSelectionManager } from "./batch-selection-manager";
 import {
@@ -2333,17 +2334,19 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private handleGlobalPointerUpForUntrackedDrop = (e: PointerEvent): void => {
 		if (!this.isDraggingCalendarEvent || !this.draggingCalendarEventFilePath) return;
 
-		if (!this.isOverUntrackedSidebar(e.clientX, e.clientY)) return;
-		void this.moveCalendarEventToUntracked(this.draggingCalendarEventFilePath);
+		// Only this calendar's own panel, open and not collapsed, takes the drop.
+		const panel = findUntrackedSidebarPanel(this.container.ownerDocument, this.bundle.calendarId);
+		if (!panel || !isPointInsideVisibleElement(e.clientX, e.clientY, panel)) return;
+		const group = findUntrackedGroupAt(this.container.ownerDocument, panel, e.clientX, e.clientY);
+		void this.moveCalendarEventToUntracked(this.draggingCalendarEventFilePath, group?.value);
 	};
 
-	/** This calendar's own untracked panel, open and not collapsed, lies under the point. */
-	private isOverUntrackedSidebar(x: number, y: number): boolean {
-		const panel = findUntrackedSidebarPanel(this.container.ownerDocument, this.bundle.calendarId);
-		return isPointInsideVisibleElement(x, y, panel);
-	}
-
-	private async moveCalendarEventToUntracked(filePath: string): Promise<void> {
+	/**
+	 * Unschedule the event; dropped on a group of a grouped panel, also give it
+	 * that group's value — one command, so one undo restores both
+	 * ([[spec-untracked-events-grouped-by-property]]).
+	 */
+	private async moveCalendarEventToUntracked(filePath: string, group?: UntrackedGroupValue): Promise<void> {
 		const settings = this.bundle.settingsStore.currentSettings;
 
 		const propertyUpdates = new Map<string, string | null>();
@@ -2352,6 +2355,8 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		propertyUpdates.set(settings.startDayProp, null);
 		propertyUpdates.set(settings.endDayProp, null);
 		propertyUpdates.set(settings.allDayProp, null);
+		const groupBy = settings.untrackedGroupByProperty.trim();
+		if (group !== undefined && groupBy) propertyUpdates.set(groupBy, group);
 
 		const command = updateFrontmatter(this.bundle, filePath, propertyUpdates);
 		await this.bundle.commandManager.executeCommand(command);

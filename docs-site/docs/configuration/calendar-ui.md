@@ -20,6 +20,8 @@ These settings control the calendar's view modes, time display, visual appearanc
 
 - **Show untracked events sidebar**: show the [untracked events panel](../features/events/untracked-events.md#the-sidebar-panel) in a sidebar while this calendar, or a Bases calendar set to it, is open (enabled by default). Applies immediately.
 - **Sidebar placement**: which sidebar the panel appears in — **Left sidebar** or **Right sidebar** (default). Switching moves the open panel immediately.
+- **Group by property**: a frontmatter property (for example `Status`) to [group the panel by](../features/events/untracked-events.md#grouping-by-a-property) — one tab and one collapsible section per value, and dragging a row between groups rewrites the property. Leave empty for a single flat list (default).
+- **Group values**: the values that always get a group, in this order, even when no event has them yet — for example `Todo`, `Doing`, `Done`. Any other value found in your notes gets its own group after these.
 
 ## Time Display
 
