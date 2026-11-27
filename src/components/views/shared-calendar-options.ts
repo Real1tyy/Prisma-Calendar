@@ -17,7 +17,7 @@ import {
 } from "../../types/calendar";
 import type { SingleCalendarConfig } from "../../types/settings";
 import { stripZ } from "../../utils/dates/iso";
-import { isBatchSelectable, isHolidayEvent } from "../../utils/events/classification";
+import { hasPhysicalRecurringSourceLink, isBatchSelectable, isHolidayEvent } from "../../utils/events/classification";
 import { resolveAllEventColors, resolveEventColor } from "../../utils/events/color";
 import { hashFrontmatter } from "../../utils/events/diff";
 import { cleanupTitle } from "../../utils/events/naming";
@@ -128,7 +128,7 @@ export function buildSharedEventContent(
 		const settings = deps.bundle.settingsStore.currentSettings;
 		const displayData = parseFCExtendedProps(event).frontmatterDisplayData;
 		const isSourceRecurring = displayData[settings.rruleProp];
-		const isPhysicalRecurring = displayData[settings.sourceProp];
+		const isPhysicalRecurring = hasPhysicalRecurringSourceLink(displayData, settings);
 		const holiday = isHolidayEvent(event);
 
 		const calendarIconCache = deps.getCalendarIconCache();

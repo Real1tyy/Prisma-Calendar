@@ -1,6 +1,7 @@
 import {
 	getObsidianLinkPath,
 	intoDate,
+	isObsidianLink,
 	MacroCommand,
 	parseIntoList,
 	toLocalISOString,
@@ -44,7 +45,7 @@ import { openEventEditModal } from "../react/modals/event/event-edit-modal";
 import { toEventModalData } from "../react/modals/event/shared-modal-helpers";
 import { isTimedEvent } from "../types";
 import { isTimeUnitAllowedForAllDay, type CalendarEvent, type EventKind } from "../types/calendar";
-import { getEventKind, isRecurringEventKind } from "../utils/events/classification";
+import { getEventKind, hasPhysicalRecurringSourceLink, isRecurringEventKind } from "../utils/events/classification";
 import { isEventDone, parseCustomDoneProperty } from "../utils/events/frontmatter";
 import { findAdjacentEvent } from "../utils/events/matching";
 import { getEventName } from "../utils/events/naming";
@@ -176,7 +177,7 @@ export class EventContextMenu {
 						return isNormal && !!filePath && !!targetEl && !!containerEl;
 					case "goToSource":
 					case "editSourceEvent":
-						return isPhysical || kind === "virtual";
+						return (isPhysical && hasPhysicalRecurringSourceLink(frontmatter, settings)) || kind === "virtual";
 					case "editEvent":
 						return kind !== "virtual";
 					case "moveToCalendar":
@@ -570,7 +571,7 @@ export class EventContextMenu {
 			const frontmatter = event.extendedProps?.frontmatterDisplayData;
 			const sourceLink = frontmatter?.[settings.sourceProp];
 
-			if (!sourceLink || typeof sourceLink !== "string") return null;
+			if (!sourceLink || typeof sourceLink !== "string" || !isObsidianLink(sourceLink)) return null;
 
 			const linkPath = getObsidianLinkPath(sourceLink);
 			const sourceFile = this.app.metadataCache.getFirstLinkpathDest(linkPath, event.extendedProps?.filePath || "");

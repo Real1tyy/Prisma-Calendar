@@ -11,7 +11,7 @@ import { TFile, type App } from "obsidian";
 import { cls, CONNECTION_PATH_ATTR } from "../constants";
 import type { CalendarEventData } from "../types/calendar";
 import type { SingleCalendarConfig } from "../types/settings";
-import { isHolidayEvent } from "../utils/events/classification";
+import { hasPhysicalRecurringSourceLink, isHolidayEvent } from "../utils/events/classification";
 import { resolveTextColor } from "../utils/events/color";
 import { cleanupTitle } from "../utils/events/naming";
 import { buildEventTooltip } from "../utils/format";
@@ -206,7 +206,7 @@ export function renderEventContent(arg: EventContentArg, context: EventRenderCon
 
 	const displayData = event.extendedProps["frontmatterDisplayData"] as Record<string, unknown> | undefined;
 	const isSourceRecurring = displayData?.[settings.rruleProp];
-	const isPhysicalRecurring = displayData?.[settings.sourceProp];
+	const isPhysicalRecurring = hasPhysicalRecurringSourceLink(displayData, settings);
 	const holiday = isHolidayEvent(event);
 
 	const { userIcon, integrationIcon } = getEventIcon(event, settings, calendarIconCache);
