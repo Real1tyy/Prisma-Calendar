@@ -35,6 +35,7 @@ import { HeatmapTab, type HeatmapTabHandle } from "./heatmap-tab";
 import { makeReactTab } from "./make-react-tab";
 import { MonthlyCalendarStatsTab, type MonthlyCalendarStatsTabHandle } from "./monthly-calendar-stats-tab";
 import { buildPageHeaderActions, DEFAULT_ORDERED_ACTION_IDS } from "./page-header-actions";
+import { ReflectionTab, type ReflectionTabHandle } from "./reflection/reflection-tab";
 import { TimelineTab } from "./timeline-tab";
 
 const DEFAULT_VISIBLE_TAB_IDS: readonly string[] = [
@@ -45,6 +46,7 @@ const DEFAULT_VISIBLE_TAB_IDS: readonly string[] = [
 	"daily-stats",
 	"monthly-calendar-stats",
 	"dual-daily",
+	"reflection",
 	"dashboard",
 ];
 
@@ -90,6 +92,7 @@ interface TabHandleRefs {
 	dailyStats: RefObject<DailyStatsTabHandle | null>;
 	monthlyStats: RefObject<MonthlyCalendarStatsTabHandle | null>;
 	dualDaily: RefObject<DualDailyTabHandle | null>;
+	reflection: RefObject<ReflectionTabHandle | null>;
 }
 
 interface MountCtx {
@@ -191,6 +194,17 @@ function buildTabs(ctx: MountCtx, viewRef: PrismaViewRef, refs: TabHandleRefs): 
 				ArrowRight: (h) => h.next(),
 			}),
 			render: () => createElement(DualDailyTab, { handleRef: refs.dualDaily }),
+		}),
+		makeReactTab(tabCtx, {
+			id: "reflection",
+			label: "Reflection",
+			icon: "book-open-text",
+			testId: `${CSS_PREFIX}reflection-tab`,
+			keyHandlers: arrowKeyHandlers(refs.reflection, {
+				ArrowLeft: (h) => h.prev(),
+				ArrowRight: (h) => h.next(),
+			}),
+			render: () => createElement(ReflectionTab, { handleRef: refs.reflection }),
 		}),
 		{
 			id: "dashboard",
@@ -365,6 +379,7 @@ export const PrismaViewApp = memo(function PrismaViewApp({
 	const dailyStatsRef = useRef<DailyStatsTabHandle>(null);
 	const monthlyStatsRef = useRef<MonthlyCalendarStatsTabHandle>(null);
 	const dualDailyRef = useRef<DualDailyTabHandle>(null);
+	const reflectionRef = useRef<ReflectionTabHandle>(null);
 
 	useEffect(() => {
 		const titleContainer = headerEl.querySelector<HTMLElement>(".view-header-title-container") ?? null;
@@ -374,6 +389,7 @@ export const PrismaViewApp = memo(function PrismaViewApp({
 			dailyStats: dailyStatsRef,
 			monthlyStats: monthlyStatsRef,
 			dualDaily: dualDailyRef,
+			reflection: reflectionRef,
 		};
 		const mountCtx: MountCtx = { app, plugin, bundle, leaf };
 

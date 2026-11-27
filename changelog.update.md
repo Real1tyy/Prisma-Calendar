@@ -1,6 +1,6 @@
 ### Added
-
 - **Touch gestures on the calendar**: On a phone or tablet, spread or pinch two fingers on the day or week grid to step through zoom levels (keeping the time between your fingers anchored), swipe left or right to move to the next or previous period (a swipe on the calendar never opens the sidebars — start at the screen edge for those), and double-tap a day column header to open that day in day view. See [Calendar View](/docs/features/calendar/calendar-view#zoom-level).
+- **Reflection tab**: a new view that shows one event at a time — title, time and duration, categories, display and other properties, and the full note rendered as Markdown — so you can read back what you did and learned after each stopwatch session. Step through a day's notes with **← / →** or the **Previous / Next** buttons (sized for touch on mobile); moving past the last event continues into the next day, so a week can be skimmed in one go. A **Timed / All-day / Both** switch narrows which events you walk through and is remembered per calendar. See [Reflection](./features/views/reflection.md).
 
 ### Improved
 

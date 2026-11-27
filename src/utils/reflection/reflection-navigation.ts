@@ -72,36 +72,3 @@ export function stepReflectionCursor(
 export function reflectionDayRange(day: string): { start: string; end: string } {
 	return { start: `${day}T00:00:00`, end: `${shiftDay(day, 1)}T00:00:00` };
 }
-
-/** The calendar's visible interval as wall-clock days, `end` exclusive. */
-export interface ReflectionInterval {
-	start: string;
-	end: string;
-}
-
-export function reflectionIntervalRange(interval: ReflectionInterval): { start: string; end: string } {
-	return { start: `${interval.start}T00:00:00`, end: `${interval.end}T00:00:00` };
-}
-
-export function intervalIncludes(interval: ReflectionInterval, day: string): boolean {
-	return interval.start <= day && day < interval.end;
-}
-
-/**
- * The day Reflection opens on for a calendar interval that does not include
- * today (one that does opens on today): the day of its first event in scope,
- * or the interval's first day when it has none. An event that
- * began before the interval (a multi-day all-day event) counts from its start.
- */
-export function firstReflectionDay(
-	events: readonly CalendarEvent[],
-	scope: ReflectionScope,
-	interval: ReflectionInterval
-): string {
-	const days = filterReflectionEvents(events, scope)
-		.map((event) => DateTime.fromISO(event.start).toISODate())
-		.filter((day): day is string => day !== null)
-		.sort();
-	const first = days[0];
-	return first && first > interval.start ? first : interval.start;
-}
