@@ -26,6 +26,11 @@ button[class*=prisma-]:focus-visible {
   display: flex;
   flex-direction: column;
 }
+.view-content.prisma-calendar-view-root .prisma-tab-content.prisma-drag-scroll-locked, .view-content.prisma-calendar-view-root.prisma-drag-scroll-locked {
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+}
 .view-content.prisma-calendar-view-root .prisma-tab-panel[data-tab-id=calendar]:not(.prisma-tab-panel-hidden) {
   height: auto;
   min-height: 100%;
@@ -9399,6 +9404,9 @@ div.vis-tooltip {
   justify-content: center;
   padding: var(--size-4-1) var(--size-4-2);
 }
+.prisma-reflection-filter-toggle {
+  display: none;
+}
 .prisma-reflection-scope {
   display: inline-flex;
   border: 1px solid var(--background-modifier-border);
@@ -9579,6 +9587,23 @@ div.vis-tooltip {
   }
   .prisma-reflection-scope {
     align-self: stretch;
+  }
+  .prisma-reflection-scope[data-open=false] {
+    display: none;
+  }
+  .prisma-reflection-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: var(--size-4-1) var(--size-4-2);
+  }
+  .prisma-reflection-filter-toggle[aria-expanded=true] {
+    background: var(--background-modifier-active-hover);
+  }
+  .prisma-reflection-filter-toggle[data-filtered=true] {
+    color: var(--interactive-accent);
   }
   .prisma-reflection-scope-option {
     flex: 1 1 0;
