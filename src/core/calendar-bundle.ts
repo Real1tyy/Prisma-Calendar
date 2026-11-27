@@ -5,7 +5,6 @@ import {
 	TemplaterService,
 	type Command,
 	type HistoryStack,
-	type SidebarTabHandle,
 } from "@real1ty/obsidian-plugins";
 import { Notice, TFile, type App } from "obsidian";
 import { distinctUntilChanged, filter, firstValueFrom, type Subscription } from "rxjs";
@@ -13,7 +12,6 @@ import { distinctUntilChanged, filter, firstValueFrom, type Subscription } from 
 import { getCalendarViewType, tid } from "../constants";
 import type CustomCalendarPlugin from "../main";
 import { registerPrismaReactView, type PrismaViewRef } from "../react/views/register-prisma-view";
-import { registerUntrackedSidebarTab } from "../react/views/untracked-events-sidebar";
 import type { PrismaCalendarSettingsStore } from "../types";
 import type { CreateEventData, UpdateEventData } from "../types/event-boundaries";
 import { isPathInCalendarDirectory } from "../utils/calendar/directory";
@@ -96,7 +94,6 @@ export class CalendarBundle {
 	public readonly virtualEventStore: VirtualEventStore;
 	public readonly integrationDeletionStore: IntegrationDeletionStore;
 	public readonly viewType: string;
-	private untrackedSidebarTab: SidebarTabHandle | null = null;
 	private readonly firstIndexNoticeStore = new FirstIndexNoticeStore();
 
 	private app: App;
@@ -238,15 +235,14 @@ export class CalendarBundle {
 	}
 
 	/**
-	 * Register the workspace view types synchronously so Obsidian can restore
-	 * a leaf of either view from workspace.json *before* onLayoutReady fires.
+	 * Register the workspace view type synchronously so Obsidian can restore
+	 * a leaf of this view from workspace.json *before* onLayoutReady fires.
 	 * Deferring this until doInitialize() runs causes reloads to drop the
 	 * active calendar leaf (it falls back to a "New tab" because the view
 	 * type is unknown when layout restoration runs).
 	 */
 	registerView(): void {
 		registerPrismaReactView(this.plugin, this, this.viewRef);
-		this.untrackedSidebarTab = registerUntrackedSidebarTab(this.plugin.sidebarTabs, this);
 	}
 
 	private async doInitialize(): Promise<void> {
@@ -346,8 +342,6 @@ export class CalendarBundle {
 
 		this.plugin.removeCommand(`open-calendar-${this.calendarId}`);
 		this.plugin.removeCommand(`open-virtual-events-${this.calendarId}`);
-		this.untrackedSidebarTab?.unregister();
-		this.untrackedSidebarTab = null;
 
 		this.caldavSync.destroy();
 		this.icsSubscriptionSync.destroy();
@@ -424,11 +418,6 @@ export class CalendarBundle {
 		} else {
 			new Notice(`Prisma data file not found: ${filePath}`);
 		}
-	}
-
-	/** A Bases calendar showing this bundle mounted or unmounted; no workspace event says so. */
-	refreshUntrackedSidebar(): void {
-		this.untrackedSidebarTab?.refresh();
 	}
 
 	async activateCalendarView(): Promise<void> {

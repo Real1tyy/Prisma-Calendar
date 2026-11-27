@@ -51,6 +51,7 @@ export const COMMAND_KEYS = [
 	"SHOW_SKIPPED_EVENTS",
 	"SHOW_RECURRING_EVENTS",
 	"SHOW_FILTERED_EVENTS",
+	"SHOW_UNTRACKED_EVENTS",
 	"GLOBAL_SEARCH",
 	"FOCUS_SEARCH",
 	"FOCUS_EXPRESSION_FILTER",
@@ -99,7 +100,6 @@ export const COMMAND_KEYS = [
 	"OPEN_LOGS",
 	"TOGGLE_PREREQUISITE_CONNECTIONS",
 	"TRIGGER_CURRENT_EVENT_STOPWATCH",
-	"RESTORE_TIME_TRACKING_SESSION",
 	"OPEN_PRISMA_DATA_FILE",
 	"NORMALIZE_PROPERTY_ORDER",
 	"START_TUTORIAL",
@@ -109,7 +109,6 @@ export const COMMAND_KEYS = [
 	"RESTORE_FEEDBACK_REPORT",
 	"CAPTURE_INTO_FEEDBACK_REPORT",
 	"OPEN_DOCTOR",
-	"COPY_DEBUG_BUNDLE",
 ] as const;
 
 export type CommandKey = (typeof COMMAND_KEYS)[number];
@@ -233,6 +232,7 @@ const TOOLBAR_BUTTONS = {
 	"Filter Presets": "filterPresets",
 	"Search Input": "searchInput",
 	"Expression Filter": "expressionFilter",
+	"Untracked Events": "untrackedEvents",
 } as const;
 
 export const TOOLBAR_BUTTON_IDS = Object.values(TOOLBAR_BUTTONS);
@@ -262,7 +262,6 @@ export const CLICK_THRESHOLD_MS = 150;
 export const RESTORATION_DELAY_MS = 500;
 export const INITIAL_SIZE_UPDATE_DELAY_MS = 100;
 export const UPCOMING_EVENT_CHECK_INTERVAL_MS = 60_000;
-export const TRACKED_END_SYNC_MS = 15_000;
 export const CATEGORY_HIGHLIGHT_DURATION_MS = 10_000;
 export const EVENT_HIGHLIGHT_DURATION_MS = 5_000;
 export const GO_TO_SOURCE_HIGHLIGHT_DELAY_MS = 300;
@@ -270,4 +269,5 @@ export const DOUBLE_TAP_DELAY_MS = 300;
 export const DRAG_EDGE_THRESHOLD_PX = 50;
 /** Per-animation-frame scroll step (px) when an event drag rests near the time grid's top/bottom edge. */
 export const DRAG_VERTICAL_SCROLL_SPEED_PX = 8;
+export const POINTER_UP_IGNORE_CLICKS_DELAY_MS = 1_500;
 export const MS_PER_DAY = 24 * 60 * 60 * 1000;

@@ -40,20 +40,6 @@ Prisma Calendar's hotkeys are designed to be both powerful and intuitive. They a
 1.  **Calendar-Specific Hotkeys**: Each calendar you create gets its own dedicated "Open" command. This allows you to assign a unique hotkey to quickly open each of your calendars.
 2.  **Global Hotkeys**: Most commands (batch operations, filtering, navigation) are managed by a single set of global hotkeys. These hotkeys automatically target the calendar view that is currently active or in focus.
 
-## Keys Inside Modals
-
-Prisma Calendar's form modals — events, the active session, calendar sources, imports, batch edits, feedback and the rest — share the same keys, so what you learn in one works in all of them. These keys are fixed and are not listed under `Settings` → `Hotkeys`; they apply only while the modal is open, and they take priority over Obsidian's own hotkeys for the same keys.
-
-| Key | What it does |
-| --- | --- |
-| `Ctrl/Cmd + Enter` | Saves and closes the modal, the same as its save button (**Save**, **Done**, **Send**). It works from any field — including **Note content**, with or without Vim key bindings — and with nothing focused. |
-| `Enter` | In a single-line field, saves the modal. In **Note content** and other multi-line fields it adds a new line, and in a dropdown or suggestion list it picks the highlighted item. |
-| `Escape` | Closes the modal without saving anything. The Active Session modal keeps what you typed for the next time you open it; see [Time Tracker](../management/time-tracker.md). |
-| `Ctrl/Cmd + Shift + F` | Enlarges the modal to fill most of the window, giving long notes room; press it again to restore the usual size. The button beside the close button does the same. Available in the Create Event, Edit Event and Active Session modals on desktop. |
-| `Ctrl/Cmd + Shift + N` | In the Create/Edit Event modals, scrolls to **Note content** and puts the cursor in it. |
-
-`Ctrl/Cmd + F` is kept free inside modals and does nothing there.
-
 ## Global Hotkeys
 
 Global hotkeys work across all calendars. Most commands target the currently active calendar view, while creation/conversion commands can now run from anywhere in Obsidian and use your last opened Prisma calendar.
@@ -285,14 +271,13 @@ The **Open Current Note in Calendar** command provides quick navigation from any
 -   **Function**: Opens a modal listing all events marked as skipped
 -   **Features**: Quickly enable, navigate to, or open skipped events
 
-### Show Untracked Events (calendar name)
+### Toggle Untracked Events Dropdown
 
--   **Function**: Navigates to the untracked events sidebar panel of the calendar you're viewing. There is one command per calendar, named after it — for example **Show untracked events (Main Calendar)**
+-   **Function**: Toggles the visibility of the untracked events dropdown in the calendar toolbar
 -   **Features**:
-    -   Opens the sidebar if it is collapsed and brings the panel to the front if another tab is showing
-    -   Puts the cursor in the panel's search box
-    -   Does nothing if the panel is already in front
-    -   Available while that calendar (or a Bases calendar set to it) is open and its sidebar is turned on in **Settings → Calendar → Untracked events sidebar**
+    -   Opens/closes the dropdown showing events without date properties
+    -   Quick keyboard access without using the mouse
+    -   Works whether the dropdown is currently open or closed
 -   **See Also**: [Untracked Events documentation](../events/untracked-events.md)
 
 ### Show Disabled Recurring Events
@@ -430,17 +415,11 @@ The **Open Current Note in Calendar** command provides quick navigation from any
 -   **Function**: Opens the main Prisma Calendar view/interface
 -   **Use Case**: Quick access to calendar overview
 
-### Restore Event Modal
+### Restore Minimized Event Modal
 
--   **Function**: Restores a previously minimized Create or Edit Event modal
--   **Use Case**: Resume creating or editing an event after minimizing the modal
--   **Availability**: Whenever a minimized Create or Edit Event draft exists — independent of a running time-tracking session, which has its own **Restore Time-Tracking Session** command
-
-### Restore Time-Tracking Session
-
--   **Function**: Opens the Active Session modal for the running or paused time-tracking session
--   **Availability**: Shown only while a session is active
--   **See Also**: [Time Tracker documentation](../management/time-tracker.md)
+-   **Function**: Restores a previously minimized event creation/edit modal
+-   **Use Case**: Resume event creation after minimizing the modal
+-   **See Also**: [Time Tracker documentation](../management/time-tracker.md) for minimize functionality
 
 ### Assign Categories to Minimized Event
 

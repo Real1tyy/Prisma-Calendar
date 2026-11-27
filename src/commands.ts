@@ -19,7 +19,7 @@ import { redo, undo } from "./core/api/read-operations";
 import { PRO_FEATURES } from "./core/license";
 import { getProGateUrls } from "./core/pro-feature-previews";
 import type CustomCalendarPlugin from "./main";
-import { copyPrismaDebugBundle, openPrismaDoctor } from "./react/modals/doctor/doctor-modal";
+import { openPrismaDoctor } from "./react/modals/doctor/doctor-modal";
 import { openFilteredEventsModal, openGlobalSearchModal } from "./react/modals/event-list";
 import { openEventsModal } from "./react/modals/event-list/events-modal-content";
 import { openOperationHistoryModal } from "./react/modals/history";
@@ -83,7 +83,7 @@ export function registerPrismaCalendarCommands(plugin: CustomCalendarPlugin): vo
 			id,
 			name,
 			checkCallback: (checking: boolean) => {
-				if (!MinimizedModalManager.hasDraft()) return false;
+				if (!MinimizedModalManager.hasMinimizedModal()) return false;
 				if (!checking) action();
 				return true;
 			},
@@ -200,6 +200,9 @@ export function registerPrismaCalendarCommands(plugin: CustomCalendarPlugin): vo
 	);
 	addCalendarViewCommand(COMMAND_IDS.SHOW_FILTERED_EVENTS, "Show filtered events", (view) =>
 		openFilteredEventsModal(view.app, view.getBundle(), view.filteredEvents)
+	);
+	addCalendarViewCommand(COMMAND_IDS.SHOW_UNTRACKED_EVENTS, "Toggle untracked events dropdown", (view) =>
+		view.toggleUntrackedEventsDropdown()
 	);
 	addCalendarViewCommand(COMMAND_IDS.GLOBAL_SEARCH, "Global event search", (view) =>
 		openGlobalSearchModal(view.app, view.getBundle(), view)
@@ -322,32 +325,12 @@ export function registerPrismaCalendarCommands(plugin: CustomCalendarPlugin): vo
 		callback: async () => await plugin.openCurrentNoteInCalendar(),
 	});
 
-	// Drafts and the time-tracking session have separate slots and separate
-	// restore commands, so each is available whenever it exists.
-	// [[spec-migrate-prisma-calendar-modals-onto-the-shared-modal-registry]]
-	// retires this command in favour of the modal registry's restore commands.
-	plugin.addCommand({
-		id: COMMAND_IDS.RESTORE_MINIMIZED_MODAL,
-		name: "Restore event modal",
-		checkCallback: (checking: boolean) => {
-			if (!MinimizedModalManager.hasDraft()) return false;
-			if (!checking) MinimizedModalManager.restoreModal(plugin.app, plugin.calendarBundles);
-			return true;
-		},
-	});
-
-	plugin.addCommand({
-		id: COMMAND_IDS.RESTORE_TIME_TRACKING_SESSION,
-		name: "Restore time-tracking session",
-		checkCallback: (checking: boolean) => {
-			if (!MinimizedModalManager.isSessionActive()) return false;
-			if (!checking) MinimizedModalManager.openActiveSession(plugin.app, plugin.calendarBundles);
-			return true;
-		},
-	});
+	addMinimizedModalCommand(COMMAND_IDS.RESTORE_MINIMIZED_MODAL, "Restore minimized event modal", () =>
+		MinimizedModalManager.restoreModal(plugin.app, plugin.calendarBundles)
+	);
 
 	addMinimizedModalCommand(COMMAND_IDS.ASSIGN_CATEGORIES_MINIMIZED_MODAL, "Assign categories to minimized event", () =>
-		MinimizedModalManager.assignCategories(plugin.app, plugin.calendarBundles, "draft")
+		MinimizedModalManager.assignCategories(plugin.app, plugin.calendarBundles)
 	);
 
 	// Reachable without opening Settings, so a user who just hit the bug can bind
@@ -358,12 +341,6 @@ export function registerPrismaCalendarCommands(plugin: CustomCalendarPlugin): vo
 		id: COMMAND_IDS.OPEN_DOCTOR,
 		name: "Open doctor",
 		callback: () => openPrismaDoctor(plugin),
-	});
-
-	plugin.addCommand({
-		id: COMMAND_IDS.COPY_DEBUG_BUNDLE,
-		name: "Copy debug bundle to clipboard",
-		callback: () => void copyPrismaDebugBundle(plugin),
 	});
 
 	plugin.addCommand({
