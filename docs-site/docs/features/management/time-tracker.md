@@ -51,7 +51,7 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
   - **⏹ stop**: Ends the session, writes the current time to End Date, saves accumulated break minutes to the Break property, and clears the active session indicator.
 - **Inline Fields**:
   - **Event name**: Rename the tracked event in place without stopping the timer.
-  - **Note content**: Edit the markdown body of the tracked event note directly. The modal opens with the cursor here, and the field takes the spare height of the window.
+  - **Note content**: Edit the Markdown body of the tracked event note directly, in Obsidian's own editor — headings, lists and links render as you type. Click **Raw** above the field for the plain text; the next time the modal opens it is back on **Markdown**. The modal opens with the cursor here, and the field takes the spare height of the window.
 - **Quick Actions**:
   - **Categories** (`Ctrl/Cmd+Shift+C`, the same shortcut as in the event modal): Open the category picker for the tracked event.
   - **Edit Event**: Open the full event editor (dates, recurrence, location, custom properties) while preserving the live session in the background.
