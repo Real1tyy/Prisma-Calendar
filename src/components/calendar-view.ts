@@ -80,7 +80,6 @@ import {
 	resolveDayMaxEvents,
 	type AllDayMode,
 } from "../utils/calendar/all-day-mode";
-import { lockDragScroll } from "../utils/calendar/drag-scroll-lock";
 import {
 	edgeScrollDirection,
 	shouldPageOnDrag,
@@ -143,7 +142,12 @@ import { createStickyBanner, type StickyBannerHandle } from "./sticky-banner";
 import { mountExpressionFilter, mountSearchFilter, type ToolbarFilterHandle } from "./toolbar-filter-mount";
 import { buildEventOverlapRule, type FindCalendarEvent } from "./views/event-overlap-rule";
 import { applyOverlapLayout, refreshOverlapLayout } from "./views/overlap-layout";
-import { buildDragRevertOptions, toLiveEvent } from "./views/shared-calendar-options";
+import {
+	buildDragRevertOptions,
+	installDragGuards,
+	toLiveEvent,
+	type DragGuards,
+} from "./views/shared-calendar-options";
 
 /** What pins over the top of the time grid while it scrolls (toolbar, day headers, all-day row). */
 const STICKY_GRID_COVERS =
@@ -192,8 +196,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private mouseDownTime = 0;
 	private isHandlingSelection = false;
 	private isDraggingCalendarEvent = false;
-	/** Set for the life of any event drag or resize; releases its mobile scroll lock. */
-	private releaseEventInteraction: (() => void) | null = null;
+	private dragGuards: DragGuards | null = null;
 	private draggingCalendarEventFilePath: string | null = null;
 	private dragNavigatedInterval = false;
 	private isMobileLayout = false;
@@ -357,7 +360,8 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	override unmount(): Promise<void> {
 		this.saveCurrentState();
 		this.stopUpcomingEventCheck();
-		this.endEventInteraction();
+		this.dragGuards?.dispose();
+		this.dragGuards = null;
 		this.cleanupDragEdgeScrolling();
 		this.unmountZoomControl();
 		this.searchFilter?.destroy();
@@ -510,7 +514,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			eventDragStart: (info) => {
 				this.eventContextMenu.hide();
 				this.dragNavigatedInterval = false;
-				this.beginEventInteraction();
 				this.setupDragEdgeScrolling(info.jsEvent.target);
 				const filePath = info.event.extendedProps["filePath"] as unknown;
 				const filePathString = typeof filePath === "string" ? filePath : "";
@@ -519,7 +522,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			},
 
 			eventDragStop: (_info) => {
-				this.endEventInteraction();
 				this.cleanupDragEdgeScrolling();
 				this.isDraggingCalendarEvent = false;
 				this.draggingCalendarEventFilePath = null;
@@ -539,8 +541,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				void this.handleEventDrop(info);
 			},
 
-			eventResizeStart: () => this.beginEventInteraction(),
-			eventResizeStop: () => this.endEventInteraction(),
 			eventResize: (info) => void this.handleEventResize(info),
 
 			drop: (info) => void this.handleExternalDrop(info),
@@ -636,6 +636,8 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			aspectRatio: 1.35,
 		});
 
+		this.dragGuards?.dispose();
+		this.dragGuards = installDragGuards(this.calendar, container);
 		this.calendar.render();
 
 		this.batchSelectionManager = new BatchSelectionManager(this.app, this.calendar, this.bundle);
@@ -2551,18 +2553,8 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.dragVerticalScrollFrame = window.requestAnimationFrame(step);
 	}
 
-	private beginEventInteraction(): void {
-		this.endEventInteraction();
-		this.releaseEventInteraction = lockDragScroll(this.hostEl);
-	}
-
-	private endEventInteraction(): void {
-		this.releaseEventInteraction?.();
-		this.releaseEventInteraction = null;
-	}
-
 	private isEventInteractionActive(): boolean {
-		return this.releaseEventInteraction !== null || this.isDraggingCalendarEvent;
+		return (this.dragGuards?.isActive() ?? false) || this.isDraggingCalendarEvent;
 	}
 
 	private cleanupDragEdgeScrolling(): void {

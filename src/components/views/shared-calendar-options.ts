@@ -16,6 +16,7 @@ import {
 	type FCPrismaEventInput,
 } from "../../types/calendar";
 import type { SingleCalendarConfig } from "../../types/settings";
+import { lockDragScroll } from "../../utils/calendar/drag-scroll-lock";
 import { stripZ } from "../../utils/dates/iso";
 import { hasPhysicalRecurringSourceLink, isBatchSelectable, isHolidayEvent } from "../../utils/events/classification";
 import { resolveAllEventColors, resolveEventColor } from "../../utils/events/color";
@@ -60,6 +61,45 @@ export interface SharedCalendarDeps extends ModalContext {
  */
 export function buildDragRevertOptions(): Partial<CalendarOptions> {
 	return Platform.isMobile ? { dragRevertDuration: 0 } : {};
+}
+
+export interface DragGuards {
+	/** True from the start of an event drag or resize until it ends. */
+	isActive(): boolean;
+	dispose(): void;
+}
+
+/**
+ * The touch-drag behaviour every Prisma calendar shares, next to
+ * `buildDragRevertOptions` so no view can miss it: while an event is dragged or
+ * resized, the calendar's scroll containers stop following the finger on mobile
+ * (see `lockDragScroll`). Subscribes through `calendar.on`, so it never replaces
+ * a view's own drag handlers.
+ */
+export function installDragGuards(calendar: Calendar, calendarEl: HTMLElement): DragGuards {
+	let release: (() => void) | null = null;
+	const begin = (): void => {
+		release?.();
+		release = lockDragScroll(calendarEl);
+	};
+	const end = (): void => {
+		release?.();
+		release = null;
+	};
+	calendar.on("eventDragStart", begin);
+	calendar.on("eventResizeStart", begin);
+	calendar.on("eventDragStop", end);
+	calendar.on("eventResizeStop", end);
+	return {
+		isActive: () => release !== null,
+		dispose: () => {
+			calendar.off("eventDragStart", begin);
+			calendar.off("eventResizeStart", begin);
+			calendar.off("eventDragStop", end);
+			calendar.off("eventResizeStop", end);
+			end();
+		},
+	};
 }
 
 export function buildCoreCalendarOptions(

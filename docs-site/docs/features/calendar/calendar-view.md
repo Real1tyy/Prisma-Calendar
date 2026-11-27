@@ -89,7 +89,7 @@ On a phone or tablet, the calendar responds to these gestures:
 | **Pinch two fingers** | Day or week grid | Zoom out (longer time slots) |
 | **Double-tap a day header** | Week or multi-day view | Open that day in day view |
 
-**Moving events by touch.** Press and hold an event to pick it up, then move it. While you drag or resize, the calendar stays still under your finger; hold the event near the top of the time grid (just under the day headers) or near the bottom to scroll the day, or near the left or right edge to move to the previous or next period. A pinch never picks up an event, even with a finger resting on one, and putting a second finger down while you drag doesn't zoom.
+**Moving events by touch.** Press and hold an event to pick it up, then move it. While you drag or resize, the calendar stays still under your finger — in the calendar view, the daily calendar and Bases calendar views alike; hold the event near the top of the time grid (just under the day headers) or near the bottom to scroll the day, or near the left or right edge to move to the previous or next period. A pinch never picks up an event, even with a finger resting on one, and putting a second finger down while you drag doesn't zoom.
 
 **Swiping between periods.** Swipe at any speed: a quick flick and a slow drag both change the period. A swipe has to be mostly sideways, so scrolling up and down through the day never changes the period by accident. Swipes are ignored while you drag or resize an event, and whenever two fingers are on the screen.
 

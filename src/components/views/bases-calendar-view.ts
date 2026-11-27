@@ -33,9 +33,11 @@ import {
 	handleSharedDateSelection,
 	handleSharedEventClick,
 	handleSharedEventUpdate,
+	installDragGuards,
 	mapEventToPrismaInput,
 	SELECTION_GUARD_DELAY_MS,
 	syncCalendarSettings,
+	type DragGuards,
 	type SharedCalendarDeps,
 } from "./shared-calendar-options";
 
@@ -59,6 +61,7 @@ class PrismaBasesView extends BasesView {
 	readonly type = BASES_CALENDAR_VIEW_ID;
 
 	private calendar: Calendar | null = null;
+	private dragGuards: DragGuards | null = null;
 	private calendarContainerEl: HTMLElement | null = null;
 	private colorEvaluator: ColorEvaluator<SingleCalendarConfig> | null = null;
 	private eventContextMenu: EventContextMenu | null = null;
@@ -124,6 +127,8 @@ class PrismaBasesView extends BasesView {
 		this.calendarContainerEl?.removeAttribute(BASES_CALENDAR_ID_ATTR);
 		if (this.currentBundleId) this.plugin.getBundleById(this.currentBundleId)?.refreshUntrackedSidebar();
 		this.batchSelectionManager = null;
+		this.dragGuards?.dispose();
+		this.dragGuards = null;
 		this.calendar?.destroy();
 		this.calendar = null;
 		this.colorEvaluator?.destroy();
@@ -367,6 +372,7 @@ class PrismaBasesView extends BasesView {
 		};
 
 		this.calendar = new Calendar(this.calendarContainerEl, calendarOptions);
+		this.dragGuards = installDragGuards(this.calendar, this.calendarContainerEl);
 		this.calendar.render();
 
 		this.batchSelectionManager = new BatchSelectionManager(this.app, this.calendar, bundle);
