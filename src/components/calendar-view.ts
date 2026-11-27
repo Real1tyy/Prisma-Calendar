@@ -113,6 +113,7 @@ import { getFilePath, getVirtualKind } from "../utils/frontmatter/extended-props
 import { emitHover, getFileByPathOrThrow } from "../utils/obsidian";
 import { shouldUseMobileLayout } from "../utils/responsive";
 import { applyTrackingColors } from "../utils/tracking-colors";
+import { findUntrackedSidebarPanel } from "../utils/untracked-sidebar";
 import { BatchSelectionManager } from "./batch-selection-manager";
 import {
 	applyEventMountStyling,
@@ -2360,7 +2361,8 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		const dropdownEl = this.container.querySelector(`.${cls("untracked-dropdown")}`);
 
 		const hitDropdown = isPointInsideElement(x, y, buttonEl) || isPointInsideElement(x, y, dropdownEl);
-		const hitSidebar = !hitDropdown && isPointInsideVisibleElement(x, y, this.findUntrackedSidebarPanel());
+		const sidebarPanel = findUntrackedSidebarPanel(this.container.ownerDocument, this.bundle.calendarId);
+		const hitSidebar = !hitDropdown && isPointInsideVisibleElement(x, y, sidebarPanel);
 
 		if (!hitDropdown && !hitSidebar) return;
 
@@ -2371,19 +2373,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 		void this.moveCalendarEventToUntracked(this.draggingCalendarEventFilePath);
 	};
-
-	/**
-	 * This calendar's untracked sidebar panel, if one is open — matched on
-	 * `data-calendar-id` so calendar A's drag can never land in calendar B's
-	 * panel. Resolved from the calendar's *own* document: a popout window and
-	 * the main window are separate documents that FullCalendar's drag mirror
-	 * cannot bridge anyway, so scoping here keeps the behaviour predictable
-	 * rather than half-working. See [[spec-untracked-events-sidebar-panel]].
-	 */
-	private findUntrackedSidebarPanel(): Element | null {
-		const doc = this.container.ownerDocument;
-		return doc.querySelector(`.${cls("untracked-sidebar")}[data-calendar-id="${this.bundle.calendarId}"]`);
-	}
 
 	private async moveCalendarEventToUntracked(filePath: string): Promise<void> {
 		const settings = this.bundle.settingsStore.currentSettings;
