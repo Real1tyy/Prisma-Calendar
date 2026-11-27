@@ -844,6 +844,8 @@ export type PrismaCalendarGetSettingsOutput = {
 	 * JavaScript expressions to filter untracked events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.
 	 */
 	untrackedFilterExpressions: string[];
+	untrackedGroupByProperty: GroupByProperty;
+	untrackedGroupValues: GroupValues;
 	untrackedSidebarPlacement: SidebarPlacement;
 	/**
 	 * File name for the virtual events storage file (without .md extension)
@@ -1152,6 +1154,14 @@ export type SyncedNoteNaming = "uid" | "zettel";
  * Control how timed event start times appear in week and day views
  */
 export type EventTimeInWeekDayViews = "normal" | "small" | "hidden" | "auto";
+/**
+ * Group the untracked events panel by this frontmatter property (for example Status). Dragging an event onto another group writes that group's value. Leave empty for one list.
+ */
+export type GroupByProperty = string;
+/**
+ * Comma-separated values always shown as groups, in this order, even when empty — so you can drag events onto them. Other values found in your notes follow.
+ */
+export type GroupValues = string[];
 /**
  * Which sidebar the untracked events panel appears in. Changes apply immediately.
  */
@@ -1568,6 +1578,14 @@ export type PrismaCalendarToggleSkipOutput = boolean;
 
 /**
  * Control how timed event start times appear in week and day views
+ */
+
+/**
+ * Group the untracked events panel by this frontmatter property (for example Status). Dragging an event onto another group writes that group's value. Leave empty for one list.
+ */
+
+/**
+ * Comma-separated values always shown as groups, in this order, even when empty — so you can drag events onto them. Other values found in your notes follow.
  */
 
 /**
@@ -2190,6 +2208,8 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 * JavaScript expressions to filter untracked events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.
 		 */
 		untrackedFilterExpressions?: string[];
+		untrackedGroupByProperty?: GroupByProperty;
+		untrackedGroupValues?: GroupValues;
 		untrackedSidebarPlacement?: SidebarPlacement;
 		/**
 		 * File name for the virtual events storage file (without .md extension)

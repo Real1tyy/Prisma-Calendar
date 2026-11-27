@@ -5,14 +5,6 @@ import { encodeGroupValue, findUntrackedGroupAt, type UntrackedGroupValue } from
 /** Pointer travel before a press on a row counts as a drag rather than a click. */
 const DRAG_THRESHOLD_PX = 5;
 
-/** Popout windows have their own `Element`, so prefer Obsidian's cross-window `instanceOf`. */
-function asElement(target: EventTarget | null): Element | null {
-	if (!target) return null;
-	const node = target as Partial<Node>;
-	if (typeof node.instanceOf === "function") return node.instanceOf(Element) ? (target as Element) : null;
-	return typeof (target as Partial<Element>).closest === "function" ? (target as Element) : null;
-}
-
 interface PendingDrag {
 	filePath: string;
 	from: string | undefined;
@@ -50,7 +42,7 @@ export function useUntrackedGroupDrag(
 		const groupAt = (x: number, y: number) => findUntrackedGroupAt(doc, panel, x, y);
 
 		const onPointerDown = (e: PointerEvent) => {
-			const row = asElement(e.target)?.closest(rowSelector);
+			const row = e.target instanceof Element ? e.target.closest(rowSelector) : null;
 			const filePath = row?.getAttribute("data-file-path");
 			if (!filePath) return;
 			const from = groupAt(e.clientX, e.clientY);

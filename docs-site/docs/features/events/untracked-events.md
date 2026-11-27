@@ -61,6 +61,17 @@ Hover over any untracked event to reveal a **▶** button on the right side. Cli
 
 Double-click any row to open its note. A single click starts a drag, so use double-click to open.
 
+### Grouping by a Property
+
+Set **Group by property** in **Settings → Calendar → Untracked events sidebar** — say `Status` — and the panel sorts your untracked events by that property's value:
+
+- **A tab per value, plus All.** Every tab shows how many events it holds, and the counts follow the search box. A group tab lists only its own events; **All** shows every group as a section.
+- **Collapsible sections.** On **All**, click a section's header to fold it away, or use **Collapse all** / **Expand all**.
+- **Drag between groups to change the value.** Drop a row on another section, another tab, or the open group's list, and I write that value into the note's frontmatter. Dropping on **No Status** removes the property. Each move undoes like any other edit.
+- **Park an event straight into a group.** Dragging a block from the calendar onto a section or tab clears its dates and sets the group's value in one step — one undo restores both.
+
+The groups listed under **Group values** (for example `Todo`, `Doing`, `Done`) always appear in that order, even while empty, so there is always somewhere to drop. Any other value found in your notes gets its own group after them, alphabetically, and events without the property land in **No Status** (named after your property), which shows only while it holds something. A list property is grouped by its first item.
+
 ## Drag & Drop — Into the Calendar
 
 Drag any row from the panel onto the calendar to give it a date. The panel sits beside the grid, so your drop target stays visible the whole time.
