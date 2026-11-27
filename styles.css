@@ -1823,44 +1823,47 @@ button[class*=prisma-]:focus-visible {
     text-overflow: ellipsis;
   }
 }
-.prisma-header-expand-chevron-host {
+.prisma-header-expand-chevron-host,
+.prisma-header-toggle-host {
   display: contents;
 }
 
-.prisma-header-expand-chevron {
-  display: none;
+.prisma-header-expand-chevron,
+.prisma-header-toggle {
   flex-shrink: 0;
   margin-left: 6px;
   padding: 2px 10px;
   font-size: 13px;
   line-height: 1;
+}
+
+.prisma-header-expand-chevron,
+.prisma-header-filters-toggle {
+  display: none;
 }
 
 .workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-calendar-container.prisma-header-collapsed:not(.prisma-batch-mode)) .prisma-header-expand-chevron {
   display: inline-flex;
 }
 
-.prisma-header-tabs-toggle-host {
-  display: contents;
-}
-
-.prisma-header-tabs-toggle {
-  display: none;
-  flex-shrink: 0;
-  margin-left: 6px;
-  padding: 2px 10px;
-  font-size: 13px;
-  line-height: 1;
-}
-
-.workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden)):not(:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-calendar-container)) .prisma-header-tabs-toggle {
+.workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-view-filter-bar) .prisma-header-filters-toggle {
   display: inline-flex;
 }
+
 @media (width <= 768px) {
+  .prisma-view-filter-bar[data-collapsed=true] {
+    display: none;
+  }
   .workspace-leaf-content:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden)):not(:has(.prisma-tab-panel:not(.prisma-tab-panel-hidden) .prisma-calendar-container)) .prisma-capacity-indicator-host {
     display: none;
   }
 }
+<<<<<<< HEAD
+=======
+.prisma-batch-mode .prisma-untracked-dropdown-wrapper {
+  display: none;
+}
+>>>>>>> 3b2a18a (feat(prisma-calendar): Tabs in the phone view header on every tab, and a ▾ that folds the Heatmap, Timeline and Gantt filters)
 
 .prisma-settings-search {
   margin-left: auto;

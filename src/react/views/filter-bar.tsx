@@ -1,6 +1,7 @@
 import {
 	CommittedFilterInput,
 	renderReactInline,
+	useMobileCollapse,
 	type CommittedFilterInputHandle,
 } from "@real1ty/obsidian-plugins-react";
 import type { App } from "obsidian";
@@ -12,6 +13,7 @@ import type { CalendarEvent } from "../../types/calendar";
 import { createExpressionMatcher, matchesSearch, type ExpressionMatcher } from "../../utils/filters/logic";
 import { BundleContext } from "../contexts/bundle-context";
 import { FilterPresetSelector } from "./filter-preset-selector";
+import { VIEW_FILTERS_COLLAPSE_STORAGE_KEY } from "./header-toggles";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const EXPRESSION_DEBOUNCE_MS = 300;
@@ -66,6 +68,10 @@ export const FilterBar = memo(function FilterBar({ onFilterChange, onHandleReady
 
 	const onPresetSelected = useCallback((expression: string) => expressionHandle.current?.setValue(expression), []);
 
+	// Folded on a phone by the header ▾. CSS hides the bar rather than unmounting it, so
+	// typed filters survive the fold.
+	const { collapsed } = useMobileCollapse({ storageKey: VIEW_FILTERS_COLLAPSE_STORAGE_KEY });
+
 	useEffect(() => {
 		onHandleReady({
 			shouldInclude: (event: CalendarEvent) =>
@@ -75,7 +81,7 @@ export const FilterBar = memo(function FilterBar({ onFilterChange, onHandleReady
 	}, [onHandleReady, getMatcher]);
 
 	return (
-		<div className="prisma-view-filter-bar" data-testid="prisma-filter-bar">
+		<div className="prisma-view-filter-bar" data-testid="prisma-filter-bar" data-collapsed={collapsed}>
 			<FilterPresetSelector onPresetSelected={onPresetSelected} />
 			<CommittedFilterInput
 				handleRef={expressionHandle}

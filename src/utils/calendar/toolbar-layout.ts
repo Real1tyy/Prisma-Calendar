@@ -55,7 +55,6 @@ export function buildHeaderToolbarChunks({
 			...create,
 			...zoom,
 			...(showMobileControlsToggle ? ["mobileControls"] : []),
-			"tabsToggle",
 			"navToggle",
 		];
 		const navRow = ["navBreak", ...today, ...now, "title"];

@@ -1062,7 +1062,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			[".fc-skippedEvents-button", "prisma-cal-toolbar-skipped-events"],
 			[".fc-mobileControls-button", "prisma-cal-toolbar-mobile-controls"],
 			[".fc-headerCollapse-button", "prisma-cal-toolbar-header-collapse"],
-			[".fc-tabsToggle-button", "prisma-cal-toolbar-tabs-toggle"],
 			[".fc-viewsToggle-button", "prisma-cal-toolbar-views-toggle"],
 			[".fc-navToggle-button", "prisma-cal-toolbar-nav-toggle"],
 			[".fc-statusMenu-button", "prisma-cal-toolbar-status-menu"],
@@ -1138,10 +1137,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			headerCollapse: {
 				text: this.headerCollapsed ? "▾" : "▴",
 				click: () => this.setHeaderCollapsed(!this.headerCollapsed),
-			},
-			tabsToggle: {
-				text: "Tabs",
-				click: () => this.bundle.viewRef.tabbedHandle?.toggleTabBar(),
 			},
 			viewsToggle: {
 				text: "Views",
