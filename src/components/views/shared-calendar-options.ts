@@ -137,7 +137,7 @@ export function buildSharedEventContent(
 		const container = createDiv({ cls: cls("fc-event-content-wrapper") });
 
 		const hasRecurringMarker =
-			(isSourceRecurring && settings.showSourceRecurringMarker) ||
+			(Boolean(isSourceRecurring) && settings.showSourceRecurringMarker) ||
 			(isPhysicalRecurring && settings.showPhysicalRecurringMarker);
 
 		if (userIcon || hasRecurringMarker || integrationIcon || holiday) {
