@@ -1,22 +1,6 @@
 # Untracked Events
 
-import useBaseUrl from "@docusaurus/useBaseUrl";
-
-<div className="video-container" style={{"textAlign": "center", "marginBottom": "2em"}}>
-  <video
-    controls
-    autoPlay
-    loop
-    muted
-    playsInline
-    style={{"width": "100%", "maxWidth": "800px", "borderRadius": "8px"}}
-  >
-    <source src={useBaseUrl("/video/UntrackedEvents.webm")} type="video/webm" />
-    Your browser does not support the video tag.
-  </video>
-</div>
-
-**Untracked events** are an inbox for events that don't have date properties yet. They live in two places: the **dropdown** in the calendar toolbar for a quick peek, and a **persistent sidebar panel** for planning a whole week without giving up the calendar view.
+**Untracked events** are an inbox for events that don't have date properties yet. They live in a **sidebar panel** beside the calendar, so you can plan a whole week with the unscheduled pile in view and drag items straight onto the grid.
 
 ## Overview
 
@@ -25,7 +9,7 @@ Events are considered **untracked** when they have **none** of the following pro
 - End Date
 - Date
 
-These events won't appear on the calendar but are accessible from the dropdown for easy scheduling.
+These events don't appear on the calendar; you find and schedule them from the sidebar panel.
 
 ### Filtering Untracked Events
 
@@ -38,35 +22,35 @@ Filter which untracked events appear using JavaScript expressions in **Settings 
 
 See [Filtering](../organization/filtering.md) for expression syntax and examples.
 
-## Features
+## The Sidebar Panel
 
-### View Untracked Events
+The panel is a tab in Obsidian's sidebar that belongs to its calendar:
 
-The dropdown appears in the calendar toolbar as an **"Untracked"** button. Click to see all untracked events.
+- **It appears while the calendar is open.** As long as a calendar is the view in your main area, its panel is in the sidebar. Open a note, a canvas or anything else and the panel is removed; switch back to the calendar and it returns. Clicking into the panel itself doesn't count as leaving the calendar.
+- **Each calendar has its own.** With several calendars, you see the panel of the calendar you're looking at, listing only that calendar's untracked events.
+- **On by default, on the right.** Choose the side, or turn the panel off, in **Settings → General**:
+  - **Show untracked events sidebar** — on or off.
+  - **Untracked events sidebar** — **Left sidebar** or **Right sidebar**.
 
-![Untracked Events Dropdown](/img/untracked-dropdown.png)
+  Both take effect immediately: switching sides moves the open panel, and turning it off removes it.
+- **Toggle it from the keyboard.** The **"Toggle untracked events sidebar"** command turns the setting on or off for the calendar you're viewing. Turning it on also opens the sidebar if it is collapsed.
+- **Close it for now.** Closing the tab hides the panel until you next come back to the calendar; the setting stays on.
 
-Each event shows:
+The panel appears in the sidebar without opening a collapsed sidebar or taking focus away from the calendar. On a phone it sits in the sidebar drawer — swipe the drawer open to see it.
+
+Each row shows:
 - Event title (ZettelID stripped for clean display)
-- Configured display properties (frontmatter fields)
-- Color coding based on your color rules
-- Search bar to filter by title
-
-### The Sidebar Panel
-
-The same list, parked in an Obsidian sidebar leaf so it stays visible beside the calendar instead of covering it. Use it when you're planning a whole week and want the unscheduled pile permanently in view.
-
-Open it with **"Toggle untracked events sidebar"** from the command palette, or with **"Open in sidebar"** at the top of the `⋮` dropdown. Running the command again closes the panel.
-
-Because the panel has the room the dropdown doesn't, each row shows more:
-- Every configured display property on its own line, un-truncated
 - The note's parent folder
+- Every configured display property on its own line, un-truncated
+- Color coding based on your color rules
 
-Everything else matches the dropdown — same search, same colour rules, same create button, same `▶` start-tracking button, same double-click-to-open. Each calendar gets its own command and its own panel, listing only that calendar's untracked events.
+### Search
 
-**Which sidebar?** **Settings → General → Interface → Untracked events sidebar** — pick **Left sidebar** or **Right sidebar** (default: right). The next toggle opens the panel there.
+Filter untracked events by typing in the search bar at the top of the panel. Searches event titles (case-insensitive), ignores ZettelIDs, and updates instantly.
 
-Obsidian restores the panel on restart if it was open when you closed the app.
+### Create
+
+A **"+ Create untracked event"** button at the top of the panel opens the create modal — identical to the "Create new untracked event" command.
 
 ### Start Tracking
 
@@ -74,78 +58,56 @@ Hover over any untracked event to reveal a **▶** button on the right side. Cli
 
 Requires the time tracker to be enabled in **Settings → Time Tracker → Enable Time Tracker**.
 
-### Create from Dropdown
+### Double-Click to Open
 
-A **"+ Create untracked event"** button at the top of the dropdown opens the create modal — identical to the "Create new untracked event" command.
+Double-click any row to open its note. A single click starts a drag, so use double-click to open.
 
-### Drag & Drop — Into the Calendar
+## Drag & Drop — Into the Calendar
 
-Drag any untracked event — from the dropdown **or** the sidebar panel — onto the calendar to assign it a date:
+Drag any row from the panel onto the calendar to give it a date. The panel sits beside the grid, so your drop target stays visible the whole time.
 
 **Timed events:**
-1. Drag the event out of the dropdown or sidebar
+1. Drag the row out of the panel
 2. Drop on a time slot in week/day view
 3. Start time is set to the drop time
 4. End time is calculated from default duration (configurable in settings)
 
 **All-day events:**
-1. Drag the event out of the dropdown or sidebar
+1. Drag the row out of the panel
 2. Drop on a day in month view, or on the all-day row in week view
 3. Start day property is set and All Day is set to true
 
-Dragging from the sidebar is the easier of the two: it sits beside the grid, so your drop target is visible the whole time and the panel never has to move out of the way.
+## Drag & Drop — Back Out of the Calendar
 
-### Drag & Drop — Back Out of the Calendar
+Drag any event from the calendar onto the panel to remove its dates and make it untracked again. Date properties (Start Date, End Date, Date, All Day) are all cleared and the event appears in the panel.
 
-Remove dates from calendar events to make them untracked again:
+Dragging toward the side where the panel is never pages the calendar out from under you: holding an event over the panel keeps the current week, and passing over the calendar's edge on the way there doesn't page either. To page the calendar during a drag on that side, rest the pointer at the calendar's own edge (still on the calendar, not the panel) for a moment. On the side without the panel, the edge pages as soon as you reach it.
 
-1. **Drop on "Untracked" button** (dropdown closed) — drag any calendar event onto the button
-2. **Drop in open dropdown** (dropdown open) — drag any calendar event into the dropdown area
-3. **Drop on the sidebar panel** — drag any calendar event onto the open panel
-
-Date properties (Start Date, End Date, Date, All Day) are all cleared, and the event reappears in both surfaces.
-
-A drop only counts for the calendar it belongs to: dropping calendar A's event on calendar B's sidebar does nothing. Dragging between an Obsidian **popout window** and the main window is not supported — the calendar and the panel have to be in the same window.
+A drop only counts for the calendar it belongs to: dropping calendar A's event on calendar B's panel does nothing. Dragging between an Obsidian **popout window** and the main window is not supported — the calendar and the panel have to be in the same window.
 
 ### Make Untracked — Context Menu
 
-Right-click any event on the calendar and pick **"Make untracked"** to clear its date properties and move it back into the dropdown. This is the keyboard/right-click equivalent of dragging the event onto the Untracked button — identical effect, no drag required.
-
-### Smart Behavior
-
-- **Auto-hide while dragging**: If you hover over the dropdown for over 1 second while dragging, it temporarily hides to unblock the calendar view
-- **Stays open after operations**: Dropdown remains open after dropping events, so you can process multiple events without reopening
-- **Reactive updates**: Dropdown refreshes automatically when files change
+Right-click any event on the calendar and pick **"Make untracked"** to clear its date properties and move it into the panel — the same effect as dragging it there, no drag required.
 
 ### Undo/Redo Support
 
 All drag & drop operations support full undo/redo. The calendar updates automatically when you undo/redo.
 
-### Display Properties
+## Display Properties
 
-Configure which frontmatter properties to show:
+Configure which frontmatter properties each row shows:
 
 **Settings → [Your Calendar] → Display Properties → Untracked Events**
 
 Example: `Status, Priority, Project, Tags`
 
-One setting drives both surfaces. The dropdown lays the properties out compactly on one scrollable line; the sidebar gives each one its own line, un-truncated. Properties render with proper formatting — links are clickable, lists are comma-separated.
+Properties render with proper formatting — links are clickable, lists are comma-separated.
 
-### Color Rules
+## Color Rules
 
-[Color rules](../organization/color-rules.md) automatically apply to untracked events. Events matching your rules display with the appropriate colors in the dropdown.
-
-### Search
-
-Filter untracked events by typing in the search bar at the top of either surface. Searches event titles (case-insensitive), ignores ZettelIDs, and updates instantly.
-
-On desktop the cursor is placed in the search bar as soon as the dropdown opens. On a phone it isn't, so the keyboard doesn't cover the list — tap the bar when you want to search. On a phone the dropdown also opens as a full-height panel centred on the screen rather than below the button.
+[Color rules](../organization/color-rules.md) automatically apply to untracked events. Rows matching your rules display with the appropriate colors.
 
 ## Configuration
 
-- **[Configuration Guide](../../configuration/general#parsing)** — Enable/disable, display properties, default duration
-- **[Hotkeys](../advanced/hotkeys.md#toggle-untracked-events-dropdown)** — Toggle command and hotkey setup
-
-## Double-Click to Open
-
-Double-click any event in the dropdown to open its note file. Single-click initiates drag, so use double-click to open.
+- **[Configuration Guide](../../configuration/general)** — Show the panel, which sidebar, display properties, default duration
+- **[Hotkeys](../advanced/hotkeys.md#toggle-untracked-events-sidebar)** — Toggle command and hotkey setup

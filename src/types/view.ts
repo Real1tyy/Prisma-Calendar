@@ -85,4 +85,14 @@ export const ContextMenuItemSchema = z.enum(CONTEXT_MENU_ITEM_IDS);
 
 export const ToolbarButtonSchema = z.enum(TOOLBAR_BUTTON_IDS);
 
+/**
+ * A stored toolbar list keeps every id it still knows and drops the rest. A retired
+ * button (the untracked-events dropdown) must not fail the whole array, because the
+ * `.catch` behind it would then reset the user's toolbar to the defaults.
+ */
+export const ToolbarButtonListSchema = z.preprocess(
+	(ids) => (Array.isArray(ids) ? ids.filter((id) => ToolbarButtonSchema.safeParse(id).success) : ids),
+	z.array(ToolbarButtonSchema)
+);
+
 export const FileMenuActionSchema = z.enum(FILE_MENU_ACTION_IDS);

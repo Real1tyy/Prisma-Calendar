@@ -18,14 +18,8 @@ export function toggleEventHighlight(
 	}
 }
 
-export function isPointInsideElement(x: number, y: number, el: Element | null | undefined): boolean {
-	if (!el) return false;
-	const rect = el.getBoundingClientRect();
-	return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
-}
-
 /**
- * `isPointInsideElement`, but a zero-size element never reports a hit.
+ * Whether the point lies inside `el`, where a zero-size element never reports a hit.
  *
  * Obsidian keeps a collapsed sidebar's leaf mounted at zero size, and a
  * degenerate rect still "contains" the points on its own edge — enough for an

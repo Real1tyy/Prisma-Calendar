@@ -36,3 +36,47 @@ export function verticalEdgeScrollDirection(
 	if (pointerY > rect.bottom - threshold) return "down";
 	return null;
 }
+
+interface RectLike {
+	left: number;
+	right: number;
+	width: number;
+	height: number;
+}
+
+export interface EdgePagingInput {
+	direction: EdgeScrollDirection;
+	now: number;
+	/** When the pointer entered the current edge band (reset whenever it leaves). */
+	bandEnteredAt: number;
+	lastPagedAt: number;
+	delayMs: number;
+	calendarRect: RectLike;
+	/** This calendar's untracked sidebar panel, or `null` when none is open. */
+	panelRect: RectLike | null;
+	/** The pointer is over the panel itself. */
+	overPanel: boolean;
+}
+
+/**
+ * Whether a drag should page the calendar now. Pure, so the timing rules are
+ * table-testable without FullCalendar.
+ *
+ * Everything past the calendar's edge counts as "the edge", so the untracked
+ * sidebar panel would otherwise page the week out from under a drop aimed at it.
+ * The panel is a drop target, never an edge; and when the panel sits beyond the
+ * edge being approached, the pointer must *rest* in the band for `delayMs`
+ * before the first page, so merely crossing the band on the way to the panel
+ * doesn't flip the week. With no panel there, the first page stays immediate.
+ */
+export function shouldPageOnDrag(input: EdgePagingInput): boolean {
+	const { direction, now, bandEnteredAt, lastPagedAt, delayMs, calendarRect, panelRect, overPanel } = input;
+	if (!direction || overPanel) return false;
+	if (now - lastPagedAt < delayMs) return false;
+	return !(isPanelBeyond(direction, calendarRect, panelRect) && now - bandEnteredAt < delayMs);
+}
+
+function isPanelBeyond(direction: "prev" | "next", calendar: RectLike, panel: RectLike | null): boolean {
+	if (!panel || panel.width <= 0 || panel.height <= 0) return false;
+	return direction === "next" ? panel.left >= calendar.right - 1 : panel.right <= calendar.left + 1;
+}

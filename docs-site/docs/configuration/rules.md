@@ -53,7 +53,7 @@ Array.isArray(Project) && Project.length > 0
 
 ## Untracked Event Filtering
 
-Filter untracked events (events without dates) based on their frontmatter properties. This works the same as event filtering but only applies to untracked events in the dropdown.
+Filter untracked events (events without dates) based on their frontmatter properties. This works the same as event filtering but only applies to untracked events in the sidebar panel.
 
 ```text
 Status !== 'Inbox'

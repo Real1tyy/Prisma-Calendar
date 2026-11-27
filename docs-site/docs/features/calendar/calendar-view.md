@@ -116,7 +116,6 @@ See [Filtering](../organization/filtering) for full documentation on search, exp
 
 | Button | Action |
 |--------|--------|
-| **Untracked Events** | Opens a dropdown showing events without date properties. See [Untracked Events](../events/untracked-events). |
 | **All-day** | Cycles how the all-day strip is displayed in week and day views. See [All-Day Display Modes](#all-day-display-modes). |
 
 ### All-Day Display Modes
@@ -133,14 +132,6 @@ In week and day views, the **All-day** toolbar button cycles the all-day strip t
 The cap in the first mode comes from **Settings → Calendar → Desktop events per day** / **Mobile events per day**.
 
 Month, year, and list views have no all-day strip, so the button isn't shown there and those views keep their own **+N more** behavior. Return to week or day view and the mode you left it on comes back.
-
-<div style={{"textAlign": "center", "marginBottom": "2em"}}>
-
-#### Untracked Events Menu
-
-![Untracked Events Menu](/img/Untracked.png)
-
-</div>
 
 :::note
 Reopen the calendar view for toolbar changes to take effect.
@@ -333,13 +324,13 @@ The same overlay reappears (labelled **Re-indexing calendar events…**) if Pris
 
 On a phone — or any pane narrower than 768px — the calendar adapts so every view stays usable:
 
-- **The header opens collapsed.** All that's left of it is a **▾** in the view header, beside the capacity figure (or the calendar's name), so the grid starts right below. Tap it and the header opens to two rows: the arrows, **Create**, **Filters**, **Tabs** and **Nav** on the first; the untracked-events menu, the hidden-events button, **Events**, **Batch**, the all-day control and **Views** on the second. Tap **▴** to fold it away again. If a row ever can't fit, it continues on the next line rather than cutting a button off.
+- **The header opens collapsed.** All that's left of it is a **▾** in the view header, beside the capacity figure (or the calendar's name), so the grid starts right below. Tap it and the header opens to two rows: the arrows, **Create**, **Filters**, **Tabs** and **Nav** on the first; the hidden-events button, **Events**, **Batch**, the all-day control and **Views** on the second. Tap **▴** to fold it away again. If a row ever can't fit, it continues on the next line rather than cutting a button off.
 - **Tabs, Nav and Views are each one tap away.** **Tabs** shows or hides the view tabs above the header. **Nav** shows or hides a row with **Today**, **Now** and the date — shortened to fit: **Nov 4** in day view, **Nov 2 – 8** in week view, **Nov 2026** in month view. **Views** shows or hides the **year / month / week / day / list** row. All three start hidden, and collapsing the header hides them again. **Batch Select** is shortened to **Batch**.
 - **Filtered and skipped events share one button.** When a filter hides events or some are skipped, an eye icon appears in the second row. Tap it for a menu with **N filtered** and **N skipped**; each opens its list. With nothing hidden, the icon isn't shown.
-- **Batch selection keeps to the point.** The untracked-events menu steps aside while you select, and **Exit** sits right next to the date.
+- **Batch selection keeps to the point.** **Exit** sits right next to the date while you select.
 - **The view tabs take one row.** Tabs are placed in order, and any that don't fit are skipped while later, narrower ones still get the space; the rest sit behind **⋯**, a scrollable list that includes each Dashboard sub-view. The tab you're on always stays on the row.
 - **The view header shows one readout.** With [capacity tracking](../views/capacity-tracking.md) on, the header shows the capacity figure in place of the calendar's name, rounded to whole hours (**1h / 9h**) so it fits beside the **▾**; with it off, it shows the name.
-- **The untracked-events menu opens as a full-height panel** centred on the screen, so nothing is cut off at the edges, and it scrolls inside. On a phone or tablet, search boxes here and in other dialogs don't open the keyboard by themselves — tap the box when you want to type. Creating an event is the exception: the cursor starts in the title, since naming the event is the first thing you do.
+- **Untracked events live in the sidebar drawer** — see [Untracked Events](../events/untracked-events.md). On a phone or tablet, search boxes in the panel and in dialogs don't open the keyboard by themselves — tap the box when you want to type. Creating an event is the exception: the cursor starts in the title, since naming the event is the first thing you do.
 - **The Events dialog fits the screen.** Its tabs scroll sideways, and each event is a card with its details on top and **Category**, **Nav** and **Disable** underneath.
 - **View toolbars wrap instead of clipping.** On Timeline, Heatmap, and Gantt the filter controls and the **Search events…** box move onto their own row rather than being cut off the right edge, so the search stays reachable.
 - **The view-header actions trim to fit.** The header shows only as many action buttons as fit the available width and always keeps the **Manage** button reachable, instead of letting the buttons overflow off the edge. The hidden ones stay one tap away in the action manager. This applies on desktop too — a narrow pane shows fewer buttons.

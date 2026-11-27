@@ -7,7 +7,7 @@ Prisma Calendar provides multiple powerful ways to filter events, from simple te
 
 Prisma Calendar supports filtering for two types of events:
 - **Calendar Events**: Events with dates that appear on the calendar
-- **Untracked Events**: Events without dates that appear in the untracked events dropdown
+- **Untracked Events**: Events without dates that appear in the untracked events sidebar panel
 
 Both use the same JavaScript expression syntax but are configured separately.
 
@@ -227,7 +227,7 @@ Type === 'Task'
 ```
 
 **Key differences from calendar event filtering:**
-- Only affects events in the untracked events dropdown
+- Only affects events in the untracked events sidebar panel
 
 ## Building Complex Filters with JavaScript Logic
 

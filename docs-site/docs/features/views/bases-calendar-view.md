@@ -38,7 +38,7 @@ Access view options from the Bases toolbar menu:
 The calendar toolbar provides navigation and actions:
 
 - **Navigation** — Previous, Next, and Today buttons to move between periods.
-- **Untracked Events** — Dropdown button showing events in the calendar folder that are not yet tracked. Drag them onto the calendar to assign a date.
+- **Untracked Events** — Not shown inside an embedded Bases calendar; open the calendar view to see them in its [sidebar panel](../events/untracked-events.md) and drag them onto the grid.
 - **Batch Select** — Enter batch selection mode to perform operations on multiple events at once.
 
 ## Batch Operations

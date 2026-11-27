@@ -35,7 +35,6 @@ import {
 	DRAG_VERTICAL_SCROLL_SPEED_PX,
 	EVENT_HIGHLIGHT_DURATION_MS,
 	INITIAL_SIZE_UPDATE_DELAY_MS,
-	POINTER_UP_IGNORE_CLICKS_DELAY_MS,
 	removeCls,
 	RESTORATION_DELAY_MS,
 	toggleCls,
@@ -83,7 +82,9 @@ import {
 } from "../utils/calendar/all-day-mode";
 import {
 	edgeScrollDirection,
+	shouldPageOnDrag,
 	verticalEdgeScrollDirection,
+	type EdgeScrollDirection,
 	type VerticalEdgeScrollDirection,
 } from "../utils/calendar/edge-scroll";
 import { getCalendarRenderingKey } from "../utils/calendar/settings";
@@ -97,7 +98,7 @@ import {
 import { isTouchContextMenu } from "../utils/calendar/touch";
 import { attachCalendarTouchNavigation } from "../utils/calendar/touch-navigation";
 import { stripZ } from "../utils/dates/iso";
-import { isPointInsideElement, isPointInsideVisibleElement, toggleEventHighlight } from "../utils/dom-utils";
+import { isPointInsideVisibleElement, toggleEventHighlight } from "../utils/dom-utils";
 import {
 	isBatchSelectable,
 	isFileBackedEvent,
@@ -137,7 +138,6 @@ import { showEventPreviewModal, showIntervalEventsModal, type PreviewEventData }
 import { PrerequisiteSelectionManager } from "./prerequisite-selection-manager";
 import { createStickyBanner, type StickyBannerHandle } from "./sticky-banner";
 import { mountExpressionFilter, mountSearchFilter, type ToolbarFilterHandle } from "./toolbar-filter-mount";
-import { UntrackedEventsDropdown } from "./untracked-events-dropdown";
 import { buildEventOverlapRule, type FindCalendarEvent } from "./views/event-overlap-rule";
 import { applyOverlapLayout, refreshOverlapLayout } from "./views/overlap-layout";
 import { buildDragRevertOptions, toLiveEvent } from "./views/shared-calendar-options";
@@ -157,7 +157,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private expressionFilter: ToolbarFilterHandle | null = null;
 	private filterPresetSelector: FilterPresetSelectorMount | null = null;
 	private container: HTMLElement;
-	private untrackedEventsDropdown: UntrackedEventsDropdown | null = null;
 	filteredEvents: CalendarEvent[] = [];
 	private isIndexingComplete = false;
 	private currentUpcomingEventIds: Set<string> = new Set();
@@ -172,6 +171,8 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private dragTouchTarget: EventTarget | null = null;
 	private dragEdgeScrollTimeout: number | null = null;
 	private lastEdgeScrollTime = 0;
+	private edgeBand: EdgeScrollDirection = null;
+	private edgeBandEnteredAt = 0;
 	private dragVerticalScroller: HTMLElement | null = null;
 	private dragVerticalScrollDir: VerticalEdgeScrollDirection = null;
 	private dragVerticalScrollFrame: number | null = null;
@@ -355,7 +356,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.expressionFilter = null;
 		this.filterPresetSelector?.destroy();
 		this.filterPresetSelector = null;
-		this.untrackedEventsDropdown?.destroy();
 
 		if (this.refreshRafId !== null) {
 			window.cancelAnimationFrame(this.refreshRafId);
@@ -898,11 +898,9 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.applyMobileControlsCollapsedState();
 		this.applyHeaderCollapsedState();
 		if (didMobileBreakpointChange) {
+			// Toolbar components are deliberately not re-mounted: that would
+			// silently clear whatever the user had typed into search / filters.
 			this.updateToolbar();
-			// Only the ⋮ dropdown is re-mounted here, not every toolbar component:
-			// re-mounting the search / expression filters would silently clear
-			// whatever the user had typed.
-			if (this.untrackedEventsDropdown) this.mountUntrackedEventsDropdown();
 		}
 		this.applyAllDayOptions();
 		this.scheduleStickyOffsetsUpdate();
@@ -1327,23 +1325,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 					});
 				},
 			},
-			{
-				id: "untrackedEvents",
-				init: () => this.mountUntrackedEventsDropdown(),
-			},
 		];
-	}
-
-	/**
-	 * Mobile packs the action buttons into the centre chunk beside the title, so
-	 * that is where the ⋮ dropdown has to land too. Re-mountable: which chunk is
-	 * right changes with the form factor, so a breakpoint cross re-runs this
-	 * rather than leaving the dropdown stranded in the chunk it was injected into.
-	 */
-	private mountUntrackedEventsDropdown(): void {
-		this.untrackedEventsDropdown?.destroy();
-		this.untrackedEventsDropdown = new UntrackedEventsDropdown(this.app, this.bundle);
-		this.untrackedEventsDropdown.initialize(this.calendar, this.container, this.isMobileView() ? "center" : "right");
 	}
 
 	private setMobileControlsCollapsed(collapsed: boolean): void {
@@ -2351,28 +2333,15 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private handleGlobalPointerUpForUntrackedDrop = (e: PointerEvent): void => {
 		if (!this.isDraggingCalendarEvent || !this.draggingCalendarEventFilePath) return;
 
-		// If dropdown was temporarily hidden during drag, restore it before hit-testing.
-		this.untrackedEventsDropdown?.restoreIfTemporarilyHidden();
-
-		const x = e.clientX;
-		const y = e.clientY;
-
-		const buttonEl = this.container.querySelector(`.${cls("untracked-dropdown-button")}`);
-		const dropdownEl = this.container.querySelector(`.${cls("untracked-dropdown")}`);
-
-		const hitDropdown = isPointInsideElement(x, y, buttonEl) || isPointInsideElement(x, y, dropdownEl);
-		const sidebarPanel = findUntrackedSidebarPanel(this.container.ownerDocument, this.bundle.calendarId);
-		const hitSidebar = !hitDropdown && isPointInsideVisibleElement(x, y, sidebarPanel);
-
-		if (!hitDropdown && !hitSidebar) return;
-
-		if (hitDropdown) {
-			// Prevent the trailing click after pointerup from being treated as an outside click and closing the dropdown.
-			this.untrackedEventsDropdown?.ignoreOutsideClicksFor(POINTER_UP_IGNORE_CLICKS_DELAY_MS);
-		}
-
+		if (!this.isOverUntrackedSidebar(e.clientX, e.clientY)) return;
 		void this.moveCalendarEventToUntracked(this.draggingCalendarEventFilePath);
 	};
+
+	/** This calendar's own untracked panel, open and not collapsed, lies under the point. */
+	private isOverUntrackedSidebar(x: number, y: number): boolean {
+		const panel = findUntrackedSidebarPanel(this.container.ownerDocument, this.bundle.calendarId);
+		return isPointInsideVisibleElement(x, y, panel);
+	}
 
 	private async moveCalendarEventToUntracked(filePath: string): Promise<void> {
 		const settings = this.bundle.settingsStore.currentSettings;
@@ -2463,12 +2432,24 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			}
 
 			const now = Date.now();
-			if (now - this.lastEdgeScrollTime < scrollDelay) {
-				return;
+			const calendarRect = this.container.getBoundingClientRect();
+			const direction = edgeScrollDirection(point.clientX, calendarRect, EDGE_THRESHOLD);
+			if (direction !== this.edgeBand) {
+				this.edgeBand = direction;
+				this.edgeBandEnteredAt = now;
 			}
-
-			const direction = edgeScrollDirection(point.clientX, this.container.getBoundingClientRect(), EDGE_THRESHOLD);
-			if (!direction) return;
+			const panel = findUntrackedSidebarPanel(this.container.ownerDocument, this.bundle.calendarId);
+			const page = shouldPageOnDrag({
+				direction,
+				now,
+				bandEnteredAt: this.edgeBandEnteredAt,
+				lastPagedAt: this.lastEdgeScrollTime,
+				delayMs: scrollDelay,
+				calendarRect,
+				panelRect: panel?.getBoundingClientRect() ?? null,
+				overPanel: isPointInsideVisibleElement(point.clientX, point.clientY, panel),
+			});
+			if (!page || !direction) return;
 
 			this.lastEdgeScrollTime = now;
 			if (direction === "prev") {
@@ -2567,6 +2548,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.dragVerticalScrollDir = null;
 		this.dragVerticalScroller = null;
 		this.lastEdgeScrollTime = 0;
+		this.edgeBand = null;
 	}
 
 	private setupMouseTracking(container: HTMLElement): void {
@@ -3131,10 +3113,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	openFilterPresetSelector(): void {
 		this.ensureMobileControlsExpanded();
 		this.filterPresetSelector?.open();
-	}
-
-	toggleUntrackedEventsDropdown(): void {
-		this.untrackedEventsDropdown?.toggle();
 	}
 
 	focusSearch(): void {
