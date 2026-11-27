@@ -573,7 +573,7 @@ class MinimizedModalManagerClass {
 		};
 
 		this.saveState(state, bundle);
-		openActiveSessionModal(app, bundle, { focusNotesOnOpen: true });
+		openActiveSessionModal(app, bundle, { focusOnOpen: true });
 	}
 
 	private async writeStopwatchStart(

@@ -4322,6 +4322,37 @@ button[class*=prisma-]:focus-visible {
   padding: 16px;
 }
 
+.prisma-active-session-open-note-btn {
+  color: var(--text-muted);
+}
+
+.prisma-modal-enlarged.prisma-active-session-modal .modal-content,
+.prisma-modal-enlarged.prisma-active-session-modal .prisma-active-session-modal-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.prisma-modal-enlarged.prisma-active-session-modal .prisma-active-session-fields,
+.prisma-modal-enlarged.prisma-active-session-modal .prisma-active-session-field:has(.prisma-active-session-notes) {
+  flex: 1;
+  min-height: 0;
+}
+.prisma-modal-enlarged.prisma-active-session-modal .prisma-active-session-notes {
+  flex: 1;
+  height: auto;
+  resize: none;
+}
+
+.prisma-modal-enlarged.prisma-event-modal .modal-content,
+.prisma-modal-enlarged.prisma-event-modal .prisma-event-modal-content {
+  max-height: none;
+  height: 100%;
+}
+.prisma-modal-enlarged.prisma-event-modal .prisma-note-content-section textarea {
+  min-height: 50vh;
+}
+
 @media (width <= 768px) {
   .prisma-active-session-modal-content {
     gap: 12px;
