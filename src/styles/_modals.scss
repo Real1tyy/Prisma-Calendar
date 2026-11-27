@@ -1427,12 +1427,15 @@
 		color: var(--text-muted);
 	}
 
+	// The top padding clears the modal's close and enlarge icons, which sit in
+	// the modal's corner above the content.
 	&-header {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
 		flex-wrap: wrap;
+		padding-top: 12px;
 		padding-bottom: 12px;
 		border-bottom: 1px solid var(--background-modifier-border);
 
@@ -1455,6 +1458,9 @@
 		background-color: var(--color-green);
 		box-shadow: 0 0 8px var(--color-green);
 		flex-shrink: 0;
+		// The modal content clips its overflow; without the inset the glow is
+		// cut off on its left side.
+		margin-inline-start: 8px;
 
 		&.prisma-paused {
 			background-color: var(--color-orange);
