@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { useApp } from "../contexts/app-context";
 import { useScopedStyles } from "../hooks/styles/use-styles";
@@ -104,6 +104,19 @@ export const MarkdownNoteInput = memo(function MarkdownNoteInput({
 		if (mode === "raw" && inputRef) inputRef.current = textareaRef.current;
 	}, [mode, inputRef]);
 
+	// Inside a workspace leaf, Obsidian moves focus back to the leaf after a click,
+	// so a click into the editor would leave it unfocused. Hand focus back once the
+	// click settles; the editor keeps the selection the click placed. Also makes a
+	// click on the empty area below the text start typing.
+	const reclaimFocus = useCallback(() => {
+		const host = editorHostRef.current;
+		if (!host) return;
+		const win = host.ownerDocument.defaultView ?? window;
+		win.requestAnimationFrame(() => {
+			if (!host.contains(host.ownerDocument.activeElement)) editorRef.current?.focus();
+		});
+	}, []);
+
 	return (
 		<div className={cls("")}>
 			{nativeAvailable && (
@@ -123,7 +136,7 @@ export const MarkdownNoteInput = memo(function MarkdownNoteInput({
 				</div>
 			)}
 			{mode === "markdown" ? (
-				<div ref={editorHostRef} className={cls("editor")} style={{ minHeight }} />
+				<div ref={editorHostRef} className={cls("editor")} style={{ minHeight }} onPointerUp={reclaimFocus} />
 			) : (
 				<textarea
 					ref={textareaRef}
