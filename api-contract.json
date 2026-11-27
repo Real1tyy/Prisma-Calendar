@@ -1225,6 +1225,12 @@
 										},
 										"type": "object"
 									},
+									"knownTabIds": {
+										"items": {
+											"type": "string"
+										},
+										"type": "array"
+									},
 									"renames": {
 										"additionalProperties": {
 											"type": "string"
@@ -2684,13 +2690,20 @@
 								"title": "Property order",
 								"type": "array"
 							},
-							"reflectionEventScope": {
+							"reflectionDefaultScope": {
 								"default": "both",
+								"description": "Which events the Reflection tab steps through when it opens. Switching it in the tab lasts until you close the view.",
 								"enum": [
 									"both",
 									"timed",
 									"allDay"
 								],
+								"enumLabels": {
+									"allDay": "All-day",
+									"both": "Both",
+									"timed": "Timed"
+								},
+								"title": "Reflection tab: default events",
 								"type": "string"
 							},
 							"rruleIdProp": {
@@ -3125,7 +3138,7 @@
 							"autoAssignCategoriesOnImport",
 							"titleAutocomplete",
 							"categoryAssignmentPresets",
-							"reflectionEventScope",
+							"reflectionDefaultScope",
 							"contextMenuItems",
 							"fileMenuExplorerActions",
 							"fileMenuHeaderActions",
@@ -3903,6 +3916,12 @@
 										},
 										"type": "object"
 									},
+									"knownTabIds": {
+										"items": {
+											"type": "string"
+										},
+										"type": "array"
+									},
 									"renames": {
 										"additionalProperties": {
 											"type": "string"
@@ -5362,13 +5381,20 @@
 								"title": "Property order",
 								"type": "array"
 							},
-							"reflectionEventScope": {
+							"reflectionDefaultScope": {
 								"default": "both",
+								"description": "Which events the Reflection tab steps through when it opens. Switching it in the tab lasts until you close the view.",
 								"enum": [
 									"both",
 									"timed",
 									"allDay"
 								],
+								"enumLabels": {
+									"allDay": "All-day",
+									"both": "Both",
+									"timed": "Timed"
+								},
+								"title": "Reflection tab: default events",
 								"type": "string"
 							},
 							"rruleIdProp": {

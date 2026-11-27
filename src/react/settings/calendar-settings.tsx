@@ -10,15 +10,7 @@ interface CalendarSettingsProps {
 	settingsStore: CalendarSettingsStore;
 }
 
-const VIEW_FIELDS = [
-	"defaultView",
-	"defaultMobileView",
-	"hideWeekends",
-	"density",
-	"reflectionDefaultScope",
-	"reflectionCollapseDisplayProperties",
-	"reflectionCollapseOtherProperties",
-];
+const VIEW_FIELDS = ["defaultView", "defaultMobileView", "hideWeekends", "density", "reflectionDefaultScope"];
 
 const APPEARANCE_FIELDS = [
 	"enableEventPreview",
@@ -77,13 +69,6 @@ export const CalendarSettingsReact = memo(function CalendarSettingsReact({ setti
 	return (
 		<>
 			{section("Views", VIEW_FIELDS)}
-			{section("Navigation", ["enableKeyboardNavigation"])}
-			{section("Untracked events sidebar", [
-				"showUntrackedSidebar",
-				"untrackedSidebarPlacement",
-				"untrackedGroupByProperty",
-				"untrackedGroupValues",
-			])}
 			<DayCellColoringSection settingsStore={settingsStore} />
 			{section("Event appearance", APPEARANCE_FIELDS)}
 			{section("Sticky & layout", LAYOUT_FIELDS, STEP_OVERRIDES)}

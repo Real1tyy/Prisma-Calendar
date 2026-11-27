@@ -36,7 +36,9 @@ The **Timed / All-day / Both** switch narrows the events you step through:
 | **Timed** | only events with a start and end time — your tracked sessions |
 | **All-day** | only all-day events |
 
-If the event you're reading is still included after switching, it stays on screen. The choice is saved per calendar.
+If the event you're reading is still included after switching, it stays on screen.
+
+The switch only lasts while the calendar view is open — close and reopen it and the tab starts from your default again. Set that default per calendar in **Settings → Calendar → Views → Reflection tab: default events** (Both unless you change it). If you mostly reflect on tracked sessions, set it to **Timed** once and the tab always opens that way.
 
 ## On mobile
 
@@ -44,4 +46,4 @@ All controls are buttons sized for touch. At phone width the day controls and th
 
 ## Showing the tab
 
-The tab is visible by default. If you've customized your tab layout, turn it on from the tab manager — see [Tabbed Views](./tabbed-views.md#managing-tabs).
+The tab is visible by default and sits right after **Dual Daily**. If you've already reordered or hidden tabs, your layout is kept and **Reflection** is added at the end of your tab bar — move or hide it like any other tab from the tab manager (see [Tabbed Views](./tabbed-views.md#new-tabs-in-a-customized-tab-bar)). On a narrow pane it may sit in the **⋯** overflow menu at the end of the bar.
