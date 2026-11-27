@@ -117,8 +117,11 @@ import {
 	attachLazyNotePreview,
 	buildColorDotsContainer,
 	getEventTimeAutoRootClass,
+	pickTrackedSlotTime,
 	projectTrackedEnd,
 	renderEventContent,
+	trackedPulseRemainingMs,
+	trackedSessionKey,
 	trackedTileClassNames,
 	TRACKING_CLASSES_PROP,
 	type EventRenderContext,
@@ -139,6 +142,8 @@ import { toLiveEvent } from "./views/shared-calendar-options";
 
 export class CalendarComponent extends MountableComponent(Component, "prisma") implements CalendarHost {
 	calendar: Calendar | null = null;
+	private trackedPulseTimer: number | null = null;
+	private trackedSessionKey: string | null = null;
 	private readonly findCalendarEvent: FindCalendarEvent = (id) => this.calendar?.getEventById(id) ?? null;
 	private eventContextMenu: EventContextMenu;
 	private colorEvaluator: ColorEvaluator<SingleCalendarConfig>;
@@ -317,10 +322,19 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		);
 		this.register(() => recurringEventManagerSubscription.unsubscribe());
 
-		const activeSessionSubscription = MinimizedModalManager.state$.subscribe(() => {
+		// Seeded with the session already running when the view mounts, so only a
+		// session that starts from here on scrolls the calendar.
+		this.trackedSessionKey = trackedSessionKey(MinimizedModalManager.getState());
+		const activeSessionSubscription = MinimizedModalManager.state$.subscribe((session) => {
 			this.updateTrackedEventHighlight();
+			const key = trackedSessionKey(session);
+			if (key !== null && key !== this.trackedSessionKey && session?.calendarId === this.bundle.calendarId) {
+				this.revealTrackedSession(session.stopwatch.startTime);
+			}
+			this.trackedSessionKey = key;
 		});
 		this.register(() => activeSessionSubscription.unsubscribe());
+		this.register(() => this.clearTrackedPulseTimer());
 		// Keeps the tracked tile's projected end in step with the clock; a no-op
 		// write-wise (FullCalendar only), and cheap when nothing is tracked.
 		this.registerInterval(
@@ -825,7 +839,11 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		const filePath: unknown = arg.event.extendedProps["filePath"];
 		const classes = [
 			cls("calendar-event"),
-			...trackedTileClassNames(typeof filePath === "string" ? filePath : null, MinimizedModalManager.getState()),
+			...trackedTileClassNames(
+				typeof filePath === "string" ? filePath : null,
+				MinimizedModalManager.getState(),
+				Date.now()
+			),
 		];
 
 		const settings = this.bundle.settingsStore.currentSettings;
@@ -1891,7 +1909,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		const now = Date.now();
 		for (const event of this.calendar.getEvents()) {
 			const filePath: unknown = event.extendedProps["filePath"];
-			const classes = trackedTileClassNames(typeof filePath === "string" ? filePath : null, session);
+			const classes = trackedTileClassNames(typeof filePath === "string" ? filePath : null, session, now);
 			const next = classes.join(" ");
 			const current: unknown = event.extendedProps[TRACKING_CLASSES_PROP] ?? "";
 			if (current !== next) event.setExtendedProp(TRACKING_CLASSES_PROP, next);
@@ -1902,6 +1920,48 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				if (event.end?.getTime() !== projected.getTime()) event.setEnd(projected);
 			}
 		}
+		this.scheduleTrackedPulseEnd(trackedPulseRemainingMs(session, now));
+	}
+
+	/** Re-evaluates the classes the moment the start pulse runs out, rather than on the next 15 s tick. */
+	private scheduleTrackedPulseEnd(remainingMs: number): void {
+		this.clearTrackedPulseTimer();
+		if (remainingMs <= 0) return;
+		this.trackedPulseTimer = window.setTimeout(() => {
+			this.trackedPulseTimer = null;
+			this.updateTrackedEventHighlight();
+		}, remainingMs);
+	}
+
+	private clearTrackedPulseTimer(): void {
+		if (this.trackedPulseTimer === null) return;
+		window.clearTimeout(this.trackedPulseTimer);
+		this.trackedPulseTimer = null;
+	}
+
+	/**
+	 * Bring a just-started session into view: move to its date if the current
+	 * range doesn't hold it, then center a time grid on the slot of its start.
+	 * Not `scrollToTime` — FullCalendar's scroller never overflows here; the tab
+	 * content scrolls, so this walks every scroller as `scrollToNow` does. The
+	 * scroll waits a frame for a navigation's re-render to land.
+	 */
+	private revealTrackedSession(startTime: number | null): void {
+		const calendar = this.calendar;
+		if (!calendar || startTime === null) return;
+		const start = new Date(startTime);
+		const { activeStart, activeEnd } = calendar.view;
+		if (start < activeStart || start >= activeEnd) calendar.gotoDate(start);
+		if (!calendar.view.type.startsWith("timeGrid")) return;
+		window.requestAnimationFrame(() => {
+			const slots = Array.from(this.container.querySelectorAll<HTMLElement>("td.fc-timegrid-slot-lane[data-time]"));
+			const time = pickTrackedSlotTime(
+				slots.map((slot) => slot.dataset["time"] ?? ""),
+				start
+			);
+			const slot = slots.find((candidate) => candidate.dataset["time"] === time);
+			if (slot) this.scrollElementToCenter(slot);
+		});
 	}
 
 	private updateColorDots(): void {
