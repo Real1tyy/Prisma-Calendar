@@ -35,6 +35,8 @@ export * from "./forms";
 
 // ─── Responsive ───
 export { MOBILE_BREAKPOINT_PX, MOBILE_MEDIA_QUERY } from "./responsive";
+export type { KeyboardDismissButtonProps, MobileKeyboardDismissOptions } from "./mobile/keyboard-dismiss";
+export { KeyboardDismissButton, mountMobileKeyboardDismiss } from "./mobile/keyboard-dismiss";
 
 // ─── Hooks ───
 export { useDomEvent } from "./hooks/dom";

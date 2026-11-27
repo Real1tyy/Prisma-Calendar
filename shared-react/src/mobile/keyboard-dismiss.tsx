@@ -1,5 +1,5 @@
 import { Platform, type App } from "obsidian";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useState, type CSSProperties } from "react";
 
 import { useScopedStyles } from "../hooks/styles/use-styles";
 import { ObsidianIcon } from "../primitives/atoms/obsidian-icon";
@@ -7,6 +7,7 @@ import { renderReactInHost } from "../react-inline";
 
 /** Input types that bring up the on-screen keyboard. */
 const KEYBOARD_INPUT_TYPES = new Set(["", "text", "search", "email", "url", "tel", "number", "password"]);
+const GAP_ABOVE_KEYBOARD_PX = 8;
 
 /**
  * Obsidian's own editors (CodeMirror, contenteditable) get its mobile toolbar,
@@ -15,6 +16,13 @@ const KEYBOARD_INPUT_TYPES = new Set(["", "text", "search", "email", "url", "tel
 function isKeyboardField(target: EventTarget | null): target is HTMLInputElement | HTMLTextAreaElement {
 	if (target instanceof HTMLTextAreaElement) return !target.readOnly;
 	return target instanceof HTMLInputElement && KEYBOARD_INPUT_TYPES.has(target.type) && !target.readOnly;
+}
+
+/** Distance from the layout viewport's bottom to the keyboard's top edge. */
+function keyboardInset(win: Window): number {
+	const viewport = win.visualViewport;
+	if (!viewport) return 0;
+	return Math.max(0, win.innerHeight - (viewport.height + viewport.offsetTop));
 }
 
 export interface KeyboardDismissButtonProps {
@@ -39,8 +47,9 @@ export const KeyboardDismissButton = memo(function KeyboardDismissButton({
 	isInScope,
 	isActive = isMobilePlatform,
 }: KeyboardDismissButtonProps) {
-	const { cls, tid } = useScopedStyles("keyboard-dismiss", buildKeyboardDismissStyles);
+	const { cls } = useScopedStyles("keyboard-dismiss", buildKeyboardDismissStyles);
 	const [field, setField] = useState<HTMLInputElement | HTMLTextAreaElement | null>(null);
+	const [inset, setInset] = useState(0);
 
 	useEffect(() => {
 		const doc = activeDocument;
@@ -59,14 +68,30 @@ export const KeyboardDismissButton = memo(function KeyboardDismissButton({
 		};
 	}, [isInScope, isActive]);
 
+	// The keyboard shrinks the visual viewport, not the layout one, on most WebViews.
+	useEffect(() => {
+		if (!field) return;
+		const win = field.ownerDocument.defaultView ?? window;
+		const viewport = win.visualViewport;
+		const update = () => setInset(keyboardInset(win));
+		update();
+		viewport?.addEventListener("resize", update);
+		viewport?.addEventListener("scroll", update);
+		return () => {
+			viewport?.removeEventListener("resize", update);
+			viewport?.removeEventListener("scroll", update);
+		};
+	}, [field]);
+
 	if (!field) return null;
 
+	const style: CSSProperties = { bottom: `${inset + GAP_ABOVE_KEYBOARD_PX}px` };
 	return (
 		<button
 			type="button"
 			className={`mobile-toolbar-floating-options ${cls("")}`}
+			style={style}
 			aria-label="Hide keyboard"
-			data-testid={tid("")}
 			// Acting on pointerdown keeps focus where it is until the field is blurred on
 			// purpose; a click would arrive after the tap had already moved focus.
 			onPointerDown={(e) => {
@@ -101,27 +126,13 @@ export function mountMobileKeyboardDismiss(
 export function buildKeyboardDismissStyles(p: string): string {
 	const root = `${p}keyboard-dismiss`;
 	return `
-/* Same round 44px button as Obsidian's floating toolbar option; sized here too,
-   since its touch variables are only defined in the mobile app. The selector
-   outranks the generic button rules that would otherwise square it.
-   Placed exactly like Obsidian's own mobile toolbar: from the top of the
-   viewport, minus the --keyboard-height Obsidian publishes while the keyboard
-   is open. Measuring the visual viewport instead put it behind the iOS keyboard. */
-button.${root}.${root} {
+.${root} {
 	position: fixed;
-	top: calc(100vh - var(--keyboard-height, 0px) - 44px - var(--size-4-2));
 	right: var(--size-4-3);
-	z-index: var(--layer-menu);
-	display: flex;
+	z-index: var(--layer-notice);
 	align-items: center;
-	justify-content: center;
-	width: 44px;
-	min-width: 44px;
-	height: 44px;
 	padding: 0;
 	border: none;
-	border-radius: 50%;
-	background-color: var(--touch-background, var(--interactive-normal));
 	box-shadow: var(--shadow-s);
 	color: var(--text-normal);
 }
