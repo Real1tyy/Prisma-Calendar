@@ -1,4 +1,9 @@
-// Untracked Events Dropdown
+// Untracked events — two surfaces over one list.
+//   .prisma-untracked-dropdown  popover chrome (toolbar "⋮")
+//   .prisma-untracked-sidebar   workspace-leaf chrome
+//   .prisma-untracked-panel     the shared list body both host
+//   .prisma-untracked-item      the shared row
+
 .prisma-untracked-dropdown {
 	&-wrapper {
 		position: relative;
@@ -49,6 +54,30 @@
 	&.prisma-hidden {
 		display: none;
 	}
+}
+
+// The sidebar leaf's root container, so the panel can claim the full height
+// with the list as the only scroll region.
+.prisma-untracked-sidebar {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+
+	&-root {
+		display: flex;
+		flex-direction: column;
+		padding: 0;
+		overflow: hidden;
+	}
+}
+
+.prisma-untracked-panel {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
 
 	&-create-btn {
 		display: flex;
@@ -105,112 +134,135 @@
 		color: var(--text-muted);
 		font-size: var(--font-ui-small);
 	}
+}
 
-	&-item {
-		position: relative;
-		padding: 10px 12px;
-		margin-bottom: 4px;
-		border-left: 3px solid var(--event-color, var(--background-modifier-border));
+.prisma-untracked-item {
+	position: relative;
+	padding: 10px 12px;
+	margin-bottom: 4px;
+	border-left: 3px solid var(--event-color, var(--background-modifier-border));
+	border-radius: var(--radius-s);
+	background-color: var(--background-secondary);
+	cursor: pointer;
+	transition: all 0.15s ease;
+	overflow: hidden;
+
+	&:hover {
+		background-color: var(--background-modifier-hover);
+		transform: translateX(2px);
+	}
+
+	&.prisma-dragging {
+		opacity: 0.5;
+	}
+
+	&-stopwatch {
+		position: absolute;
+		top: 6px;
+		right: 6px;
+		width: 24px;
+		height: 24px;
+		padding: 0;
+		border: none;
 		border-radius: var(--radius-s);
-		background-color: var(--background-secondary);
+		background: transparent;
+		color: var(--text-muted);
+		font-size: 10px;
 		cursor: pointer;
-		transition: all 0.15s ease;
-		overflow: hidden;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		opacity: 0;
+		transition:
+			opacity 0.15s ease,
+			color 0.15s ease,
+			background-color 0.15s ease;
 
 		&:hover {
+			color: var(--text-accent);
 			background-color: var(--background-modifier-hover);
-			transform: translateX(2px);
+		}
+	}
+
+	&:hover &-stopwatch {
+		opacity: 1;
+	}
+
+	&-title {
+		font-size: var(--font-ui-small);
+		font-weight: 500;
+		color: var(--text-normal);
+		margin-bottom: 4px;
+		padding-right: 28px;
+		overflow-wrap: break-word;
+		word-break: break-word;
+	}
+
+	&-folder {
+		font-size: var(--font-ui-smaller);
+		color: var(--text-faint);
+		margin-bottom: 4px;
+		overflow-wrap: anywhere;
+	}
+
+	&-props {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: 6px;
+		overflow: auto hidden;
+		white-space: nowrap;
+		scrollbar-width: thin;
+
+		&::-webkit-scrollbar {
+			height: 4px;
 		}
 
-		&.prisma-dragging {
-			opacity: 0.5;
+		&::-webkit-scrollbar-thumb {
+			background-color: var(--background-modifier-border);
+			border-radius: 2px;
+		}
+	}
+
+	&-prop {
+		font-size: var(--font-ui-smaller);
+		color: var(--text-muted);
+
+		.prisma-prop-key {
+			font-weight: 500;
+			color: var(--text-faint);
 		}
 
-		&-stopwatch {
-			position: absolute;
-			top: 6px;
-			right: 6px;
-			width: 24px;
-			height: 24px;
-			padding: 0;
-			border: none;
-			border-radius: var(--radius-s);
-			background: transparent;
+		.prisma-prop-value {
 			color: var(--text-muted);
-			font-size: 10px;
+		}
+
+		.prisma-prop-link {
+			color: var(--link-color);
+			text-decoration: none;
 			cursor: pointer;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			opacity: 0;
-			transition:
-				opacity 0.15s ease,
-				color 0.15s ease,
-				background-color 0.15s ease;
 
 			&:hover {
-				color: var(--text-accent);
-				background-color: var(--background-modifier-hover);
+				text-decoration: underline;
+				color: var(--link-color-hover);
 			}
 		}
+	}
+}
 
-		&:hover &-stopwatch {
-			opacity: 1;
-		}
+// The sidebar has the width the dropdown never had: stack every configured
+// display property on its own line and let it wrap instead of side-scrolling.
+.prisma-untracked-panel-sidebar .prisma-untracked-item {
+	&-props {
+		flex-direction: column;
+		flex-wrap: nowrap;
+		gap: 2px;
+		overflow: visible;
+		white-space: normal;
+	}
 
-		&-title {
-			font-size: var(--font-ui-small);
-			font-weight: 500;
-			color: var(--text-normal);
-			margin-bottom: 4px;
-			padding-right: 28px;
-			overflow-wrap: break-word;
-			word-break: break-word;
-		}
-
-		&-props {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 6px;
-			margin-top: 6px;
-			overflow: auto hidden;
-			white-space: nowrap;
-			scrollbar-width: thin;
-
-			&::-webkit-scrollbar {
-				height: 4px;
-			}
-
-			&::-webkit-scrollbar-thumb {
-				background-color: var(--background-modifier-border);
-				border-radius: 2px;
-			}
-		}
-
-		&-prop {
-			font-size: var(--font-ui-smaller);
-			color: var(--text-muted);
-
-			.prisma-prop-key {
-				font-weight: 500;
-				color: var(--text-faint);
-			}
-
-			.prisma-prop-value {
-				color: var(--text-muted);
-			}
-
-			.prisma-prop-link {
-				color: var(--link-color);
-				text-decoration: none;
-				cursor: pointer;
-
-				&:hover {
-					text-decoration: underline;
-					color: var(--link-color-hover);
-				}
-			}
-		}
+	&-prop {
+		overflow-wrap: anywhere;
 	}
 }
 
@@ -232,6 +284,16 @@
 		&-button {
 			padding: 4px 8px;
 			font-size: 12px;
+		}
+	}
+
+	.prisma-untracked-panel-sidebar {
+		.prisma-untracked-panel-search {
+			padding: 8px;
+		}
+
+		.prisma-untracked-item {
+			padding: 8px 10px;
 		}
 	}
 }

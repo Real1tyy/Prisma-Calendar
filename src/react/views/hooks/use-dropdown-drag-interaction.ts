@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 
-import { addCls, removeCls } from "../../../constants";
+import { addCls, cls, removeCls } from "../../../constants";
 
 const DROP_CLICK_IGNORE_MS = 500;
 const DRAG_START_CLICK_IGNORE_MS = 1500;
@@ -82,7 +82,7 @@ export function useDropdownDragInteraction({
 
 		const onItemPointerDown = (e: PointerEvent) => {
 			const target = e.target as HTMLElement | null;
-			if (!target?.closest(".prisma-untracked-dropdown-item")) return;
+			if (!target?.closest(`.${cls("untracked-item")}`)) return;
 			isDraggingRef.current = true;
 			tempHiddenRef.current = false;
 			ignoreOutsideClicksUntilRef.current = Date.now() + DRAG_START_CLICK_IGNORE_MS;
