@@ -546,7 +546,7 @@ export type PrismaCalendarGetSettingsOutput = {
 		| "navigateToCalendar"
 	)[];
 	/**
-	 * JavaScript expressions to filter events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter. Note: Expect a brief lag when applying changes as it triggers full re-indexing.
+	 * JavaScript expressions to filter events, including virtual events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.
 	 */
 	filterExpressions: string[];
 	filterPresets: {
@@ -1910,7 +1910,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 			| "navigateToCalendar"
 		)[];
 		/**
-		 * JavaScript expressions to filter events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter. Note: Expect a brief lag when applying changes as it triggers full re-indexing.
+		 * JavaScript expressions to filter events, including virtual events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.
 		 */
 		filterExpressions?: string[];
 		filterPresets?: {
