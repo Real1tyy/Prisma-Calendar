@@ -1,6 +1,6 @@
 # Rules Settings
 
-Each worked-example panel on this tab — color rules, event filters, untracked filters,
+Each worked-example panel on this tab — color rules, icon rules, event filters, untracked filters,
 filter presets — folds away once you've read it. Click its header to collapse or reopen it;
 each panel remembers its own state on that device.
 
@@ -38,6 +38,26 @@ Tips:
 - Colors support CSS names, hex, or HSL
 - Rules are evaluated in order - put more specific rules first
 - Disabled rules are skipped during evaluation
+
+## Event Icons
+
+Assign event icons dynamically from frontmatter properties without stamping an `Icon` property into every note:
+
+- **Icon rules**: Evaluated top-to-bottom; the first matching enabled rule supplies the event marker whenever the note has no explicit `Icon` property
+- **Explicit override**: Any non-empty per-note `Icon` property always wins over icon rules
+- **Inline layout**: Order indicator (`#1`, `#2`, ...), enable/disable checkbox, expression input, icon text/emoji input, move up/down arrows, and delete button (`×`)
+- **`.includes()` support**: Expressions such as `Category.includes('Meeting')` safely handle missing or single-string frontmatter properties
+
+Examples:
+
+```text
+Origin === 'plaud_api'        → 🎙️
+Category.includes('Meeting')  → 📅
+Priority === 'High'           → 🔥
+Status === 'Done'             → ✅
+```
+
+See [Event Icons](../features/events/event-icons) for the full icon precedence order across per-note properties, rules, recurring markers, and integrations.
 
 ## Event Filtering
 
