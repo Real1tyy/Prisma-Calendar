@@ -3,23 +3,29 @@ const EDITING_SURFACES = 'input, textarea, select, [contenteditable=""], [conten
 
 const NOTE_EDITOR = ".cm-editor";
 
+function isEditing(el: Element | null): boolean {
+	return el?.closest(EDITING_SURFACES) != null;
+}
+
 /**
  * Whether a click inside the calendar view should move focus to the view root, so
- * its keyboard shortcuts work. Never for a click in a field or note editor: taking
- * focus from one closes the on-screen keyboard as soon as it opens.
+ * its keyboard shortcuts work. Never for a click in a field or note editor, nor
+ * while one holds focus: taking focus from one closes the on-screen keyboard as
+ * soon as it opens. The focus check matters because the target alone can lie —
+ * live preview redraws the tapped line as the editor takes focus, so the click's
+ * target is often detached and no longer inside `.cm-editor`.
  */
 export function shouldCalendarTakeFocus(target: EventTarget | null): boolean {
-	if (!(target instanceof Element)) return false;
-	return target.closest(EDITING_SURFACES) === null;
+	if (!(target instanceof Element) || !target.isConnected) return false;
+	return !isEditing(target) && !isEditing(target.ownerDocument.activeElement);
 }
 
 /**
  * Focuses the view root when its leaf becomes active, unless a field or note editor
- * already holds focus: Obsidian also reports the leaf as activated while you tap
- * into one, and taking focus then closes the iOS keyboard the instant it opens.
+ * already holds focus, for the same keyboard reason as a click.
  */
 export function focusCalendarOnActivation(hostEl: HTMLElement): void {
-	if (shouldCalendarTakeFocus(hostEl.ownerDocument.activeElement)) hostEl.focus();
+	if (!isEditing(hostEl.ownerDocument.activeElement)) hostEl.focus();
 }
 
 /**
