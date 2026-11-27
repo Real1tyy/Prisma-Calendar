@@ -2529,7 +2529,7 @@ button[class*=prisma-]:focus-visible {
 .prisma-virtual-event-opacity {
   opacity: 0.6;
 }
-.prisma-virtual-event-cursor {
+.prisma-virtual-event-cursor.prisma-calendar-event {
   cursor: default;
 }
 .prisma-virtual-event-italic {
