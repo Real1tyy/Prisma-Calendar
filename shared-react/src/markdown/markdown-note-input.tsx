@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { useApp } from "../contexts/app-context";
+import { useModalScope } from "../contexts/modal-scope-context";
 import { useScopedStyles } from "../hooks/styles/use-styles";
 import { testIdAttr } from "../utils/test-id";
 import { buildMarkdownNoteInputStyles } from "./markdown-note-input.styles";
@@ -56,6 +57,7 @@ export const MarkdownNoteInput = memo(function MarkdownNoteInput({
 	minHeight = "8em",
 }: MarkdownNoteInputProps) {
 	const app = useApp();
+	const modalScope = useModalScope();
 	const { cls } = useScopedStyles("markdown-note-input", buildMarkdownNoteInputStyles);
 	const detected = useMemo(() => isNativeMarkdownEditorAvailable(app), [app]);
 	// Detection can pass and construction still fail on an Obsidian change; the
@@ -146,11 +148,13 @@ export const MarkdownNoteInput = memo(function MarkdownNoteInput({
 			return;
 		}
 		if (vimScopeRef.current) return;
-		const scope = new Scope(app.scope);
+		// Chained to the modal's scope, so its hotkeys (Ctrl/Cmd+Enter to save)
+		// still fire while this scope sits on top in insert mode.
+		const scope = new Scope(modalScope ?? app.scope);
 		scope.register(null, "Escape", () => true);
 		app.keymap.pushScope(scope);
 		vimScopeRef.current = scope;
-	}, [app, releaseVimEscape]);
+	}, [app, modalScope, releaseVimEscape]);
 	const onEditorBlur = useCallback(
 		(e: FocusEvent<HTMLDivElement>) => {
 			if (!e.currentTarget.contains(e.relatedTarget)) releaseVimEscape();

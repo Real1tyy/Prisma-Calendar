@@ -12,7 +12,7 @@ export * from "./markdown";
 
 // ─── Contexts ───
 export { AppContext, useApp } from "./contexts/app-context";
-export { type ModalScope, ModalScopeContext, useModalScope } from "./contexts/modal-scope-context";
+export { ModalScopeContext, useModalScope } from "./contexts/modal-scope-context";
 export type { ScopedTheme, SharedReactTheme, SharedReactThemeProviderProps } from "./contexts/theme-context";
 export {
 	SharedReactThemeProvider,
