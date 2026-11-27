@@ -27,6 +27,7 @@ All notable changes to this project will be documented here.
   - **Restore minimized event modal** is renamed **Restore event modal** and restores only Create/Edit Event drafts (your hotkey keeps working); a minimized draft and a running session are kept side by side, so minimizing one never discards the other and **Restore event modal** stays available while you track.
   See [Time Tracker](./features/management/time-tracker.md).
 - **All-day duration in days**: The event modal's all-day mode has a **Duration (days)** field with − / + buttons, so you can lengthen or shorten a multi-day event without opening the date picker. It follows the existing **Show duration field in event modal** setting.
+- **Keyboard-friendly event modals**: `Ctrl/Cmd+Enter` saves the Create/Edit Event modal from any field — including **Note content**, where `Enter` still adds a new line — and also sends the feedback and review forms. The event modal enlarges with the new button beside its close button or `Ctrl/Cmd+Shift+F`, giving **Note content** room to breathe; press it again to restore the usual size. See [Calendar View](./features/calendar/calendar-view.md).
 
 ### Fixed
 - Editing a time-tracked event after renaming it no longer fails with "File not found", and a renamed event shows its new name right away instead of the old one until the calendar catches up.
