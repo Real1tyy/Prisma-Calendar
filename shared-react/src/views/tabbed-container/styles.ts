@@ -76,19 +76,23 @@ export function buildTabbedContainerStyles(p: string): string {
 	display: inline-flex;
 	align-items: center;
 }
-.${p}tab:hover {
-	color: var(--text-normal);
-	background: hsla(var(--color-accent-hsl), 0.08);
-}
 .${p}tab-active {
 	color: var(--text-on-accent);
 	background: var(--interactive-accent);
 	font-weight: 600;
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
-.${p}tab-active:hover {
-	color: var(--text-on-accent);
-	background: var(--interactive-accent-hover);
+/* Touch screens keep :hover on the last touched element, which lit the active
+   tab in the accent colour while an event was held on the calendar below it. */
+@media (hover: hover) {
+	.${p}tab:hover {
+		color: var(--text-normal);
+		background: hsla(var(--color-accent-hsl), 0.08);
+	}
+	.${p}tab-active:hover {
+		color: var(--text-on-accent);
+		background: var(--interactive-accent-hover);
+	}
 }
 .${p}tab-content {
 	flex: 1;
