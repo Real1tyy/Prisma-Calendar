@@ -26,11 +26,14 @@ All notable changes to this project will be documented here.
   - the **Enable time tracker** setting is gone: the tracker shows nothing until you start a session, so if you never use it, hide **Trigger stopwatch** and **Continue stopwatch** with **Manage menu items…** instead;
   - **Restore minimized event modal** is renamed **Restore event modal** and restores only Create/Edit Event drafts (your hotkey keeps working); a minimized draft and a running session are kept side by side, so minimizing one never discards the other and **Restore event modal** stays available while you track.
   See [Time Tracker](./features/management/time-tracker.md).
+- **All-day duration in days**: The event modal's all-day mode has a **Duration (days)** field with − / + buttons, so you can lengthen or shorten a multi-day event without opening the date picker. It follows the existing **Show duration field in event modal** setting.
 
 ### Fixed
 - Editing a time-tracked event after renaming it no longer fails with "File not found", and a renamed event shows its new name right away instead of the old one until the calendar catches up.
 - On mobile, releasing a dragged event where it can't move, or where it changes nothing (easy to do when a long-press was meant to resize it), no longer leaves a frozen copy of the event floating over the calendar. Dragging another event works again right away.
 - On a phone, the Create/Edit Event modal no longer scrolls sideways — the **Participants** row was wider than the screen — and its buttons wrap instead of cutting off the first one.
+- Changing an all-day event's start day in the event modal now always moves its end day too, keeping the event's length. Before, an existing event's end day stayed put, so a single-day event moved later could end before it started.
+- Saving an all-day event whose end day is before its start day is refused with a notice, and the end day field is outlined in red, instead of the end day being silently dropped and the event saved as a single day.
 
 ---
 
