@@ -28,6 +28,7 @@ import {
 	handleSharedDateSelection,
 	handleSharedEventClick,
 	handleSharedEventUpdate,
+	installDragGuards,
 	mapEventToPrismaInput,
 	SELECTION_GUARD_DELAY_MS,
 	syncCalendarSettings,
@@ -250,6 +251,7 @@ export function createDailyCalendar(
 
 	const eventDidMountCallback = buildSharedEventDidMount(deps, eventContextMenu, () => null);
 
+	const dragGuards = installDragGuards(calendar, calendarContainer);
 	calendar.render();
 
 	const searchFilter = mountSearchFilter({
@@ -358,6 +360,7 @@ export function createDailyCalendar(
 			subscriptions.length = 0;
 			searchFilter.destroy();
 			colorEvaluator.destroy();
+			dragGuards.dispose();
 			calendar.destroy();
 		},
 	};
