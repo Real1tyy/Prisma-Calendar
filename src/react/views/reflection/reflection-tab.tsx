@@ -18,6 +18,7 @@ import { attachCalendarTouchNavigation } from "../../../utils/calendar/touch-nav
 import {
 	filterReflectionEvents,
 	firstReflectionDay,
+	intervalIncludes,
 	REFLECTION_SCOPE_LABELS,
 	reflectionDayRange,
 	reflectionIntervalRange,
@@ -104,11 +105,13 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef, calendarIn
 	const toggleSection = useCallback((section: ReflectionPropertySection, next: boolean) => {
 		setCollapsed((prev) => ({ ...prev, [section]: next }));
 	}, []);
-	// Open where the calendar is; the first event's day replaces this once known.
-	const [cursor, setCursor] = useState<ReflectionCursor>(() => ({
-		day: calendarInterval?.()?.start ?? todayIso(),
-		target: "first",
-	}));
+	// Open where the calendar is — today when its interval includes today, else
+	// the interval's start until its first event's day is known.
+	const [cursor, setCursor] = useState<ReflectionCursor>(() => {
+		const interval = calendarInterval?.();
+		const today = todayIso();
+		return { day: interval && !intervalIncludes(interval, today) ? interval.start : today, target: "first" };
+	});
 	const [loaded, setLoaded] = useState<{ day: string; events: CalendarEvent[] } | null>(null);
 	const changeToken = useBundleChanges(bundle, { debounceMs: REFRESH_DEBOUNCE_MS });
 
@@ -159,6 +162,11 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef, calendarIn
 		const interval = intervalSource.current?.();
 		if (!interval || intervalKey(interval) === syncedInterval.current) return;
 		syncedInterval.current = intervalKey(interval);
+		const today = todayIso();
+		if (intervalIncludes(interval, today)) {
+			setCursor({ day: today, target: "first" });
+			return;
+		}
 		const from = latest.current.cursor;
 		void bundle.eventStore.getEvents(reflectionIntervalRange(interval)).then((intervalEvents) => {
 			if (syncedInterval.current !== intervalKey(interval)) return;
