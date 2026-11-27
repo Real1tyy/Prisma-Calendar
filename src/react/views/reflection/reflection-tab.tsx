@@ -164,6 +164,15 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef }: Reflecti
 					<span className={cls("reflection-day-label")} data-testid={tid("reflection-day-label")}>
 						{dayLabel}
 					</span>
+					<input
+						type="date"
+						className={cls("reflection-date-picker")}
+						value={cursor.day}
+						// Clearing the field yields "" — there is no day to jump to.
+						onChange={(e) => e.target.value && goToDay(e.target.value)}
+						aria-label="Go to day"
+						data-testid={tid("reflection-date-picker")}
+					/>
 				</div>
 				<div className={cls("reflection-scope")} role="group" aria-label="Events to include">
 					{ReflectionScopeSchema.options.map((option) => (
