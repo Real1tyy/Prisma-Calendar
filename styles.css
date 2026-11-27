@@ -1858,13 +1858,6 @@ button[class*=prisma-]:focus-visible {
     display: none;
   }
 }
-<<<<<<< HEAD
-=======
-.prisma-batch-mode .prisma-untracked-dropdown-wrapper {
-  display: none;
-}
->>>>>>> 3b2a18a (feat(prisma-calendar): Tabs in the phone view header on every tab, and a ▾ that folds the Heatmap, Timeline and Gantt filters)
-
 .prisma-settings-search {
   margin-left: auto;
   flex-shrink: 0;
