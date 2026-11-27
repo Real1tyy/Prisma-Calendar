@@ -3,7 +3,7 @@ export type SwipeDirection = -1 | 1;
 
 export const SWIPE_MIN_DISTANCE_PX = 60;
 export const SWIPE_HORIZONTAL_RATIO = 1.5;
-export const SWIPE_MAX_DURATION_MS = 250;
+export const SWIPE_MAX_DURATION_MS = 350;
 export const SWIPE_EDGE_MARGIN_PX = 28;
 export const TAP_MAX_MOVE_PX = 15;
 export const DOUBLE_TAP_MAX_DELAY_MS = 350;
