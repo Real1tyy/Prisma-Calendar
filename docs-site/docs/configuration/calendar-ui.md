@@ -8,20 +8,6 @@ These settings control the calendar's view modes, time display, visual appearanc
 - **Default mobile view**: set initial calendar view for mobile devices (screen width ≤ 768px). Independent from desktop default view (dayGridMonth, timeGridWeek, timeGridDay, listWeek)
 - **Hide weekends**: toggle Saturday/Sunday visibility
 - **First day of week**: choose locale preference (0 = Sunday, 1 = Monday, etc.)
-- **Reflection tab: default events**: which events the [Reflection](../features/views/reflection.md) tab steps through when it opens — Both, Timed, or All-day (default: Both)
-- **Reflection tab: collapse properties**: start the **Properties** section of each [Reflection](../features/views/reflection.md) card folded (default: off)
-- **Reflection tab: collapse other properties**: start the **Other properties** section folded (default: on)
-
-## Navigation
-
-- **Enable keyboard navigation**: use the left/right arrow keys to move between intervals. Automatically disabled while the search or expression filter input is focused (enabled by default)
-
-## Untracked Events Sidebar
-
-- **Show untracked events sidebar**: show the [untracked events panel](../features/events/untracked-events.md#the-sidebar-panel) in a sidebar while this calendar, or a Bases calendar set to it, is open (enabled by default). Applies immediately.
-- **Sidebar placement**: which sidebar the panel appears in — **Left sidebar** or **Right sidebar** (default). Switching moves the open panel immediately.
-- **Group by property**: a frontmatter property (for example `Status`) to [group the panel by](../features/events/untracked-events.md#grouping-by-a-property) — one tab and one collapsible section per value, and dragging a row between groups rewrites the property. Leave empty for a single flat list (default).
-- **Group values**: the values that always get a group, in this order, even when no event has them yet — for example `Todo`, `Doing`, `Done`. Any other value found in your notes gets its own group after these.
 
 ## Time Display
 
@@ -34,7 +20,7 @@ These settings control the calendar's view modes, time display, visual appearanc
 ## Visual Appearance
 
 - **Display density**: `comfortable` or `compact` (default: `comfortable`)
-- **All-day event height**: maximum height for each event in the all-day section of the weekly and daily views before it scrolls (30–500px, default: 75px); month and year views always show events at full height
+- **All-day event height**: maximum height for all-day events before scrolling (30–500px, default: 75px)
 - **Past event contrast**: visual contrast of past events (0%–100%, default: 70%)
 - **Show color dots**: color indicator dots in monthly view (enabled by default)
 - **Thicker hour lines**: bolder full-hour lines in day/week views (enabled by default)

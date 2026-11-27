@@ -33,15 +33,3 @@ interface TouchPointLike {
 export function touchDistance(a: TouchPointLike, b: TouchPointLike): number {
 	return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 }
-
-/**
- * Marks the current touch as a scroll for FullCalendar. Its pointer trackers
- * listen for any window `scroll` while a finger is down and then refuse to turn
- * that touch into a long-press drag, a selection or a date click — the same
- * outcome a pinch needs, since a pinch `preventDefault`s its moves and never
- * scrolls for real. Without it a finger resting on an event starts a drag
- * mid-pinch, and the zoom re-render strands that drag's copy on screen.
- */
-export function markTouchAsScroll(win: Window): void {
-	win.dispatchEvent(new Event("scroll"));
-}

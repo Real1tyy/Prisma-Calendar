@@ -3,13 +3,7 @@ import { Menu } from "obsidian";
 import { memo, useCallback, useEffect, useRef } from "react";
 
 import type { CalendarSettingsStore } from "../../core/settings-store";
-import {
-	markTouchAsScroll,
-	pinchZoomDirection,
-	stepZoomLevel,
-	touchDistance,
-	type ZoomDirection,
-} from "../../utils/calendar/zoom";
+import { pinchZoomDirection, stepZoomLevel, touchDistance, type ZoomDirection } from "../../utils/calendar/zoom";
 
 interface ZoomControlProps {
 	settingsStore: CalendarSettingsStore;
@@ -18,8 +12,6 @@ interface ZoomControlProps {
 	viewContainerEl: HTMLElement;
 	hostButton: HTMLButtonElement;
 	onZoomChange?: () => void;
-	/** True while an event drag or resize is running; a pinch then leaves it alone. */
-	isInteractionActive?: () => boolean;
 }
 
 export const ZoomControl = memo(function ZoomControl({
@@ -29,7 +21,6 @@ export const ZoomControl = memo(function ZoomControl({
 	viewContainerEl,
 	hostButton,
 	onZoomChange,
-	isInteractionActive,
 }: ZoomControlProps) {
 	const [slotDurationMinutes] = useSchemaField(settingsStore, "slotDurationMinutes");
 	const viewType = useExternalSnapshot(viewType$);
@@ -52,8 +43,6 @@ export const ZoomControl = memo(function ZoomControl({
 	// update on commit, leaving rapid back-to-back events with a stale closure.
 	const setZoomRef = useRef(setZoom);
 	setZoomRef.current = setZoom;
-	const isInteractionActiveRef = useRef(isInteractionActive);
-	isInteractionActiveRef.current = isInteractionActive;
 
 	useEffect(() => {
 		const isTimeGrid = (): boolean => viewType$.getValue().includes("timeGrid");
@@ -94,9 +83,6 @@ export const ZoomControl = memo(function ZoomControl({
 		const touchStartListener = (e: TouchEvent) => {
 			endPinch();
 			if (e.touches.length !== 2 || !isTimeGrid()) return;
-			// A second finger on a drag already under way must not re-render the grid under it.
-			if (isInteractionActiveRef.current?.()) return;
-			markTouchAsScroll(container.ownerDocument.defaultView ?? window);
 			pinchAnchorDistance = touchDistance(e.touches[0], e.touches[1]);
 			pinchTargets = [...new Set([e.touches[0].target, e.touches[1].target])];
 			for (const target of pinchTargets) {

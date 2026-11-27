@@ -1141,7 +1141,7 @@ export type WeekViewCreateGutter = number;
  */
 export type ZettelIDProperty = string;
 /**
- * Available zoom levels for Ctrl+scroll zooming. Enter comma-separated values (1-60 minutes each)
+ * Available zoom levels for Ctrl+scroll and pinch zooming. Enter comma-separated values (1-60 minutes each)
  */
 export type ZoomLevelsMinutes = number[];
 export interface PrismaCalendarGetStatisticsInput {
@@ -1539,7 +1539,7 @@ export type PrismaCalendarToggleSkipOutput = boolean;
  */
 
 /**
- * Available zoom levels for Ctrl+scroll zooming. Enter comma-separated values (1-60 minutes each)
+ * Available zoom levels for Ctrl+scroll and pinch zooming. Enter comma-separated values (1-60 minutes each)
  */
 
 export interface PrismaCalendarUpdateSettingsInput {

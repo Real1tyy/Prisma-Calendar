@@ -63,7 +63,7 @@ The jump keeps whatever view you're in: from Week view you land on the target da
 
 </div>
 
-The Create Event and Edit Event modals include a **Note content** field for the Markdown body of file-backed events. It edits the body the way an Obsidian note does: in **Markdown** mode (the default) you type in Obsidian's own editor, so headings, lists, callouts and links render as you write, and your **Vim key bindings** (Settings → Editor) work here too — **Escape** leaves insert mode without closing the modal. Click **Raw** above the field to edit the plain text instead; the switch lasts until the modal closes, and the next modal opens on **Markdown** again. While the modal is open, the field listens for changes to its backing note: an untouched field updates automatically; after you type, Prisma retains your draft and surfaces a conflict notice if the file changes. Saving a conflict asks before replacing the note body. The content field expands to fit its text without an inner scrollbar in either mode; the modal retains its usual height and scrolls its event fields. The event header, Title field, and divider remain visible while scrolling; select the header's down-arrow button, or press `Ctrl/Cmd+Shift+N`, to scroll to and focus the content field. The up-arrow beside **Cancel** returns to event details. `Enter` in the field adds a new line; `Ctrl/Cmd+Enter` saves the event from any field, the content field included. For more room, the button beside the close button — or `Ctrl/Cmd+Shift+F` — enlarges the modal to fill most of the window with a taller content field; press it again to restore the usual size (desktop only). Virtual events do not include the field because they have no backing note.
+The Create Event and Edit Event modals include a **Note content** field for the Markdown body of file-backed events. It supports agendas, meeting notes, links, and other note text. While the modal is open, the field listens for changes to its backing note: an untouched field updates automatically; after you type, Prisma retains your draft and surfaces a conflict notice if the file changes. Saving a conflict asks before replacing the note body. The content field expands to fit its text without an inner scrollbar; the modal retains its usual height and scrolls its event fields. The event header, Title field, and divider remain visible while scrolling; select the header's down-arrow button, or press `Ctrl/Cmd+Shift+N`, to scroll to and focus the content field. The up-arrow beside **Cancel** returns to event details. Virtual events do not include the field because they have no backing note.
 
 In Week and Day view, each day column keeps an empty gutter on its right, beside its events. Click the gutter to create a new event at that time, even when events already fill the slot. **Week view create gutter (%)** and **Day view create gutter (%)** in **Settings → Calendar → Event overlap** set its width as a percentage of the column, separately for each view: 3.5 for Week and 1.5 for Day by default, any value up to 50 (decimals such as 4.5 work), or 0 to remove it. The calendar resizes as soon as you change either.
 
@@ -76,27 +76,6 @@ In Week and Day view, each day column keeps an empty gutter on its right, beside
 Zoom controls the granularity of time slots in day and week views. The default zoom levels are `1, 2, 3, 5, 10, 15, 20, 30, 45, 60` minutes, configurable in **Settings → Calendar → Time Display → Zoom levels**. The viewport stays centered on the same time when zooming.
 
 **Pinch to zoom.** On a phone or tablet, put two fingers on the day or week grid and spread them to zoom in (shorter slots), or pinch them together to zoom out (longer slots). One long pinch steps through several zoom levels — one each time the gap between your fingers grows or shrinks by about a quarter — and the time between your fingers stays in place. Pinching does nothing in month, list and year views.
-
-### Touch Gestures
-
-On a phone or tablet, the calendar responds to these gestures:
-
-| Gesture | Where | What it does |
-|---------|-------|--------------|
-| **Swipe left** | Anywhere on the calendar | Next period (next day, week or month, depending on the view) |
-| **Swipe right** | Anywhere on the calendar | Previous period |
-| **Spread two fingers** | Day or week grid | Zoom in (shorter time slots) |
-| **Pinch two fingers** | Day or week grid | Zoom out (longer time slots) |
-| **Double-tap a day header** | Week or multi-day view | Open that day in day view |
-
-**Moving events by touch.** Press and hold an event to pick it up, then move it. While you drag or resize, the calendar stays still under your finger — in the calendar view, the daily calendar and Bases calendar views alike; hold the event near the top of the time grid (just under the day headers) or near the bottom to scroll the day, or near the left or right edge to move to the previous or next period. A pinch never picks up an event, even with a finger resting on one, and putting a second finger down while you drag doesn't zoom.
-
-**Swiping between periods.** Swipe at any speed: a quick flick and a slow drag both change the period. A swipe has to be mostly sideways, so scrolling up and down through the day never changes the period by accident. Swipes are ignored while you drag or resize an event, and whenever two fingers are on the screen.
-
-**Opening Obsidian's sidebars.** A swipe that starts on the calendar always belongs to the calendar, so it never pulls out a sidebar. To open one, either:
-
-- start the swipe right at the left or right edge of the screen (within about 20 px of it), or
-- tap the sidebar buttons in the view header.
 
 ### Filtering
 
@@ -118,6 +97,7 @@ See [Filtering](../organization/filtering) for full documentation on search, exp
 
 | Button | Action |
 |--------|--------|
+| **Untracked Events** | Opens a dropdown showing events without date properties. See [Untracked Events](../events/untracked-events). |
 | **All-day** | Cycles how the all-day strip is displayed in week and day views. See [All-Day Display Modes](#all-day-display-modes). |
 
 ### All-Day Display Modes
@@ -134,6 +114,14 @@ In week and day views, the **All-day** toolbar button cycles the all-day strip t
 The cap in the first mode comes from **Settings → Calendar → Desktop events per day** / **Mobile events per day**.
 
 Month, year, and list views have no all-day strip, so the button isn't shown there and those views keep their own **+N more** behavior. Return to week or day view and the mode you left it on comes back.
+
+<div style={{"textAlign": "center", "marginBottom": "2em"}}>
+
+#### Untracked Events Menu
+
+![Untracked Events Menu](/img/Untracked.png)
+
+</div>
 
 :::note
 Reopen the calendar view for toolbar changes to take effect.
@@ -194,7 +182,7 @@ Configure all three settings in **Settings → Calendar → Visual Appearance**.
 
 ![All-day events as columns in daily view](/img/multiple_all_day_events_daily.png)
 
-- **All-day event height**: Maximum pixel height for each event in the all-day section of the weekly and daily views before it scrolls internally (30–500px, default: 75px). Month and year cells, the "+more" popover and the **All-day: full** strip show every event at its full height, each in its own band
+- **All-day event height**: Maximum pixel height for all-day events before they scroll internally (30–500px, default: 75px)
 - **Past event contrast**: Dims past events (0% = invisible, 100% = normal, default: 70%)
 - **Show color dots**: Color indicator dots in month and year view cells (enabled by default)
 - **Thicker hour lines**: Bolder full-hour dividers in day/week views (enabled by default)
@@ -326,17 +314,13 @@ The same overlay reappears (labelled **Re-indexing calendar events…**) if Pris
 
 On a phone — or any pane narrower than 768px — the calendar adapts so every view stays usable:
 
-- **The header opens collapsed.** All that's left of it is a **▾** in the view header, beside the capacity figure (or the calendar's name) and **Tabs**, so the grid starts right below. Tap it and the header opens to two rows: the arrows, **Create**, **Filters** and **Nav** on the first; the hidden-events button, **Events**, **Batch**, the all-day control and **Views** on the second. Tap **▴** to fold it away again. If a row ever can't fit, it continues on the next line rather than cutting a button off.
-- **Tabs is in the view header on every tab.** It shows or hides the row of view tabs, and it's one setting for all of them: hide the tabs on the calendar and they're hidden on Heatmap too, and the other way round.
-- **Nav and Views are each one tap away.** **Nav** shows or hides a row with **Today**, **Now** and the date — shortened to fit: **Nov 4** in day view, **Nov 2 – 8** in week view, **Nov 2026** in month view. **Views** shows or hides the **year / month / week / day / list** row. **Tabs** and **Nav** stay the way you leave them: collapsing the header keeps them showing (with the header folded away, the Nav row sits alone under the tabs), and they are remembered on this device the next time you open Obsidian. **Views** starts hidden and folds away with the header. **Batch Select** is shortened to **Batch**.
+- **The header opens collapsed.** All that's left of it is a **▾** in the view header, beside the capacity figure (or the calendar's name), so the grid starts right below. Tap it and the header opens to two rows: the arrows, **Create**, **Filters**, **Tabs** and **Nav** on the first; the untracked-events menu, the hidden-events button, **Events**, **Batch**, the all-day control and **Views** on the second. Tap **▴** to fold it away again. If a row ever can't fit, it continues on the next line rather than cutting a button off.
+- **Tabs, Nav and Views are each one tap away.** **Tabs** shows or hides the view tabs above the header. **Nav** shows or hides a row with **Today**, **Now** and the date — shortened to fit: **Nov 4** in day view, **Nov 2 – 8** in week view, **Nov 2026** in month view. **Views** shows or hides the **year / month / week / day / list** row. All three start hidden, and collapsing the header hides them again. **Batch Select** is shortened to **Batch**.
 - **Filtered and skipped events share one button.** When a filter hides events or some are skipped, an eye icon appears in the second row. Tap it for a menu with **N filtered** and **N skipped**; each opens its list. With nothing hidden, the icon isn't shown.
-- **Batch selection keeps to the point.** **Exit** sits right next to the date while you select.
+- **Batch selection keeps to the point.** The untracked-events menu steps aside while you select, and **Exit** sits right next to the date.
 - **The view tabs take one row.** Tabs are placed in order, and any that don't fit are skipped while later, narrower ones still get the space; the rest sit behind **⋯**, a scrollable list that includes each Dashboard sub-view. The tab you're on always stays on the row.
-- **Untracked events live in the sidebar drawer** — see [Untracked Events](../events/untracked-events.md). On a phone or tablet, search boxes in the panel and in dialogs don't open the keyboard by themselves — tap the box when you want to type. Creating an event is the exception: the cursor starts in the title, since naming the event is the first thing you do.
-- **The view header shows one readout.** With [capacity tracking](../views/capacity-tracking.md) on, the header shows the capacity figure in place of the calendar's name, in whole hours and without its ⏱ (**12h / 14h (86%)**) so it fits beside the **▾** and **Tabs**; with it off, it shows the name. On a very narrow screen the figure is shortened with **…** rather than covered.
-- **The capacity figure stays on the calendar.** On every other tab the view header shows only its toggles.
-- **Heatmap, Timeline and Gantt open on just the view.** Their toolbar (filter presets, expression and search, Heatmap's **Yearly / Monthly**, Gantt's **Create**) folds behind a **▾** in the view header; tap it to show the toolbar and **▴** to hide it again, and whatever you typed stays. Their navigation (the arrows, the year or date, **Today** / **Now**) sits behind **Nav** beside it, as on the calendar. Both choices apply to all three tabs and are remembered on this device.
-- **Every text field can hide the keyboard.** While you type in any Prisma field — event and session titles, a note's **Raw** view, search and filter boxes, the settings — a round keyboard button floats above the on-screen keyboard, at the right edge. Tap it to put the keyboard away without leaving the screen you are on. In a note's **Markdown** view, Obsidian's own editor toolbar shows the same button.
+- **The view header shows one readout.** With [capacity tracking](../views/capacity-tracking.md) on, the header shows the capacity figure in place of the calendar's name, rounded to whole hours (**1h / 9h**) so it fits beside the **▾**; with it off, it shows the name.
+- **The untracked-events menu opens as a full-height panel** centred on the screen, so nothing is cut off at the edges, and it scrolls inside. On a phone or tablet, search boxes here and in other dialogs don't open the keyboard by themselves — tap the box when you want to type. Creating an event is the exception: the cursor starts in the title, since naming the event is the first thing you do.
 - **The Events dialog fits the screen.** Its tabs scroll sideways, and each event is a card with its details on top and **Category**, **Nav** and **Disable** underneath.
 - **View toolbars wrap instead of clipping.** On Timeline, Heatmap, and Gantt the filter controls and the **Search events…** box move onto their own row rather than being cut off the right edge, so the search stays reachable.
 - **The view-header actions trim to fit.** The header shows only as many action buttons as fit the available width and always keeps the **Manage** button reachable, instead of letting the buttons overflow off the edge. The hidden ones stay one tap away in the action manager. This applies on desktop too — a narrow pane shows fewer buttons.
