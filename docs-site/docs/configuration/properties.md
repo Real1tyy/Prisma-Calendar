@@ -109,7 +109,7 @@ End Day: 2026-01-08
 ---
 ```
 
-This event covers January 1–7. `End Day` stores January 8 to match iCalendar, Google Calendar and FullCalendar, which all use an exclusive end. The event form and tooltips show January 7, the last covered day. Select January 1 and January 7 in the form to create this span, or pick January 1 and set **Duration (days)** to 7 — its **−** / **+** buttons shorten or lengthen the span by a day, and it never goes below 1. Changing the start day in the form moves the end day with it, so the event keeps its length: a single-day event stays a single day. The form won't save an end day before the start day: the field is outlined in red and **Save** shows a notice until you fix it.
+This event covers January 1–7. `End Day` stores January 8 to match iCalendar, Google Calendar and FullCalendar, which all use an exclusive end. The event form and tooltips show January 7, the last covered day. Select January 1 and January 7 in the form to create this span, or pick January 1 and set **Duration (days)** to 7 — its **−** / **+** buttons shorten or lengthen the span by a day, and it never goes below 1. Changing the start day in the form moves the end day with it, so the event keeps its length: a single-day event stays a single day.
 
 An `End Day` equal to or before `Start Day`, or one that is not a valid date, is treated as a single day.
 
@@ -190,7 +190,7 @@ These property names control per-event notification overrides. The notification 
 - **RRule specification property**: weekdays for weekly/bi-weekly (e.g., `monday, wednesday, friday`)
 - **RRule until property**: inclusive final occurrence day for the recurring series (e.g., `2026-05-22`)
 - **RRule ID property**: unique identifier for recurrence
-- **Source property**: wikilink to the source recurring event (plain text values are ignored)
+- **Source property**: link to the source recurring event
 - **Ignore recurring property**: when set to `true`, excludes the event from future instance generation count (useful for duplicated recurring events)
 
 Example:
@@ -212,7 +212,7 @@ The **Display properties** section at the bottom of the Properties tab shows ext
 
 - **Display properties (timed events)**: comma-separated list of properties to show in timed event chips (e.g., `status, priority, project, tags`). Shown in weekly and daily views, hidden in monthly view.
 - **Display properties (all-day events)**: comma-separated list of properties to show in all-day event chips (can differ from timed events). Shown in weekly and daily views, hidden in monthly view.
-- **Display properties (untracked events)**: comma-separated list of properties to show in the untracked events sidebar panel (e.g., `status, priority, category`)
+- **Display properties (untracked events)**: comma-separated list of properties to show in the untracked events dropdown (e.g., `status, priority, category`)
 - **Display properties (heatmap)**: comma-separated list of properties to show in the heatmap day detail panel when clicking a day
 
 Rendered example inside a chip:
@@ -224,7 +224,7 @@ priority: High
 project: Q4 Planning
 ```
 
-**See Also**: [Untracked Events documentation](../features/events/untracked-events.md) for details on the untracked events sidebar panel
+**See Also**: [Untracked Events documentation](../features/events/untracked-events.md) for details on the untracked events dropdown
 
 ## How Prisma decides event type
 

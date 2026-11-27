@@ -78,7 +78,6 @@ export const TimingSection = memo(function TimingSection({ form, showDurationFie
 	);
 
 	const dayCount = startDayField.value ? inclusiveDayCount(startDayField.value, endDayField.value) : 1;
-	const isEndDayBeforeStart = !!endDayField.value && endDayField.value < startDayField.value;
 
 	// Moving the start keeps the span's length, so a single day stays a single day.
 	const handleStartDayChange = useCallback(
@@ -170,10 +169,8 @@ export const TimingSection = memo(function TimingSection({ form, showDurationFie
 					</PrismaSettingItem>
 					<PrismaSettingItem name="End day" testId="prisma-event-field-end-day">
 						<input
-							ref={endDayField.ref}
 							type="date"
 							className="prisma-setting-item-control"
-							aria-invalid={isEndDayBeforeStart}
 							value={endDayField.value || startDayField.value}
 							min={startDayField.value}
 							onChange={(e) => endDayField.onChange(e.target.value)}

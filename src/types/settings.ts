@@ -103,7 +103,7 @@ const GeneralSettingsSchema = z
 			.boolean()
 			.catch(true)
 			.describe(
-				"Display a duration in minutes field in the event creation/edit modal for quick editing. Changes to duration automatically update the end date, and vice versa."
+				"Display a duration field in the event creation/edit modal for quick editing — minutes for timed events, days for all-day events. Changes to duration automatically update the end, and vice versa."
 			),
 		stopwatchColor: ColorSchema.catch("#22c55e")
 			.describe("Color of the active session button in the view header and of the ring around the tracked event")
