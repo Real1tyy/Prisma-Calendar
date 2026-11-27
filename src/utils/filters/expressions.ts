@@ -57,15 +57,15 @@ function extractPropertiesFromExpressions(expressions: string[]): {
 }
 
 /**
- * Normalizes frontmatter for color rule evaluation by ensuring properties used with .includes() exist.
- * Properties used with .includes() default to empty arrays to prevent "Cannot read properties of undefined" errors.
- * This fixes the issue where expressions like "Category.includes('X')" fail when Category is undefined.
+ * Normalizes frontmatter for rule evaluation (color rules, icon rules, etc.) by ensuring
+ * properties used with `.includes()` exist as arrays so missing/null/scalar-string values
+ * do not throw or perform substring matching at evaluation time.
  */
-export function normalizeFrontmatterForColorEvaluation(
+export function normalizeFrontmatterForRuleEvaluation(
 	frontmatter: Record<string, unknown>,
-	colorRules: Array<{ expression: string; enabled: boolean }>
+	rules: Array<{ expression: string; enabled: boolean }>
 ): Record<string, unknown> {
-	const enabledExpressions = colorRules.filter((rule) => rule.enabled).map((rule) => rule.expression);
+	const enabledExpressions = rules.filter((rule) => rule.enabled).map((rule) => rule.expression);
 	if (enabledExpressions.length === 0) {
 		return frontmatter;
 	}
@@ -95,4 +95,14 @@ export function normalizeFrontmatterForColorEvaluation(
 	}
 
 	return normalized;
+}
+
+/**
+ * Alias kept for existing color-rule callers; delegates to {@link normalizeFrontmatterForRuleEvaluation}.
+ */
+export function normalizeFrontmatterForColorEvaluation(
+	frontmatter: Record<string, unknown>,
+	colorRules: Array<{ expression: string; enabled: boolean }>
+): Record<string, unknown> {
+	return normalizeFrontmatterForRuleEvaluation(frontmatter, colorRules);
 }

@@ -18,7 +18,7 @@ import {
 import type { SingleCalendarConfig } from "../../types/settings";
 import { lockDragScroll } from "../../utils/calendar/drag-scroll-lock";
 import { stripZ } from "../../utils/dates/iso";
-import { hasPhysicalRecurringSourceLink, isBatchSelectable, isHolidayEvent } from "../../utils/events/classification";
+import { isBatchSelectable } from "../../utils/events/classification";
 import { resolveAllEventColors, resolveEventColor } from "../../utils/events/color";
 import { hashFrontmatter } from "../../utils/events/diff";
 import { cleanupTitle } from "../../utils/events/naming";
@@ -31,6 +31,7 @@ import {
 	applyEventMountStyling,
 	attachLazyNotePreview,
 	getEventTimeAutoRootClass,
+	renderEventMarker,
 	renderEventTime,
 } from "../calendar-event-renderer";
 import type { CalendarHost } from "../calendar-host";
@@ -167,34 +168,10 @@ export function buildSharedEventContent(
 		const event = arg.event;
 		const settings = deps.bundle.settingsStore.currentSettings;
 		const displayData = parseFCExtendedProps(event).frontmatterDisplayData;
-		const isSourceRecurring = displayData[settings.rruleProp];
-		const isPhysicalRecurring = hasPhysicalRecurringSourceLink(displayData, settings);
-		const holiday = isHolidayEvent(event);
-
 		const calendarIconCache = deps.getCalendarIconCache();
-		const { userIcon, integrationIcon } = getEventIcon(event, settings, calendarIconCache);
 
 		const container = createDiv({ cls: cls("fc-event-content-wrapper") });
-
-		const hasRecurringMarker =
-			(Boolean(isSourceRecurring) && settings.showSourceRecurringMarker) ||
-			(isPhysicalRecurring && settings.showPhysicalRecurringMarker);
-
-		if (userIcon || hasRecurringMarker || integrationIcon || holiday) {
-			const markerEl = container.createDiv({ cls: cls("event-marker") });
-
-			if (userIcon) {
-				markerEl.textContent = userIcon;
-			} else if (isSourceRecurring && settings.showSourceRecurringMarker) {
-				markerEl.textContent = settings.sourceRecurringMarker;
-			} else if (isPhysicalRecurring && settings.showPhysicalRecurringMarker) {
-				markerEl.textContent = settings.physicalRecurringMarker;
-			} else if (integrationIcon) {
-				markerEl.textContent = integrationIcon;
-			} else if (holiday) {
-				markerEl.textContent = "🏳️";
-			}
-		}
+		renderEventMarker(container, event, displayData, settings, calendarIconCache);
 
 		const headerEl = container.createDiv({ cls: cls("fc-event-header") });
 
@@ -553,34 +530,4 @@ export async function handleSharedEventUpdate(
 		console.error(`[${logPrefix}] ${errorMessage}`, error);
 		info.revert();
 	}
-}
-
-// ─── Internals ───────────────────────────────────────────────────
-
-function getEventIcon(
-	event: CalendarEventData,
-	settings: SingleCalendarConfig,
-	calendarIconCache: Map<string, string | undefined>
-): { userIcon: string | undefined; integrationIcon: string | undefined } {
-	const displayData = event.extendedProps.frontmatterDisplayData;
-	let userIcon: string | undefined;
-	let integrationIcon: string | undefined;
-
-	const iconValue = displayData?.[settings.iconProp];
-	if (typeof iconValue === "string" && iconValue.trim()) {
-		userIcon = iconValue.trim();
-	}
-
-	const caldavMetadata = displayData?.[settings.caldavProp] as { accountId?: string } | undefined;
-	const icsSubscriptionMetadata = displayData?.[settings.icsSubscriptionProp] as
-		| { subscriptionId?: string }
-		| undefined;
-
-	if (caldavMetadata?.accountId) {
-		integrationIcon = calendarIconCache.get(`caldav:${caldavMetadata.accountId}`);
-	} else if (icsSubscriptionMetadata?.subscriptionId) {
-		integrationIcon = calendarIconCache.get(`ics:${icsSubscriptionMetadata.subscriptionId}`);
-	}
-
-	return { userIcon, integrationIcon };
 }

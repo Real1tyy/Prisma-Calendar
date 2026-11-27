@@ -205,31 +205,7 @@ export function renderEventContent(arg: EventContentArg, context: EventRenderCon
 	if (filePath) container.setAttribute(CONNECTION_PATH_ATTR, filePath);
 
 	const displayData = event.extendedProps["frontmatterDisplayData"] as Record<string, unknown> | undefined;
-	const isSourceRecurring = displayData?.[settings.rruleProp];
-	const isPhysicalRecurring = hasPhysicalRecurringSourceLink(displayData, settings);
-	const holiday = isHolidayEvent(event);
-
-	const { userIcon, integrationIcon } = getEventIcon(event, settings, calendarIconCache);
-
-	const hasRecurringMarker =
-		(Boolean(isSourceRecurring) && settings.showSourceRecurringMarker) ||
-		(isPhysicalRecurring && settings.showPhysicalRecurringMarker);
-
-	if (userIcon || hasRecurringMarker || integrationIcon || holiday) {
-		const markerEl = container.createDiv({ cls: cls("event-marker") });
-
-		if (userIcon) {
-			markerEl.textContent = userIcon;
-		} else if (isSourceRecurring && settings.showSourceRecurringMarker) {
-			markerEl.textContent = settings.sourceRecurringMarker;
-		} else if (isPhysicalRecurring && settings.showPhysicalRecurringMarker) {
-			markerEl.textContent = settings.physicalRecurringMarker;
-		} else if (integrationIcon) {
-			markerEl.textContent = integrationIcon;
-		} else if (holiday) {
-			markerEl.textContent = "🏳️";
-		}
-	}
+	renderEventMarker(container, event, displayData, settings, calendarIconCache);
 
 	const headerEl = container.createDiv({ cls: cls("fc-event-header") });
 
@@ -428,7 +404,43 @@ export function applyMultiColorIndicators(
 	}
 }
 
-function getEventIcon(
+export function renderEventMarker(
+	container: HTMLElement,
+	event: CalendarEventData,
+	displayData: Record<string, unknown> | undefined,
+	settings: SingleCalendarConfig,
+	calendarIconCache: Map<string, string | undefined>
+): void {
+	const isSourceRecurring = displayData?.[settings.rruleProp];
+	const isPhysicalRecurring = hasPhysicalRecurringSourceLink(displayData, settings);
+	const holiday = isHolidayEvent(event);
+
+	const { userIcon, integrationIcon } = getEventIcon(event, settings, calendarIconCache);
+
+	const hasRecurringMarker =
+		(Boolean(isSourceRecurring) && settings.showSourceRecurringMarker) ||
+		(isPhysicalRecurring && settings.showPhysicalRecurringMarker);
+
+	if (!userIcon && !hasRecurringMarker && !integrationIcon && !holiday) {
+		return;
+	}
+
+	const markerEl = container.createDiv({ cls: cls("event-marker") });
+
+	if (userIcon) {
+		markerEl.textContent = userIcon;
+	} else if (isSourceRecurring && settings.showSourceRecurringMarker) {
+		markerEl.textContent = settings.sourceRecurringMarker;
+	} else if (isPhysicalRecurring && settings.showPhysicalRecurringMarker) {
+		markerEl.textContent = settings.physicalRecurringMarker;
+	} else if (integrationIcon) {
+		markerEl.textContent = integrationIcon;
+	} else if (holiday) {
+		markerEl.textContent = "🏳️";
+	}
+}
+
+export function getEventIcon(
 	event: CalendarEventData,
 	settings: SingleCalendarConfig,
 	calendarIconCache: Map<string, string | undefined>
