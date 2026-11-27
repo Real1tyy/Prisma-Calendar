@@ -4,7 +4,6 @@ import { StrictMode, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import { AppContext } from "./contexts/app-context";
-import { ModalScopeContext } from "./contexts/modal-scope-context";
 import { SharedReactThemeProvider } from "./contexts/theme-context";
 import { ModalEnlargeToggle } from "./modals/modal-enlarge-toggle";
 
@@ -27,7 +26,7 @@ export interface ReactModalBaseConfig {
 	 */
 	testIdPrefix?: string | undefined;
 	/**
-	 * Opt in to the enlarge/restore toggle (button + Ctrl/Cmd+Shift+F). Off by default:
+	 * Opt in to the enlarge/restore toggle (button + Ctrl/Cmd+F). Off by default:
 	 * only modals whose content benefits from the room (long notes, wide forms)
 	 * should carry it.
 	 */
@@ -81,16 +80,14 @@ class ReactModal extends Modal {
 		this.root.render(
 			<StrictMode>
 				<AppContext value={this.app}>
-					<ModalScopeContext value={this.scope}>
-						<SharedReactThemeProvider
-							cssPrefix={this.options.cssPrefix}
-							testIdPrefix={testIdPrefix}
-							ownerDocument={contentEl.ownerDocument}
-						>
-							{this.options.enlargeable && <ModalEnlargeToggle modalEl={modalEl} />}
-							{this.renderContent(() => this.close())}
-						</SharedReactThemeProvider>
-					</ModalScopeContext>
+					<SharedReactThemeProvider
+						cssPrefix={this.options.cssPrefix}
+						testIdPrefix={testIdPrefix}
+						ownerDocument={contentEl.ownerDocument}
+					>
+						{this.options.enlargeable && <ModalEnlargeToggle modalEl={modalEl} scope={this.scope} />}
+						{this.renderContent(() => this.close())}
+					</SharedReactThemeProvider>
 				</AppContext>
 			</StrictMode>
 		);

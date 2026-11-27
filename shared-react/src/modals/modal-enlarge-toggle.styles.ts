@@ -13,7 +13,7 @@ export function buildModalEnlargeStyles(p: string): string {
 .${p}modal-enlarge-toggle {
 	position: absolute;
 	top: var(--size-2-3);
-	right: calc(var(--size-2-3) + var(--icon-size, 18px) + var(--size-4-5));
+	right: calc(var(--size-2-3) + var(--icon-size, 18px) + var(--size-4-3));
 	z-index: 1;
 }
 .is-phone .${p}modal-enlarge-toggle { display: none; }
