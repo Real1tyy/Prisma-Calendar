@@ -7274,7 +7274,28 @@ body .modal.prisma-weekly-stats-modal {
 .prisma-untracked-dropdown.prisma-hidden {
   display: none;
 }
-.prisma-untracked-dropdown-create-btn {
+
+.prisma-untracked-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.prisma-untracked-sidebar-root {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.prisma-untracked-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.prisma-untracked-panel-create-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7289,15 +7310,15 @@ body .modal.prisma-weekly-stats-modal {
   font-weight: var(--font-semibold);
   cursor: pointer;
 }
-.prisma-untracked-dropdown-create-btn:hover {
+.prisma-untracked-panel-create-btn:hover {
   background-color: var(--interactive-accent-hover);
 }
-.prisma-untracked-dropdown-search {
+.prisma-untracked-panel-search {
   padding: 12px;
   border-bottom: 1px solid var(--background-modifier-border);
   background-color: var(--background-primary-alt);
 }
-.prisma-untracked-dropdown-search-input {
+.prisma-untracked-panel-search-input {
   width: 100%;
   padding: 6px 10px;
   border: 1px solid var(--background-modifier-border);
@@ -7307,23 +7328,24 @@ body .modal.prisma-weekly-stats-modal {
   font-size: var(--font-ui-small);
   font-family: var(--font-interface);
 }
-.prisma-untracked-dropdown-search-input:focus {
+.prisma-untracked-panel-search-input:focus {
   outline: none;
   border-color: var(--interactive-accent);
   box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
 }
-.prisma-untracked-dropdown-list {
+.prisma-untracked-panel-list {
   flex: 1;
   overflow: hidden auto;
   padding: 4px;
 }
-.prisma-untracked-dropdown-empty {
+.prisma-untracked-panel-empty {
   padding: 32px 16px;
   text-align: center;
   color: var(--text-muted);
   font-size: var(--font-ui-small);
 }
-.prisma-untracked-dropdown-item {
+
+.prisma-untracked-item {
   position: relative;
   padding: 10px 12px;
   margin-bottom: 4px;
@@ -7334,14 +7356,14 @@ body .modal.prisma-weekly-stats-modal {
   transition: all 0.15s ease;
   overflow: hidden;
 }
-.prisma-untracked-dropdown-item:hover {
+.prisma-untracked-item:hover {
   background-color: var(--background-modifier-hover);
   transform: translateX(2px);
 }
-.prisma-untracked-dropdown-item.prisma-dragging {
+.prisma-untracked-item.prisma-dragging {
   opacity: 0.5;
 }
-.prisma-untracked-dropdown-item-stopwatch {
+.prisma-untracked-item-stopwatch {
   position: absolute;
   top: 6px;
   right: 6px;
@@ -7360,14 +7382,14 @@ body .modal.prisma-weekly-stats-modal {
   opacity: 0;
   transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
-.prisma-untracked-dropdown-item-stopwatch:hover {
+.prisma-untracked-item-stopwatch:hover {
   color: var(--text-accent);
   background-color: var(--background-modifier-hover);
 }
-.prisma-untracked-dropdown-item:hover .prisma-untracked-dropdown-item-stopwatch {
+.prisma-untracked-item:hover .prisma-untracked-item-stopwatch {
   opacity: 1;
 }
-.prisma-untracked-dropdown-item-title {
+.prisma-untracked-item-title {
   font-size: var(--font-ui-small);
   font-weight: 500;
   color: var(--text-normal);
@@ -7376,7 +7398,13 @@ body .modal.prisma-weekly-stats-modal {
   overflow-wrap: break-word;
   word-break: break-word;
 }
-.prisma-untracked-dropdown-item-props {
+.prisma-untracked-item-folder {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+.prisma-untracked-item-props {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -7385,32 +7413,43 @@ body .modal.prisma-weekly-stats-modal {
   white-space: nowrap;
   scrollbar-width: thin;
 }
-.prisma-untracked-dropdown-item-props::-webkit-scrollbar {
+.prisma-untracked-item-props::-webkit-scrollbar {
   height: 4px;
 }
-.prisma-untracked-dropdown-item-props::-webkit-scrollbar-thumb {
+.prisma-untracked-item-props::-webkit-scrollbar-thumb {
   background-color: var(--background-modifier-border);
   border-radius: 2px;
 }
-.prisma-untracked-dropdown-item-prop {
+.prisma-untracked-item-prop {
   font-size: var(--font-ui-smaller);
   color: var(--text-muted);
 }
-.prisma-untracked-dropdown-item-prop .prisma-prop-key {
+.prisma-untracked-item-prop .prisma-prop-key {
   font-weight: 500;
   color: var(--text-faint);
 }
-.prisma-untracked-dropdown-item-prop .prisma-prop-value {
+.prisma-untracked-item-prop .prisma-prop-value {
   color: var(--text-muted);
 }
-.prisma-untracked-dropdown-item-prop .prisma-prop-link {
+.prisma-untracked-item-prop .prisma-prop-link {
   color: var(--link-color);
   text-decoration: none;
   cursor: pointer;
 }
-.prisma-untracked-dropdown-item-prop .prisma-prop-link:hover {
+.prisma-untracked-item-prop .prisma-prop-link:hover {
   text-decoration: underline;
   color: var(--link-color-hover);
+}
+
+.prisma-untracked-panel-sidebar .prisma-untracked-item-props {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 2px;
+  overflow: visible;
+  white-space: normal;
+}
+.prisma-untracked-panel-sidebar .prisma-untracked-item-prop {
+  overflow-wrap: anywhere;
 }
 
 @media (width <= 768px) {
@@ -7426,6 +7465,12 @@ body .modal.prisma-weekly-stats-modal {
   .prisma-untracked-dropdown-button {
     padding: 4px 8px;
     font-size: 12px;
+  }
+  .prisma-untracked-panel-sidebar .prisma-untracked-panel-search {
+    padding: 8px;
+  }
+  .prisma-untracked-panel-sidebar .prisma-untracked-item {
+    padding: 8px 10px;
   }
 }
 /* stylelint-disable */

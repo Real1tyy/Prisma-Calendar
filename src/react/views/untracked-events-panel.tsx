@@ -1,81 +1,84 @@
 import { Draggable } from "@fullcalendar/interaction";
 import type { ColorEvaluator } from "@real1ty/obsidian-plugins";
 import {
-	ObsidianIcon,
 	PropertyValue,
-	shouldAutoFocus,
 	useApp,
 	useColorEvaluator,
 	useSettingsFields,
 	useSubscription,
 	VirtualList,
 } from "@real1ty/obsidian-plugins-react";
-import {
-	memo,
-	useCallback,
-	useDeferredValue,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-	type CSSProperties,
-	type ReactNode,
-} from "react";
-import { debounceTime, type Observable } from "rxjs";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { debounceTime } from "rxjs";
 
 import { cls, tid } from "../../constants";
 import { openCreateUntrackedEventModal } from "../../core/api/modal-actions";
 import type { CalendarBundle } from "../../core/calendar-bundle";
-import { updateFrontmatter } from "../../core/commands";
 import { MinimizedModalManager } from "../../core/minimized-modal-manager";
 import type { ParsedEvent } from "../../types/calendar";
 import type { SingleCalendarConfig } from "../../types/settings";
 import { removeZettelId } from "../../utils/events/zettel-id";
 import { normalizeFrontmatterForColorEvaluation } from "../../utils/filters/expressions";
 import { getDisplayProperties } from "../../utils/frontmatter/display";
-import {
-	encodeGroupValue,
-	groupLabel,
-	groupUntrackedEvents,
-	UNTRACKED_GROUP_ATTR,
-	type UntrackedGroupValue,
-} from "../../utils/untracked-groups";
-import { useUntrackedGroupDrag } from "./hooks/use-untracked-group-drag";
 
 const REFRESH_DEBOUNCE_MS = 300;
-const ITEM_ESTIMATE_PX = 84;
-/** The selected-tab key for "every group". Group keys are encoded property values, which never contain NUL. */
-const ALL_TAB = "\u0000all";
+const DROPDOWN_ITEM_ESTIMATE_PX = 60;
+const SIDEBAR_ITEM_ESTIMATE_PX = 84;
+
+/**
+ * Which host the panel is rendered into. Drives row density only — the
+ * dropdown keeps its compact single-line properties, the sidebar has the room
+ * to stack them un-truncated and show the note's folder.
+ */
+export type UntrackedPanelVariant = "dropdown" | "sidebar";
 
 export interface UntrackedEventsPanelProps {
 	bundle: CalendarBundle;
-	/** Emits when the user navigated to the panel on purpose; the search box takes focus. */
-	focus$: Observable<void>;
+	variant: UntrackedPanelVariant;
+	searchQuery: string;
+	onSearchQueryChange: (query: string) => void;
+	searchInputRef?: React.RefObject<HTMLInputElement | null>;
+	/**
+	 * Fires after the store pushes a refresh. The dropdown uses it to suppress
+	 * the synthetic outside-click a drop produces; the sidebar ignores it.
+	 */
+	onEventsRefreshed?: () => void;
+	/**
+	 * Fires when an action inside the panel should dismiss its host — creating
+	 * an event, starting a tracking session, following a property link. The
+	 * sidebar is persistent, so it passes nothing.
+	 */
+	onDismissHost?: () => void;
 }
 
 /**
- * The untracked-events list: create button, search, virtualized rows, colour
- * evaluation, display properties, start-tracking, and the FullCalendar
- * `Draggable` registration that makes rows droppable onto the grid. Rendered
- * in the calendar's sidebar tab. See [[spec-untracked-events-sidebar-panel]].
+ * The untracked-events list itself: create button, search, virtualized rows,
+ * colour evaluation, display properties, start-tracking, and the FullCalendar
+ * `Draggable` registration that makes rows droppable onto the grid.
+ *
+ * Rendered by both surfaces — the `⋮` toolbar dropdown and the sidebar leaf.
+ * Host-specific chrome (the `⋮` button, outside-click close, escape handling,
+ * the hide-on-hover-during-drag machine) lives in the dropdown wrapper and
+ * must not leak in here. See [[spec-untracked-events-sidebar-panel]].
  */
-export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle, focus$ }: UntrackedEventsPanelProps) {
+export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({
+	bundle,
+	variant,
+	searchQuery,
+	onSearchQueryChange,
+	searchInputRef,
+	onEventsRefreshed,
+	onDismissHost,
+}: UntrackedEventsPanelProps) {
 	const app = useApp();
-	const [searchQuery, setSearchQuery] = useState("");
 	const [settings] = useSettingsFields(bundle.settingsStore, [
 		"colorRules",
 		"frontmatterDisplayPropertiesUntracked",
-		"untrackedGroupByProperty",
-		"untrackedGroupValues",
 	]);
 	const deferredQuery = useDeferredValue(searchQuery);
 	const [allEvents, setAllEvents] = useState<ParsedEvent[]>(() => bundle.untrackedEventStore.getUntrackedEvents());
 
 	const panelRef = useRef<HTMLDivElement>(null);
-	const searchRef = useRef<HTMLInputElement>(null);
-	useSubscription(focus$, () => {
-		if (shouldAutoFocus("desktop")) searchRef.current?.focus();
-	});
 	const colorEvaluator = useColorEvaluator<SingleCalendarConfig>(bundle.settingsStore.settings$);
 
 	const untrackedChanges$ = useMemo(
@@ -83,58 +86,15 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 		[bundle]
 	);
 	useSubscription(untrackedChanges$, () => {
+		onEventsRefreshed?.();
 		setAllEvents(bundle.untrackedEventStore.getUntrackedEvents());
 	});
 
-	const matchesQuery = useMemo(() => {
+	const filteredEvents = useMemo(() => {
+		if (!deferredQuery) return allEvents;
 		const lower = deferredQuery.toLowerCase();
-		return (e: ParsedEvent) => !lower || removeZettelId(e.title).toLowerCase().includes(lower);
-	}, [deferredQuery]);
-	const filteredEvents = useMemo(() => allEvents.filter(matchesQuery), [allEvents, matchesQuery]);
-
-	const groupBy = settings.untrackedGroupByProperty.trim();
-	const grouped = groupBy !== "";
-	// Groups come from every event so tabs and sections don't vanish while searching;
-	// each group's rows (and count) are then narrowed by the query.
-	const groups = useMemo(
-		() =>
-			grouped
-				? groupUntrackedEvents(allEvents, groupBy, settings.untrackedGroupValues).map((g) => ({
-						key: encodeGroupValue(g.value),
-						value: g.value,
-						label: groupLabel(g.value, groupBy),
-						events: g.events.filter(matchesQuery),
-					}))
-				: [],
-		[grouped, allEvents, groupBy, settings.untrackedGroupValues, matchesQuery]
-	);
-	const [selectedTab, setSelectedTab] = useState(ALL_TAB);
-	const activeTab = groups.some((g) => g.key === selectedTab) ? selectedTab : ALL_TAB;
-	const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
-	const toggleGroup = useCallback(
-		(key: string) =>
-			setCollapsed((prev) => {
-				const next = new Set(prev);
-				if (next.has(key)) next.delete(key);
-				else next.add(key);
-				return next;
-			}),
-		[]
-	);
-	const allCollapsed = groups.length > 0 && groups.every((g) => collapsed.has(g.key));
-	const toggleAll = useCallback(
-		() => setCollapsed(allCollapsed ? new Set() : new Set(groups.map((g) => g.key))),
-		[allCollapsed, groups]
-	);
-
-	const handleGroupDrop = useCallback(
-		(filePath: string, value: UntrackedGroupValue) => {
-			const command = updateFrontmatter(bundle, filePath, new Map([[groupBy, value]]));
-			void bundle.commandManager.executeCommand(command);
-		},
-		[bundle, groupBy]
-	);
-	const dropTarget = useUntrackedGroupDrag(panelRef, `.${cls("untracked-item")}`, grouped, handleGroupDrop);
+		return allEvents.filter((e) => removeZettelId(e.title).toLowerCase().includes(lower));
+	}, [allEvents, deferredQuery]);
 
 	useEffect(() => {
 		const panelEl = panelRef.current;
@@ -155,11 +115,13 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 	}, []);
 
 	const handleCreate = useCallback(() => {
+		onDismissHost?.();
 		openCreateUntrackedEventModal(bundle.plugin);
-	}, [bundle]);
+	}, [bundle, onDismissHost]);
 
 	const handleStartStopwatch = useCallback(
 		(event: ParsedEvent) => {
+			onDismissHost?.();
 			MinimizedModalManager.startStopwatchSession(app, bundle, {
 				title: removeZettelId(event.title),
 				start: new Date(),
@@ -167,7 +129,7 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 				extendedProps: { filePath: event.ref.filePath },
 			});
 		},
-		[app, bundle]
+		[app, bundle, onDismissHost]
 	);
 
 	const handleDoubleClick = useCallback(
@@ -179,19 +141,21 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 		(event: ParsedEvent) => (
 			<UntrackedEventItem
 				event={event}
+				variant={variant}
 				settings={settings}
 				colorEvaluator={colorEvaluator}
 				onStartStopwatch={handleStartStopwatch}
 				onDoubleClick={handleDoubleClick}
+				onDismissHost={onDismissHost}
 			/>
 		),
-		[settings, colorEvaluator, handleStartStopwatch, handleDoubleClick]
+		[variant, settings, colorEvaluator, handleStartStopwatch, handleDoubleClick, onDismissHost]
 	);
 
 	const getKey = useCallback((event: ParsedEvent) => event.ref.filePath, []);
 
 	return (
-		<div ref={panelRef} className={cls("untracked-panel")}>
+		<div ref={panelRef} className={cls("untracked-panel", `untracked-panel-${variant}`)}>
 			<button
 				type="button"
 				className={cls("untracked-panel-create-btn")}
@@ -206,197 +170,34 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 
 			<div className={cls("untracked-panel-search")}>
 				<input
-					ref={searchRef}
+					ref={searchInputRef}
 					type="text"
 					className={cls("untracked-panel-search-input")}
 					placeholder="Search untracked events..."
 					value={searchQuery}
-					onChange={(e) => setSearchQuery(e.target.value)}
+					onChange={(e) => onSearchQueryChange(e.target.value)}
 					onClick={(e) => e.stopPropagation()}
 					data-testid={tid("untracked-search")}
 				/>
 			</div>
 
-			{grouped && (
-				<div className={cls("untracked-group-tabs")} role="tablist" data-testid={tid("untracked-group-tabs")}>
-					<GroupTab
-						label="All"
-						count={filteredEvents.length}
-						active={activeTab === ALL_TAB}
-						onSelect={() => setSelectedTab(ALL_TAB)}
-					/>
-					{groups.map((g) => (
-						<GroupTab
-							key={g.key}
-							groupKey={g.key}
-							label={g.label}
-							count={g.events.length}
-							active={activeTab === g.key}
-							dropTarget={dropTarget === g.key}
-							onSelect={() => setSelectedTab(g.key)}
-						/>
-					))}
+			{filteredEvents.length === 0 ? (
+				<div className={cls("untracked-panel-list")}>
+					<div className={cls("untracked-panel-empty")}>
+						{allEvents.length === 0 ? "No untracked events" : "No events match your search"}
+					</div>
 				</div>
-			)}
-
-			{!grouped && (
-				<EventList
-					events={filteredEvents}
-					emptyText={allEvents.length === 0 ? "No untracked events" : "No events match your search"}
+			) : (
+				<VirtualList
+					items={filteredEvents}
+					estimateSize={variant === "sidebar" ? SIDEBAR_ITEM_ESTIMATE_PX : DROPDOWN_ITEM_ESTIMATE_PX}
 					renderItem={renderItem}
 					getKey={getKey}
+					className={cls("untracked-panel-list")}
+					style={{ flex: 1, minHeight: 0, overflow: "hidden auto" }}
 				/>
 			)}
-
-			{grouped && activeTab !== ALL_TAB && (
-				<div
-					className={cls("untracked-group-pane")}
-					{...{ [UNTRACKED_GROUP_ATTR]: activeTab }}
-					data-testid={tid("untracked-group-pane")}
-				>
-					<EventList
-						events={groups.find((g) => g.key === activeTab)?.events ?? []}
-						emptyText="Drop events here"
-						renderItem={renderItem}
-						getKey={getKey}
-					/>
-				</div>
-			)}
-
-			{grouped && activeTab === ALL_TAB && (
-				<div className={cls("untracked-group-list")}>
-					<button
-						type="button"
-						className={cls("untracked-group-toggle-all")}
-						data-testid={tid("untracked-group-toggle-all")}
-						onClick={toggleAll}
-					>
-						{allCollapsed ? "Expand all" : "Collapse all"}
-					</button>
-					{groups.map((g) => (
-						<GroupSection
-							key={g.key}
-							groupKey={g.key}
-							label={g.label}
-							events={g.events}
-							collapsed={collapsed.has(g.key)}
-							dropTarget={dropTarget === g.key}
-							onToggle={toggleGroup}
-							renderItem={renderItem}
-						/>
-					))}
-				</div>
-			)}
 		</div>
-	);
-});
-
-interface EventListProps {
-	events: ParsedEvent[];
-	emptyText: string;
-	renderItem: (event: ParsedEvent) => ReactNode;
-	getKey: (event: ParsedEvent) => string;
-}
-
-function EventList({ events, emptyText, renderItem, getKey }: EventListProps) {
-	if (events.length === 0) {
-		return (
-			<div className={cls("untracked-panel-list")}>
-				<div className={cls("untracked-panel-empty")}>{emptyText}</div>
-			</div>
-		);
-	}
-	return (
-		<VirtualList
-			items={events}
-			estimateSize={ITEM_ESTIMATE_PX}
-			renderItem={renderItem}
-			getKey={getKey}
-			className={cls("untracked-panel-list")}
-			style={{ flex: 1, minHeight: 0, overflow: "hidden auto" }}
-		/>
-	);
-}
-
-interface GroupTabProps {
-	label: string;
-	count: number;
-	active: boolean;
-	/** Absent on "All", which is not a drop target. */
-	groupKey?: string;
-	dropTarget?: boolean;
-	onSelect: () => void;
-}
-
-function GroupTab({ label, count, active, groupKey, dropTarget = false, onSelect }: GroupTabProps) {
-	return (
-		<button
-			type="button"
-			role="tab"
-			aria-selected={active}
-			className={cls(
-				"untracked-group-tab",
-				active ? "untracked-group-tab-active" : "",
-				dropTarget ? "untracked-group-drop-target" : ""
-			)}
-			{...(groupKey === undefined ? {} : { [UNTRACKED_GROUP_ATTR]: groupKey })}
-			data-testid={tid("untracked-group-tab")}
-			onClick={onSelect}
-		>
-			<span className={cls("untracked-group-tab-label")}>{label}</span>
-			<span className={cls("untracked-group-count")}>{count}</span>
-		</button>
-	);
-}
-
-interface GroupSectionProps {
-	groupKey: string;
-	label: string;
-	events: ParsedEvent[];
-	collapsed: boolean;
-	dropTarget: boolean;
-	onToggle: (key: string) => void;
-	renderItem: (event: ParsedEvent) => ReactNode;
-}
-
-const GroupSection = memo(function GroupSection({
-	groupKey,
-	label,
-	events,
-	collapsed,
-	dropTarget,
-	onToggle,
-	renderItem,
-}: GroupSectionProps) {
-	return (
-		<section
-			className={cls("untracked-group", dropTarget ? "untracked-group-drop-target" : "")}
-			{...{ [UNTRACKED_GROUP_ATTR]: groupKey }}
-			data-testid={tid("untracked-group")}
-		>
-			<button
-				type="button"
-				className={cls("untracked-group-header")}
-				aria-expanded={!collapsed}
-				data-testid={tid("untracked-group-header")}
-				onClick={() => onToggle(groupKey)}
-			>
-				<ObsidianIcon icon={collapsed ? "chevron-right" : "chevron-down"} className={cls("untracked-group-chevron")} />
-				<span className={cls("untracked-group-label")}>{label}</span>
-				<span className={cls("untracked-group-count")} data-testid={tid("untracked-group-count")}>
-					{events.length}
-				</span>
-			</button>
-			{!collapsed && (
-				<div className={cls("untracked-group-items")}>
-					{events.length === 0 ? (
-						<div className={cls("untracked-panel-empty")}>Drop events here</div>
-					) : (
-						events.map((event) => <div key={event.ref.filePath}>{renderItem(event)}</div>)
-					)}
-				</div>
-			)}
-		</section>
 	);
 });
 
@@ -404,18 +205,22 @@ type UntrackedEventItemSettings = Pick<SingleCalendarConfig, "colorRules" | "fro
 
 interface UntrackedEventItemProps {
 	event: ParsedEvent;
+	variant: UntrackedPanelVariant;
 	settings: UntrackedEventItemSettings;
 	colorEvaluator: ColorEvaluator<SingleCalendarConfig>;
 	onStartStopwatch: (event: ParsedEvent) => void;
 	onDoubleClick: (filePath: string) => void;
+	onDismissHost?: (() => void) | undefined;
 }
 
 const UntrackedEventItem = memo(function UntrackedEventItem({
 	event,
+	variant,
 	settings,
 	colorEvaluator,
 	onStartStopwatch,
 	onDoubleClick,
+	onDismissHost,
 }: UntrackedEventItemProps) {
 	const color = useMemo(() => {
 		const normalized = normalizeFrontmatterForColorEvaluation(
@@ -430,7 +235,7 @@ const UntrackedEventItem = memo(function UntrackedEventItem({
 		[event.meta, settings.frontmatterDisplayPropertiesUntracked]
 	);
 
-	const parentFolder = getParentFolder(event.ref.filePath);
+	const parentFolder = variant === "sidebar" ? getParentFolder(event.ref.filePath) : "";
 
 	return (
 		<div
@@ -462,29 +267,31 @@ const UntrackedEventItem = memo(function UntrackedEventItem({
 								onMouseDown={(e) => e.stopPropagation()}
 								onTouchStart={(e) => e.stopPropagation()}
 							>
-								<PropertyValue value={value} linkClassName={cls("prop-link")} />
+								<PropertyValue value={value} linkClassName={cls("prop-link")} onLinkClick={onDismissHost} />
 							</span>
 						</span>
 					))}
 				</div>
 			)}
 
-			<button
-				type="button"
-				className={cls("untracked-item-stopwatch")}
-				title="Start tracking"
-				aria-label="Start tracking"
-				data-testid={tid("untracked-item-start")}
-				onPointerDown={(e) => e.stopPropagation()}
-				onMouseDown={(e) => e.stopPropagation()}
-				onTouchStart={(e) => e.stopPropagation()}
-				onClick={(e) => {
-					e.stopPropagation();
-					onStartStopwatch(event);
-				}}
-			>
-				▶
-			</button>
+			{(
+				<button
+					type="button"
+					className={cls("untracked-item-stopwatch")}
+					title="Start tracking"
+					aria-label="Start tracking"
+					data-testid={tid("untracked-item-start")}
+					onPointerDown={(e) => e.stopPropagation()}
+					onMouseDown={(e) => e.stopPropagation()}
+					onTouchStart={(e) => e.stopPropagation()}
+					onClick={(e) => {
+						e.stopPropagation();
+						onStartStopwatch(event);
+					}}
+				>
+					▶
+				</button>
+			)}
 		</div>
 	);
 });
