@@ -2005,37 +2005,52 @@ button[class*=prisma-]:focus-visible {
   color: var(--text-muted);
 }
 
-.prisma-color-rule-item {
+.prisma-icon-example-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  font-size: var(--font-ui-small);
+  flex-shrink: 0;
+}
+
+.prisma-color-rule-item,
+.prisma-icon-rule-item {
   border: 1px solid var(--background-modifier-border);
   border-radius: 6px;
   padding: 8px 12px;
   margin-bottom: 8px;
   background-color: var(--background-secondary);
 }
-.prisma-color-rule-main-row {
+.prisma-color-rule-main-row,
+.prisma-icon-rule-main-row {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.prisma-color-rule-left {
+.prisma-color-rule-left,
+.prisma-icon-rule-left {
   display: flex;
   align-items: center;
   gap: 8px;
   flex: 1;
   min-width: 0;
 }
-.prisma-color-rule-left input[type=checkbox] {
+.prisma-color-rule-left input[type=checkbox],
+.prisma-icon-rule-left input[type=checkbox] {
   flex-shrink: 0;
   cursor: pointer;
 }
-.prisma-color-rule-order {
+.prisma-color-rule-order,
+.prisma-icon-rule-order {
   font-size: 11px;
   font-weight: bold;
   color: var(--text-muted);
   min-width: 20px;
   flex-shrink: 0;
 }
-.prisma-color-rule-expression-input {
+.prisma-color-rule-expression-input,
+.prisma-icon-rule-expression-input {
   flex: 1;
   min-width: 0;
   padding: 4px 8px;
@@ -2046,21 +2061,25 @@ button[class*=prisma-]:focus-visible {
   font-family: var(--font-monospace);
   font-size: var(--font-ui-small);
 }
-.prisma-color-rule-expression-input:focus {
+.prisma-color-rule-expression-input:focus,
+.prisma-icon-rule-expression-input:focus {
   outline: none;
   border-color: var(--interactive-accent);
 }
-.prisma-color-rule-right {
+.prisma-color-rule-right,
+.prisma-icon-rule-right {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
 }
-.prisma-color-rule-controls {
+.prisma-color-rule-controls,
+.prisma-icon-rule-controls {
   display: flex;
   gap: 4px;
 }
-.prisma-color-rule-btn {
+.prisma-color-rule-btn,
+.prisma-icon-rule-btn {
   padding: 4px 8px;
   border: 1px solid var(--background-modifier-border);
   border-radius: 4px;
@@ -2071,15 +2090,33 @@ button[class*=prisma-]:focus-visible {
   line-height: 1;
   transition: all 0.15s ease;
 }
-.prisma-color-rule-btn:hover {
+.prisma-color-rule-btn:hover,
+.prisma-icon-rule-btn:hover {
   background-color: var(--background-modifier-hover);
 }
-.prisma-color-rule-btn-delete {
+.prisma-color-rule-btn-delete,
+.prisma-icon-rule-btn-delete {
   color: var(--text-error);
 }
-.prisma-color-rule-btn-delete:hover {
+.prisma-color-rule-btn-delete:hover,
+.prisma-icon-rule-btn-delete:hover {
   background-color: var(--background-modifier-error);
   border-color: var(--text-error);
+}
+
+.prisma-icon-rule-value-input {
+  width: 72px;
+  padding: 4px 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 4px;
+  background-color: var(--background-primary);
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  text-align: center;
+}
+.prisma-icon-rule-value-input:focus {
+  outline: none;
+  border-color: var(--interactive-accent);
 }
 
 .prisma-filter-preset-item {
@@ -2139,13 +2176,16 @@ button[class*=prisma-]:focus-visible {
 }
 
 @media (width <= 768px) {
-  .prisma-color-rule-main-row {
+  .prisma-color-rule-main-row,
+  .prisma-icon-rule-main-row {
     flex-wrap: wrap;
   }
-  .prisma-color-rule-left {
+  .prisma-color-rule-left,
+  .prisma-icon-rule-left {
     flex: 1 1 100%;
   }
-  .prisma-color-rule-right {
+  .prisma-color-rule-right,
+  .prisma-icon-rule-right {
     flex: 1 1 100%;
     justify-content: space-between;
   }

@@ -150,8 +150,18 @@
 	color: var(--text-muted);
 }
 
-// Color rule items - Compact single row layout
-.prisma-color-rule {
+.prisma-icon-example-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 20px;
+	font-size: var(--font-ui-small);
+	flex-shrink: 0;
+}
+
+// Color & icon rule items - Compact single row layout
+.prisma-color-rule,
+.prisma-icon-rule {
 	&-item {
 		border: 1px solid var(--background-modifier-border);
 		border-radius: 6px;
@@ -242,6 +252,22 @@
 	}
 }
 
+.prisma-icon-rule-value-input {
+	width: 72px;
+	padding: 4px 8px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 4px;
+	background-color: var(--background-primary);
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+	text-align: center;
+
+	&:focus {
+		outline: none;
+		border-color: var(--interactive-accent);
+	}
+}
+
 // Filter preset items
 .prisma-filter-preset {
 	&-item {
@@ -313,13 +339,16 @@
 // so reflow each row to use height instead: the text field(s) on a full-width
 // row, the color swatch + reorder/delete controls on a second row below.
 @media (width <= 768px) {
-	.prisma-color-rule-main-row {
+	.prisma-color-rule-main-row,
+	.prisma-icon-rule-main-row {
 		flex-wrap: wrap;
 	}
-	.prisma-color-rule-left {
+	.prisma-color-rule-left,
+	.prisma-icon-rule-left {
 		flex: 1 1 100%;
 	}
-	.prisma-color-rule-right {
+	.prisma-color-rule-right,
+	.prisma-icon-rule-right {
 		flex: 1 1 100%;
 		justify-content: space-between;
 	}

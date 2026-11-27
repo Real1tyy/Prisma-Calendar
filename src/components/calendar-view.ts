@@ -13,6 +13,7 @@ import {
 	formatDuration,
 	formatLocaleMonthDay,
 	formatLocaleYearMonth,
+	IconEvaluator,
 	MountableComponent,
 	parseDateInputValue,
 	perf,
@@ -165,6 +166,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private readonly findCalendarEvent: FindCalendarEvent = (id) => this.calendar?.getEventById(id) ?? null;
 	private eventContextMenu: EventContextMenu;
 	private colorEvaluator: ColorEvaluator<SingleCalendarConfig>;
+	private iconEvaluator: IconEvaluator<SingleCalendarConfig>;
 	private batchSelectionManager: BatchSelectionManager | null = null;
 	private prerequisiteSelectionManager: PrerequisiteSelectionManager | null = null;
 	private viewType$ = new BehaviorSubject<string>("timeGridWeek");
@@ -257,6 +259,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.container = rootEl;
 		this.eventContextMenu = new EventContextMenu(this.app, bundle, this);
 		this.colorEvaluator = new ColorEvaluator(bundle.settingsStore.settings$);
+		this.iconEvaluator = new IconEvaluator(bundle.settingsStore.settings$);
 	}
 
 	override async mount(): Promise<void> {
@@ -390,6 +393,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.calendar?.destroy();
 		this.calendar = null;
 		this.colorEvaluator.destroy();
+		this.iconEvaluator.destroy();
 		this.batchSelectionManager = null;
 		this.removeConnectionBanner();
 		this.connectionRenderer?.destroy();
@@ -1868,6 +1872,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			settings: this.bundle.settingsStore.currentSettings,
 			isMobile: this.isMobileView(),
 			calendarIconCache: this.calendarIconCache,
+			iconEvaluator: this.iconEvaluator,
 		};
 	}
 

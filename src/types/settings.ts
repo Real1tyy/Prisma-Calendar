@@ -1016,6 +1016,19 @@ const RulesSettingsSchema = z
 					.strip()
 			)
 			.catch([]),
+		iconRules: z
+			.array(
+				z
+					.object({
+						id: z.string(),
+						expression: z.string(),
+						icon: z.string(),
+						enabled: z.boolean().catch(true),
+					})
+					.strip()
+			)
+			.catch([])
+			.describe("Ordered frontmatter rules that assign an event icon when no explicit Icon property is set"),
 	})
 	.strip();
 

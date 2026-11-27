@@ -2399,6 +2399,36 @@
 								"description": "Frontmatter property name for event icon override (emoji or text, takes precedence over integration and recurring icons)",
 								"type": "string"
 							},
+							"iconRules": {
+								"default": [],
+								"description": "Ordered frontmatter rules that assign an event icon when no explicit Icon property is set",
+								"items": {
+									"additionalProperties": false,
+									"properties": {
+										"enabled": {
+											"default": true,
+											"type": "boolean"
+										},
+										"expression": {
+											"type": "string"
+										},
+										"icon": {
+											"type": "string"
+										},
+										"id": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"id",
+										"expression",
+										"icon",
+										"enabled"
+									],
+									"type": "object"
+								},
+								"type": "array"
+							},
 							"icsImportProp": {
 								"default": "ICSImport",
 								"description": "Frontmatter property name for the UID recorded by one-time ICS imports",
@@ -3217,6 +3247,7 @@
 							"showEventColorDots",
 							"defaultNodeColor",
 							"colorRules",
+							"iconRules",
 							"enableNotifications",
 							"notificationSound",
 							"snoozeMinutes",
@@ -5139,6 +5170,36 @@
 								"default": "Icon",
 								"description": "Frontmatter property name for event icon override (emoji or text, takes precedence over integration and recurring icons)",
 								"type": "string"
+							},
+							"iconRules": {
+								"default": [],
+								"description": "Ordered frontmatter rules that assign an event icon when no explicit Icon property is set",
+								"items": {
+									"additionalProperties": false,
+									"properties": {
+										"enabled": {
+											"default": true,
+											"type": "boolean"
+										},
+										"expression": {
+											"type": "string"
+										},
+										"icon": {
+											"type": "string"
+										},
+										"id": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"id",
+										"expression",
+										"icon",
+										"enabled"
+									],
+									"type": "object"
+								},
+								"type": "array"
 							},
 							"icsImportProp": {
 								"default": "ICSImport",

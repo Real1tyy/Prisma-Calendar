@@ -102,6 +102,7 @@ export function getCalendarById(settings: CustomCalendarSettings, id: string): S
 function getSharedRenderingFields(settings: SingleCalendarConfig): unknown[] {
 	return [
 		settings.colorRules,
+		settings.iconRules,
 		settings.defaultNodeColor,
 		settings.colorMode,
 		settings.showEventColorDots,

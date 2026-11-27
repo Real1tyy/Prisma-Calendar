@@ -2,7 +2,7 @@ import { Calendar } from "@fullcalendar/core";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import timeGridPlugin from "@fullcalendar/timegrid";
-import { ColorEvaluator, toLocalISOString } from "@real1ty/obsidian-plugins";
+import { ColorEvaluator, IconEvaluator, toLocalISOString } from "@real1ty/obsidian-plugins";
 import type { App } from "obsidian";
 import { merge, type Subscription } from "rxjs";
 
@@ -10,7 +10,9 @@ import { cls } from "../../constants";
 import type { CalendarBundle } from "../../core/calendar-bundle";
 import type { FCPrismaEventInput } from "../../types/calendar";
 import type { SingleCalendarConfig } from "../../types/settings";
+import { getCalendarRenderingKey } from "../../utils/calendar/settings";
 import { isFileBackedEvent } from "../../utils/events/classification";
+import { invalidatePropertyExtractionCache } from "../../utils/filters/expressions";
 import { parseFCExtendedProps } from "../../utils/frontmatter/extended-props";
 import type { CalendarHost } from "../calendar-host";
 import { EventContextMenu } from "../event-context-menu";
@@ -82,6 +84,8 @@ export function createDailyCalendar(
 ): DailyCalendarHandle {
 	const calendarContainer = container.createDiv({ cls: cls("calendar-container") });
 	const colorEvaluator = new ColorEvaluator<SingleCalendarConfig>(bundle.settingsStore.settings$);
+	const iconEvaluator = new IconEvaluator<SingleCalendarConfig>(bundle.settingsStore.settings$);
+	let previousRenderingKey = getCalendarRenderingKey(bundle.settingsStore.currentSettings);
 	const subscriptions: Subscription[] = [];
 	let isIndexingComplete = false;
 	let refreshRafId: number | null = null;
@@ -104,6 +108,7 @@ export function createDailyCalendar(
 		bundle,
 		container: calendarContainer,
 		colorEvaluator,
+		iconEvaluator,
 		calendarHost,
 		getCalendarIconCache: () => calendarIconCache,
 	};
@@ -337,6 +342,12 @@ export function createDailyCalendar(
 	const settingsSub = bundle.settingsStore.settings$.subscribe((s: SingleCalendarConfig) => {
 		syncCalendarSettings(calendar, s);
 		applyContainerStyles(calendarContainer, s);
+		const nextKey = getCalendarRenderingKey(s);
+		if (nextKey !== previousRenderingKey) {
+			previousRenderingKey = nextKey;
+			invalidatePropertyExtractionCache();
+			scheduleRefresh();
+		}
 	});
 	subscriptions.push(settingsSub);
 
@@ -360,6 +371,7 @@ export function createDailyCalendar(
 			subscriptions.length = 0;
 			searchFilter.destroy();
 			colorEvaluator.destroy();
+			iconEvaluator.destroy();
 			dragGuards.dispose();
 			calendar.destroy();
 		},

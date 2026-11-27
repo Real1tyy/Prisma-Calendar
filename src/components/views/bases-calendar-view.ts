@@ -2,7 +2,7 @@ import { Calendar, type CalendarOptions } from "@fullcalendar/core";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import timeGridPlugin from "@fullcalendar/timegrid";
-import { ColorEvaluator, MS_PER_DAY } from "@real1ty/obsidian-plugins";
+import { ColorEvaluator, IconEvaluator, MS_PER_DAY } from "@real1ty/obsidian-plugins";
 import { BasesView, Notice, type BasesQueryResult, type QueryController } from "obsidian";
 import { distinctUntilChanged, skip, type Subscription } from "rxjs";
 
@@ -14,8 +14,10 @@ import { openBatchFrontmatterModal, openCategoryAssignModal } from "../../react/
 import { BASES_CALENDAR_ID_ATTR } from "../../react/views/untracked-events-sidebar";
 import type { CalendarEventData, ExtendedButtonInput, FCPrismaEventInput } from "../../types/calendar";
 import type { SingleCalendarConfig } from "../../types/settings";
+import { getCalendarRenderingKey } from "../../utils/calendar/settings";
 import { isBatchSelectable, isFileBackedEvent } from "../../utils/events/classification";
 import { getCommonCategories } from "../../utils/events/frontmatter";
+import { invalidatePropertyExtractionCache } from "../../utils/filters/expressions";
 import { BatchSelectionManager } from "../batch-selection-manager";
 import type { CalendarHost } from "../calendar-host";
 import { EventContextMenu } from "../event-context-menu";
@@ -64,6 +66,8 @@ class PrismaBasesView extends BasesView {
 	private dragGuards: DragGuards | null = null;
 	private calendarContainerEl: HTMLElement | null = null;
 	private colorEvaluator: ColorEvaluator<SingleCalendarConfig> | null = null;
+	private iconEvaluator: IconEvaluator<SingleCalendarConfig> | null = null;
+	private previousRenderingKey: string | null = null;
 	private eventContextMenu: EventContextMenu | null = null;
 	private batchSelectionManager: BatchSelectionManager | null = null;
 	private calendarIconCache = new Map<string, string | undefined>();
@@ -133,6 +137,9 @@ class PrismaBasesView extends BasesView {
 		this.calendar = null;
 		this.colorEvaluator?.destroy();
 		this.colorEvaluator = null;
+		this.iconEvaluator?.destroy();
+		this.iconEvaluator = null;
+		this.previousRenderingKey = null;
 		this.eventContextMenu = null;
 		this.calendarContainerEl = null;
 		this.cachedPrismaEvents = [];
@@ -258,6 +265,8 @@ class PrismaBasesView extends BasesView {
 		});
 
 		this.colorEvaluator = new ColorEvaluator<SingleCalendarConfig>(bundle.settingsStore.settings$);
+		this.iconEvaluator = new IconEvaluator<SingleCalendarConfig>(bundle.settingsStore.settings$);
+		this.previousRenderingKey = getCalendarRenderingKey(bundle.settingsStore.currentSettings);
 		this.calendarIconCache = buildCalendarIconCache(bundle);
 
 		const calendarHost: CalendarHost = {
@@ -273,6 +282,7 @@ class PrismaBasesView extends BasesView {
 			bundle,
 			container: this.calendarContainerEl,
 			colorEvaluator: this.colorEvaluator,
+			iconEvaluator: this.iconEvaluator,
 			calendarHost,
 			getCalendarIconCache: () => this.calendarIconCache,
 		};
@@ -385,6 +395,19 @@ class PrismaBasesView extends BasesView {
 		const settingsSub = bundle.settingsStore.settings$.subscribe((s: SingleCalendarConfig) => {
 			if (this.calendar) syncCalendarSettings(this.calendar, s);
 			if (this.calendarContainerEl) applyContainerStyles(this.calendarContainerEl, s);
+			const nextKey = getCalendarRenderingKey(s);
+			if (nextKey !== this.previousRenderingKey) {
+				this.previousRenderingKey = nextKey;
+				invalidatePropertyExtractionCache();
+				if (this.calendar && this.colorEvaluator && this.queryData) {
+					const colorEvaluator = this.colorEvaluator;
+					this.cachedPrismaEvents = this.queryData.data
+						.map((entry) => bundle.eventStore.getEventByPath(entry.file.path))
+						.filter((e) => e !== null)
+						.map((event) => mapEventToPrismaInput(event, bundle, colorEvaluator));
+					this.calendar.refetchEvents();
+				}
+			}
 		});
 		this.register(() => settingsSub.unsubscribe());
 

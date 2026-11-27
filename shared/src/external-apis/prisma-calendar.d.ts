@@ -617,6 +617,15 @@ export type PrismaCalendarGetSettingsOutput = {
 	 * Frontmatter property name for event icon override (emoji or text, takes precedence over integration and recurring icons)
 	 */
 	iconProp: string;
+	/**
+	 * Ordered frontmatter rules that assign an event icon when no explicit Icon property is set
+	 */
+	iconRules: {
+		enabled: boolean;
+		expression: string;
+		icon: string;
+		id: string;
+	}[];
 	icsImportProp: ICSImportProperty;
 	icsSubscriptionProp: ICSSubscriptionProperty;
 	id: string;
@@ -1981,6 +1990,15 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 * Frontmatter property name for event icon override (emoji or text, takes precedence over integration and recurring icons)
 		 */
 		iconProp?: string;
+		/**
+		 * Ordered frontmatter rules that assign an event icon when no explicit Icon property is set
+		 */
+		iconRules?: {
+			enabled: boolean;
+			expression: string;
+			icon: string;
+			id: string;
+		}[];
 		icsImportProp?: ICSImportProperty;
 		icsSubscriptionProp?: ICSSubscriptionProperty;
 		id?: string;
