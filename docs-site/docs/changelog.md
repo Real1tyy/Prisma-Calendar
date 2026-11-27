@@ -33,7 +33,7 @@ All notable changes to this project will be documented here.
 
 ### Fixed
 - Editing a time-tracked event after renaming it no longer fails with "File not found", and a renamed event shows its new name right away instead of the old one until the calendar catches up.
-- On mobile, releasing a dragged event where it can't move, or where it changes nothing (easy to do when a long-press was meant to resize it), no longer leaves a frozen copy of the event floating over the calendar. Dragging another event works again right away.
+- On mobile, an event drag no longer leaves a frozen copy of the event floating over the calendar — neither when you release it where it can't move or where it changes nothing (easy to do when a long-press was meant to resize it), nor when you pinch to zoom with a finger resting on an event — and dragging another event works again right away. While you drag or resize an event, the calendar no longer scrolls along with your finger; move to the top or bottom edge to scroll. See [Calendar View](./features/calendar/calendar-view.md#touch-gestures).
 - On a phone, the Create/Edit Event modal no longer scrolls sideways — the **Participants** row was wider than the screen — and its buttons wrap instead of cutting off the first one.
 - Changing an all-day event's start day in the event modal now always moves its end day too, keeping the event's length. Before, an existing event's end day stayed put, so a single-day event moved later could end before it started.
 - Saving an all-day event whose end day is before its start day is refused with a notice, and the end day field is outlined in red, instead of the end day being silently dropped and the event saved as a single day.
