@@ -1,7 +1,6 @@
 import { generateZettelId, getUniqueFilePathFromFull, isFolderNote } from "@real1ty/obsidian-plugins";
-import { getFrontMatterInfo, parseYaml, TFile, type App } from "obsidian";
+import type { App, TFile } from "obsidian";
 
-import { log } from "../../core/logging";
 import type { Frontmatter } from "../../types";
 import type { CalendarEventSource } from "../../types/event-source";
 import type { SingleCalendarConfig } from "../../types/settings";
@@ -90,25 +89,10 @@ export const computeMovePath = (app: App, file: TFile, targetDirectory: string):
 	return getUniqueFilePathFromFull(app, desiredPath);
 };
 
-const readExistingZettelId = async (app: App, target: unknown, zettelIdProp: string): Promise<string | null> => {
-	if (!(target instanceof TFile)) return null;
-	const cached = app.metadataCache.getFileCache(target)?.frontmatter;
-	if (cached) return parseValidZettelId(cached[zettelIdProp]);
-
-	const content = await app.vault.cachedRead(target);
-	if (typeof content !== "string") return null;
-	const fmInfo = getFrontMatterInfo(content);
-	if (!fmInfo.exists) return null;
-	const parsed = parseYaml(fmInfo.frontmatter) as Frontmatter | null;
-	return parseValidZettelId(parsed?.[zettelIdProp]);
-};
-
 /**
  * Ensures a file has a ZettelID embedded in both its filename and frontmatter.
  * When the filename lacks a ZettelID, prefers a valid 14-digit ID already present
  * in `settings.zettelIdProp` (leaving frontmatter untouched) before minting `<now>`.
- * If the preferred `<name>-<id>.md` target already exists and carries the same
- * `zettelIdProp`, leaves the duplicate incoming file unrenamed instead of minting `<now>`.
  */
 export const ensureFileHasZettelId = async (
 	repo: ZettelIdWriter,
@@ -138,22 +122,12 @@ export const ensureFileHasZettelId = async (
 	const sourceFrontmatter = frontmatter ?? repo.app.metadataCache.getFileCache(file)?.frontmatter;
 	const existingPropZettelId = zettelIdProp ? parseValidZettelId(sourceFrontmatter?.[zettelIdProp]) : null;
 
-	if (existingPropZettelId && zettelIdProp) {
+	if (existingPropZettelId) {
 		const preferredPath = `${normalizeBasePath(directory)}${baseNameWithoutZettel}-${existingPropZettelId}.md`;
-		const existingAtPreferred = repo.app.vault.getAbstractFileByPath(preferredPath);
-		if (!existingAtPreferred) {
+		if (!repo.app.vault.getAbstractFileByPath(preferredPath)) {
 			// Reuse the note's own 14-digit property ID without rewriting frontmatter
 			// so creation identity stays intact and concurrent devices converge identically.
 			await repo.renameByPath(file.path, preferredPath);
-			return { zettelId: existingPropZettelId, file };
-		}
-		const targetZettelId = await readExistingZettelId(repo.app, existingAtPreferred, zettelIdProp);
-		if (targetZettelId === existingPropZettelId) {
-			log.warn("indexing", "Skipping ZettelID rename because target already carries the same ZettelID", {
-				filePath: file.path,
-				existingPath: preferredPath,
-				zettelId: existingPropZettelId,
-			});
 			return { zettelId: existingPropZettelId, file };
 		}
 	}
