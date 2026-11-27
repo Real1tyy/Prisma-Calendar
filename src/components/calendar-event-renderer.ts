@@ -44,6 +44,25 @@ export function resolveTrackedTileState(
 	return { tracked, onBreak: tracked && state === "paused" };
 }
 
+const TRACKED_TILE_CLASSES = [cls("event-tracked"), cls("event-tracked-break")] as const;
+
+/** Event extendedProp mirroring a tile's tracking classes; changing it makes FullCalendar re-render the tile. */
+export const TRACKING_CLASSES_PROP = "trackingClasses";
+
+/**
+ * The tracking classes a tile carries. Returned from FullCalendar's
+ * `eventClassNames` so they survive its re-renders (resize, viewport switch),
+ * which rewrite `className` without re-firing `eventDidMount`.
+ */
+export function trackedTileClassNames(
+	filePath: string | null,
+	session: Parameters<typeof resolveTrackedTileState>[1]
+): string[] {
+	const { tracked, onBreak } = resolveTrackedTileState(filePath, session);
+	if (!tracked) return [];
+	return onBreak ? [...TRACKED_TILE_CLASSES] : [TRACKED_TILE_CLASSES[0]];
+}
+
 type EventTimeDisplayDecision = "omit" | "render" | "render-small" | "render-auto";
 
 interface EventTimeDisplayContext {

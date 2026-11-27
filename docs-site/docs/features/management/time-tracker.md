@@ -33,6 +33,7 @@ While a session is running or paused on break, Prisma Calendar displays a single
 
 - **Live Clock & Title**: Displays a pulsing status icon, the tracked event's title (truncated cleanly on narrow viewports, compact clock-only pill on mobile), and the live elapsed time (`HH:MM:SS`).
 - **One-Click Control**: Clicking the indicator opens the **Active Session** modal from any tab in Prisma Calendar.
+- **Takes the Capacity Slot**: While a session is active, the indicator replaces the [capacity](../views/capacity-tracking.md) readout in the header, on desktop and mobile alike. The capacity readout returns when the session stops.
 - **Break State**: When you pause for a break, the indicator switches to the break color with a pause badge so you can see at a glance that the session is on break.
 - **Colors**: The indicator uses the **Tracking color** while you work and the **Break color** while you are on a break. Both are set in [Configuration](#configuration).
 
@@ -58,7 +59,7 @@ Clicking the header indicator (or running **Open time-tracking session**) opens 
 
 ## Tracked Event Highlight
 
-- **Ring**: The tracked event card has a ring in the **Tracking color**. While you are on a break, the ring switches to the **Break color**, matching the header indicator.
+- **Ring**: The tracked event card has a ring in the **Tracking color**. While you are on a break, the ring switches to the **Break color**, matching the header indicator. The ring stays visible at any zoom level and window size, even on an event too short to show its title.
 - **Context Menu**: Right-clicking an event offers **Trigger stopwatch** (start tracking from now) and, for a timed event, **Continue stopwatch** (keep counting from the event's own start time, carrying over its existing break minutes). Either one stops and saves any previous active session first. Right-clicking the tracked event offers **Stop stopwatch** instead.
 - **File Menu**: The note's file menu offers **Trigger stopwatch**, or **Stop stopwatch** for the tracked note.
 - **Untracked Events**: The **▶** button on an untracked event starts tracking it.
