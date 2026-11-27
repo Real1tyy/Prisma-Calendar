@@ -10,7 +10,7 @@ import {
 	VirtualList,
 } from "@real1ty/obsidian-plugins-react";
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { debounceTime, type Observable } from "rxjs";
+import { debounce, timer, type Observable } from "rxjs";
 
 import { cls, tid } from "../../constants";
 import { openCreateUntrackedEventModal } from "../../core/api/modal-actions";
@@ -51,8 +51,11 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 	});
 	const colorEvaluator = useColorEvaluator<SingleCalendarConfig>(bundle.settingsStore.settings$);
 
+	// `debounce(timer)`, not `debounceTime`: the latter re-checks `Date.now()`
+	// when its timer fires and never emits under a pinned clock (showrunner
+	// demos freeze it), leaving the list stale. Same semantics otherwise.
 	const untrackedChanges$ = useMemo(
-		() => bundle.untrackedEventStore.changes$.pipe(debounceTime(REFRESH_DEBOUNCE_MS)),
+		() => bundle.untrackedEventStore.changes$.pipe(debounce(() => timer(REFRESH_DEBOUNCE_MS))),
 		[bundle]
 	);
 	useSubscription(untrackedChanges$, () => {
