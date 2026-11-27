@@ -23,6 +23,7 @@ Only events with their own note appear. Recurring occurrences that haven't been 
 
 - **Previous / Next** buttons at the bottom move to the previous or next event; the counter between them shows where you are, like `2 / 6`.
 - **← / →** do the same on desktop once you've clicked anywhere inside the tab — except while you're typing in the title or the notes, where they move the cursor.
+- **Swipe** left for the next event and right for the previous one on a phone or tablet, anywhere on the event except inside the note itself — there a swipe is left to the editor, so selecting text never jumps to another event. A swipe that starts at the very edge of the screen still opens Obsidian's sidebars.
 - Moving past the last event of a day continues with the next day's first event, and moving back from the first goes to the previous day's last event — so you can skim a whole week without leaving the tab. A day with nothing to show says so, and the buttons keep moving past it.
 - The day controls at the top jump a whole day back or forward, **Today** returns to today, and the date picker next to the day's name jumps straight to any day.
 
