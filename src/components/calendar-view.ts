@@ -14,6 +14,7 @@ import {
 	formatLocaleMonthDay,
 	formatLocaleYearMonth,
 	MountableComponent,
+	parseDateInputValue,
 	perf,
 	roundToNearestHour,
 	toLocalISOString,
@@ -94,6 +95,7 @@ import {
 	titleFormatFor,
 } from "../utils/calendar/toolbar-layout";
 import { isTouchContextMenu } from "../utils/calendar/touch";
+import { attachCalendarTouchNavigation } from "../utils/calendar/touch-navigation";
 import { stripZ } from "../utils/dates/iso";
 import { isPointInsideElement, toggleEventHighlight } from "../utils/dom-utils";
 import {
@@ -672,6 +674,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 		this.setupMouseTracking(container);
 		this.setupToolbarTitleClick(container);
+		this.setupTouchNavigation(container);
 		this.startUpcomingEventCheck();
 	}
 
@@ -2576,6 +2579,24 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				this.showGoToDateModal();
 			}
 		});
+	}
+
+	private setupTouchNavigation(container: HTMLElement): void {
+		const detach = attachCalendarTouchNavigation({
+			container,
+			onPrev: () => this.calendar?.prev(),
+			onNext: () => this.calendar?.next(),
+			onOpenDay: (dateStr) => {
+				if (!this.calendar || this.calendar.view.type === "timeGridDay") return;
+				const date = parseDateInputValue(dateStr);
+				if (date) this.navigateToDate(date, "timeGridDay");
+			},
+			isBlocked: () =>
+				this.isDraggingCalendarEvent ||
+				this.dragEdgeScrollListener !== null ||
+				container.querySelector(".fc-event-dragging, .fc-event-resizing, .fc-highlight") !== null,
+		});
+		this.register(detach);
 	}
 
 	// ─── Navigation ──────────────────────────────────────────────
