@@ -416,25 +416,36 @@ class MinimizedModalManagerClass {
 
 			// Refresh form data from the file; stopwatch state stays intact.
 			const resolvedTitle = getEventName(settings.titleProp, frontmatter, event.filePath, settings.calendarTitleProp);
-			this.patchState((prev) => ({
-				filePath: event.filePath,
-				originalFrontmatter: frontmatter,
-				title: resolvedTitle,
-				categories: metadata.categories?.join(", "),
-				location: metadata.location,
-				participants: metadata.participants?.join(", "),
-				date: frontmatter[settings.startDayProp] as string | undefined,
-				startDate: frontmatter[settings.startDateProp] as string | undefined,
-				endDate: frontmatter[settings.endDateProp] as string | undefined,
-				allDay: event.source.isAllDay,
-				formState: {
-					...prev.formState,
-					...(resolvedTitle ? { title: resolvedTitle } : {}),
-					categories: metadata.categories ?? prev.formState.categories,
-					location: metadata.location ?? prev.formState.location,
-					participants: metadata.participants ?? prev.formState.participants,
-				},
-			}));
+			this.patchState((prev) => {
+				// The session's name field holds whatever was typed but not saved. A
+				// write that leaves the note's name as it was (the periodic End Date
+				// sync, a category change) keeps that draft; a name given elsewhere wins.
+				const previousTitle = prev.filePath
+					? getEventName(settings.titleProp, prev.originalFrontmatter, prev.filePath, settings.calendarTitleProp)
+					: "";
+				const renamedOnDisk = resolvedTitle !== previousTitle;
+				const draftTitle =
+					resolvedTitle && (renamedOnDisk || !prev.formState.title) ? resolvedTitle : prev.formState.title;
+				return {
+					filePath: event.filePath,
+					originalFrontmatter: frontmatter,
+					title: draftTitle || resolvedTitle,
+					categories: metadata.categories?.join(", "),
+					location: metadata.location,
+					participants: metadata.participants?.join(", "),
+					date: frontmatter[settings.startDayProp] as string | undefined,
+					startDate: frontmatter[settings.startDateProp] as string | undefined,
+					endDate: frontmatter[settings.endDateProp] as string | undefined,
+					allDay: event.source.isAllDay,
+					formState: {
+						...prev.formState,
+						title: draftTitle,
+						categories: metadata.categories ?? prev.formState.categories,
+						location: metadata.location ?? prev.formState.location,
+						participants: metadata.participants ?? prev.formState.participants,
+					},
+				};
+			});
 		});
 	}
 
@@ -713,10 +724,14 @@ class MinimizedModalManagerClass {
 			additionalBreakMs > 0
 				? mergeBreakMinutes(state.formState.breakMinutes, additionalBreakMs)
 				: state.formState.breakMinutes;
+		// The body is written only when it is an unsaved draft. An untouched one is
+		// whatever the note held when it was last read, and writing it back would
+		// undo edits made to the note since.
 		const formState: EventFormState = {
 			...state.formState,
 			endDate: formatDateTimeForInput(now),
 			breakMinutes,
+			content: state.contentDirty ? state.formState.content : "",
 		};
 
 		const values: EventFormValues = {

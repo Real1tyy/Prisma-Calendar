@@ -81,8 +81,11 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 		}
 	}, [session]);
 
-	// Load initial note body from disk if not already dirty
+	// An untouched note field follows the note: it loads on open and re-reads
+	// whenever the note changes on disk (the watcher swaps in a new frontmatter
+	// snapshot on every change). Once you type, your draft is kept instead.
 	const filePath = session?.filePath ?? null;
+	const noteVersion = session?.originalFrontmatter;
 	useEffect(() => {
 		if (!filePath || contentDirtyRef.current) return;
 		const file = app.vault.getAbstractFileByPath(filePath);
@@ -97,7 +100,7 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 		return () => {
 			cancelled = true;
 		};
-	}, [app, filePath]);
+	}, [app, filePath, noteVersion]);
 
 	const isTicking = session?.stopwatch.state === "running" || session?.stopwatch.state === "paused";
 	useEffect(() => {
@@ -185,26 +188,22 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 			}
 		}
 
+		// Once the note holds the content it is no longer a draft, so the field
+		// follows the note again; without a note there is nowhere it was saved.
+		const stillDraft = isDirtyContent && !resolvedPath;
+		setContentDirty(stillDraft);
 		MinimizedModalManager.updateSessionDetails({
 			title: finalTitle,
 			content: nextContent,
-			contentDirty: isDirtyContent,
+			contentDirty: stillDraft,
 			...(resolvedPath ? { filePath: resolvedPath } : {}),
 		});
 		return true;
 	}, [app, bundle]);
 
-	// Save pending edits when the modal unmounts (e.g. Escape or click outside)
-	const persistOnUnmountRef = useRef(persistPendingEdits);
-	persistOnUnmountRef.current = persistPendingEdits;
-	const skipUnmountPersistRef = useRef(false);
-	useEffect(() => {
-		return () => {
-			if (!skipUnmountPersistRef.current && MinimizedModalManager.isSessionActive()) {
-				void persistOnUnmountRef.current();
-			}
-		};
-	}, []);
+	// Leaving the modal (Escape, click outside, the close button) writes nothing:
+	// every edit is already mirrored into the session as it is typed, so the next
+	// opening picks it up. Only Done / Ctrl+Enter and the explicit actions save.
 
 	const handleAssignCategories = useCallback(async () => {
 		const ok = await persistPendingEdits();
@@ -217,7 +216,6 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 	const handleSaveAndClose = useCallback(async () => {
 		const ok = await persistPendingEdits();
 		if (!ok) return;
-		skipUnmountPersistRef.current = true;
 		onClose();
 	}, [persistPendingEdits, onClose]);
 	// Enter in the name saves; Ctrl/Cmd+Enter saves from the notes too.
@@ -232,7 +230,6 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 			titleInputRef.current?.focus();
 			return;
 		}
-		skipUnmountPersistRef.current = true;
 		onClose();
 		void app.workspace.openLinkText(notePath, "", "tab");
 	}, [app, persistPendingEdits, onClose]);
@@ -269,7 +266,6 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 	const handleStop = async () => {
 		const ok = await persistPendingEdits();
 		if (!ok) return;
-		skipUnmountPersistRef.current = true;
 		MinimizedModalManager.stopAndSaveCurrentEvent(app, bundle.plugin.calendarBundles);
 		onClose();
 	};
@@ -277,13 +273,11 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 	const handleEditEvent = async () => {
 		const ok = await persistPendingEdits();
 		if (!ok) return;
-		skipUnmountPersistRef.current = true;
 		onClose();
 		MinimizedModalManager.openFullEditForActiveSession(app, bundle.plugin.calendarBundles);
 	};
 
 	const handleDelete = async () => {
-		skipUnmountPersistRef.current = true;
 		const targetPath = MinimizedModalManager.getState()?.filePath;
 		MinimizedModalManager.clearSession();
 		onClose();
