@@ -13,7 +13,7 @@ function buildCodeBlockStyles(p: string): string {
 .${p}code-block-error {
 	padding: 8px 12px;
 	border-left: 3px solid var(--text-error);
-	background: var(--background-secondary);
+	background: var(--background-modifier-error);
 	border-radius: var(--radius-s);
 	font-size: var(--font-smaller);
 }
@@ -36,7 +36,7 @@ export const CodeBlockError = memo(function CodeBlockError({ fence, failure }: C
 	const { cls, tid } = useScopedStyles("code-block", buildCodeBlockStyles);
 	return (
 		<div className={cls("error")} data-testid={tid("error")} role="alert">
-			<p className={cls("error-title")}>This {fence} block can't be read. Correct its contents to show it again.</p>
+			<p className={cls("error-title")}>This {fence} block can't be read. Fix its JSON to show it again.</p>
 			<p className={cls("error-detail")}>{failure.error}</p>
 		</div>
 	);

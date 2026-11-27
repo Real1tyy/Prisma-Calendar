@@ -7,12 +7,8 @@ export * from "./widgets";
 // ─── Markdown code blocks (fence + schema + render) ───
 export * from "./code-blocks";
 
-// ─── Markdown content: native rendering and editing of note bodies ───
-export * from "./markdown";
-
 // ─── Contexts ───
 export { AppContext, useApp } from "./contexts/app-context";
-export { ModalScopeContext, useModalScope } from "./contexts/modal-scope-context";
 export type { ScopedTheme, SharedReactTheme, SharedReactThemeProviderProps } from "./contexts/theme-context";
 export {
 	SharedReactThemeProvider,
@@ -35,9 +31,6 @@ export * from "./forms";
 
 // ─── Responsive ───
 export { MOBILE_BREAKPOINT_PX, MOBILE_MEDIA_QUERY } from "./responsive";
-export type { KeyboardDismissButtonProps, MobileKeyboardDismissOptions } from "./mobile/keyboard-dismiss";
-export { KeyboardDismissButton, mountMobileKeyboardDismiss } from "./mobile/keyboard-dismiss";
-export { type MobileCollapse, useMobileCollapse, type UseMobileCollapseOptions } from "./mobile/use-mobile-collapse";
 
 // ─── Hooks ───
 export { useDomEvent } from "./hooks/dom";
@@ -64,7 +57,7 @@ export {
 	useArrowRight,
 	useArrowUp,
 } from "./hooks/keyboard";
-export { useEnterToSubmit, useModalHotkey, useModEnterToSubmit } from "./hooks/keyboard";
+export { useEnterToSubmit } from "./hooks/keyboard";
 export { type KeyChord, useHandleKeyDown } from "./hooks/keyboard";
 export { useKeyDown } from "./hooks/keyboard";
 export { useEnterKey, type UseEnterKeyOptions, useEscapeKey } from "./hooks/keyboard";
@@ -217,10 +210,8 @@ export {
 } from "./page-header";
 
 // ─── Mount bridges ───
-export type { RenderReactInHostOptions, RenderReactInlineOptions } from "./react-inline";
-export { renderReactInHost, renderReactInline } from "./react-inline";
-export type { SidebarTabProps } from "./react-sidebar-tab";
-export { reactSidebarTab } from "./react-sidebar-tab";
+export type { RenderReactInlineOptions } from "./react-inline";
+export { renderReactInline } from "./react-inline";
 export type { ReactViewConfig, ReactViewHandle } from "./react-view";
 export { registerReactView } from "./react-view";
 export type {
@@ -262,6 +253,9 @@ export {
 	type TabManagerContentProps,
 	type TabDefinition,
 	type TabEntry,
+	type MobileTabBarCollapse,
+	useMobileTabBarCollapse,
+	type UseMobileTabBarCollapseOptions,
 	useTabbedContainer,
 	type UseTabbedContainerOptions,
 	usePersistedTabbedContainerState,
