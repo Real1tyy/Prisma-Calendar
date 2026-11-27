@@ -214,7 +214,7 @@ Status !== 'Inbox'
 Priority === 'High'
 ```
 
-When filters change, the calendar automatically re-indexes all events to apply the new rules. Expect a brief delay when updating filters.
+When you save a filter change, the calendar re-evaluates indexed events automatically. Matching events appear and excluded events disappear without a manual refresh.
 
 ### Untracked Event Filtering
 

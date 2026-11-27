@@ -123,6 +123,8 @@ export class EventSourceView extends VaultTableView<Frontmatter> {
 	private settings: SingleCalendarConfig;
 	private settingsSub: Subscription | null = null;
 	private viewSub: Subscription | null = null;
+	private reparsePending = false;
+	private destroyed = false;
 	private sourceTable: VaultTable<Frontmatter>;
 	private readonly sourcesSubject = new Subject<EventSourceEvent>();
 	private readonly resolvePendingSeriesId: (row: VaultRow<Frontmatter>) => string | undefined;
@@ -151,7 +153,7 @@ export class EventSourceView extends VaultTableView<Frontmatter> {
 			const previous = this.settings;
 			this.settings = newSettings;
 			if (parseAffectingSettingsChanged(previous, newSettings)) {
-				this.reparse();
+				this.scheduleReparse();
 			}
 		});
 	}
@@ -164,6 +166,7 @@ export class EventSourceView extends VaultTableView<Frontmatter> {
 	}
 
 	override destroy(): void {
+		this.destroyed = true;
 		this.settingsSub?.unsubscribe();
 		this.settingsSub = null;
 		this.viewSub?.unsubscribe();
@@ -174,6 +177,17 @@ export class EventSourceView extends VaultTableView<Frontmatter> {
 
 	private project(row: VaultRow<Frontmatter>): RawEventSource {
 		return buildRawEventSource(row, this.settings, this.resolvePendingSeriesId);
+	}
+
+	private scheduleReparse(): void {
+		if (this.reparsePending) return;
+		this.reparsePending = true;
+		// Consumers subscribe after the view. Let their parsers and evaluators
+		// receive the same settings before replaying rows through them.
+		queueMicrotask(() => {
+			this.reparsePending = false;
+			if (!this.destroyed) this.reparse();
+		});
 	}
 
 	private reparse(): void {
