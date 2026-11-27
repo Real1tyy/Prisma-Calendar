@@ -109,7 +109,7 @@ End Day: 2026-01-08
 ---
 ```
 
-This event covers January 1–7. `End Day` stores January 8 to match iCalendar, Google Calendar and FullCalendar, which all use an exclusive end. The event form and tooltips show January 7, the last covered day. Select January 1 and January 7 in the form to create this span, or pick January 1 and set **Duration (days)** to 7 — its **−** / **+** buttons shorten or lengthen the span by a day, and it never goes below 1. Changing the start day in the form moves the end day with it, so the event keeps its length: a single-day event stays a single day.
+This event covers January 1–7. `End Day` stores January 8 to match iCalendar, Google Calendar and FullCalendar, which all use an exclusive end. The event form and tooltips show January 7, the last covered day. Select January 1 and January 7 in the form to create this span, or pick January 1 and set **Duration (days)** to 7 — its **−** / **+** buttons shorten or lengthen the span by a day, and it never goes below 1. Changing the start day in the form moves the end day with it, so the event keeps its length: a single-day event stays a single day. The form won't save an end day before the start day: the field is outlined in red and **Save** shows a notice until you fix it.
 
 An `End Day` equal to or before `Start Day`, or one that is not a valid date, is treated as a single day.
 
