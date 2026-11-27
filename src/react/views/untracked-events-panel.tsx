@@ -2,6 +2,7 @@ import { Draggable } from "@fullcalendar/interaction";
 import type { ColorEvaluator } from "@real1ty/obsidian-plugins";
 import {
 	PropertyValue,
+	shouldAutoFocus,
 	useApp,
 	useColorEvaluator,
 	useSettingsFields,
@@ -9,7 +10,7 @@ import {
 	VirtualList,
 } from "@real1ty/obsidian-plugins-react";
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { debounceTime } from "rxjs";
+import { debounceTime, type Observable } from "rxjs";
 
 import { cls, tid } from "../../constants";
 import { openCreateUntrackedEventModal } from "../../core/api/modal-actions";
@@ -26,6 +27,8 @@ const ITEM_ESTIMATE_PX = 84;
 
 export interface UntrackedEventsPanelProps {
 	bundle: CalendarBundle;
+	/** Emits when the user navigated to the panel on purpose; the search box takes focus. */
+	focus$: Observable<void>;
 }
 
 /**
@@ -34,7 +37,7 @@ export interface UntrackedEventsPanelProps {
  * `Draggable` registration that makes rows droppable onto the grid. Rendered
  * in the calendar's sidebar tab. See [[spec-untracked-events-sidebar-panel]].
  */
-export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle }: UntrackedEventsPanelProps) {
+export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle, focus$ }: UntrackedEventsPanelProps) {
 	const app = useApp();
 	const [searchQuery, setSearchQuery] = useState("");
 	const [settings] = useSettingsFields(bundle.settingsStore, ["colorRules", "frontmatterDisplayPropertiesUntracked"]);
@@ -42,6 +45,10 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle 
 	const [allEvents, setAllEvents] = useState<ParsedEvent[]>(() => bundle.untrackedEventStore.getUntrackedEvents());
 
 	const panelRef = useRef<HTMLDivElement>(null);
+	const searchRef = useRef<HTMLInputElement>(null);
+	useSubscription(focus$, () => {
+		if (shouldAutoFocus("desktop")) searchRef.current?.focus();
+	});
 	const colorEvaluator = useColorEvaluator<SingleCalendarConfig>(bundle.settingsStore.settings$);
 
 	const untrackedChanges$ = useMemo(
@@ -128,6 +135,7 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle 
 
 			<div className={cls("untracked-panel-search")}>
 				<input
+					ref={searchRef}
 					type="text"
 					className={cls("untracked-panel-search-input")}
 					placeholder="Search untracked events..."

@@ -12,6 +12,15 @@ These settings control the calendar's view modes, time display, visual appearanc
 - **Reflection tab: collapse properties**: start the **Properties** section of each [Reflection](../features/views/reflection.md) card folded (default: off)
 - **Reflection tab: collapse other properties**: start the **Other properties** section folded (default: on)
 
+## Navigation
+
+- **Enable keyboard navigation**: use the left/right arrow keys to move between intervals. Automatically disabled while the search or expression filter input is focused (enabled by default)
+
+## Untracked Events Sidebar
+
+- **Show untracked events sidebar**: show the [untracked events panel](../features/events/untracked-events.md#the-sidebar-panel) in a sidebar while this calendar, or a Bases calendar set to it, is open (enabled by default). Applies immediately.
+- **Sidebar placement**: which sidebar the panel appears in — **Left sidebar** or **Right sidebar** (default). Switching moves the open panel immediately.
+
 ## Time Display
 
 - **Day start / end hour**: visible time range in grids (default: 7–23)

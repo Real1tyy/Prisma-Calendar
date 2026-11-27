@@ -128,7 +128,7 @@ const GeneralSettingsSchema = z
 			.boolean()
 			.catch(true)
 			.describe(
-				"Show the untracked events panel in a sidebar while this calendar is open. It is removed when you switch to anything else."
+				"Show the untracked events panel in a sidebar while this calendar, or a Bases calendar set to it, is open. It is removed when you switch to anything else."
 			)
 			.meta({ title: "Show untracked events sidebar" }),
 		untrackedSidebarPlacement: z
@@ -136,7 +136,7 @@ const GeneralSettingsSchema = z
 			.catch("right")
 			.describe("Which sidebar the untracked events panel appears in. Changes apply immediately.")
 			.meta({
-				title: "Untracked events sidebar",
+				title: "Sidebar placement",
 				enumLabels: { left: "Left sidebar", right: "Right sidebar" },
 			}),
 		locale: z

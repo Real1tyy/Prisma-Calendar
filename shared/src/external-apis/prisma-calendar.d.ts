@@ -844,7 +844,7 @@ export type PrismaCalendarGetSettingsOutput = {
 	 * JavaScript expressions to filter untracked events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.
 	 */
 	untrackedFilterExpressions: string[];
-	untrackedSidebarPlacement: UntrackedEventsSidebar;
+	untrackedSidebarPlacement: SidebarPlacement;
 	/**
 	 * File name for the virtual events storage file (without .md extension)
 	 */
@@ -1103,7 +1103,7 @@ export type ShowOverflowColorDots = boolean;
  */
 export type ShowEventActionsInTheFileMenu = boolean;
 /**
- * Show the untracked events panel in a sidebar while this calendar is open. It is removed when you switch to anything else.
+ * Show the untracked events panel in a sidebar while this calendar, or a Bases calendar set to it, is open. It is removed when you switch to anything else.
  */
 export type ShowUntrackedEventsSidebar = boolean;
 /**
@@ -1155,7 +1155,7 @@ export type EventTimeInWeekDayViews = "normal" | "small" | "hidden" | "auto";
 /**
  * Which sidebar the untracked events panel appears in. Changes apply immediately.
  */
-export type UntrackedEventsSidebar = "left" | "right";
+export type SidebarPlacement = "left" | "right";
 /**
  * Percentage of each Week view day column kept empty on the right, beside its events. Click it to create a new event at that time, even when events already fill the slot. Set 0 to disable.
  */
@@ -1527,7 +1527,7 @@ export type PrismaCalendarToggleSkipOutput = boolean;
  */
 
 /**
- * Show the untracked events panel in a sidebar while this calendar is open. It is removed when you switch to anything else.
+ * Show the untracked events panel in a sidebar while this calendar, or a Bases calendar set to it, is open. It is removed when you switch to anything else.
  */
 
 /**
@@ -2190,7 +2190,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 * JavaScript expressions to filter untracked events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.
 		 */
 		untrackedFilterExpressions?: string[];
-		untrackedSidebarPlacement?: UntrackedEventsSidebar;
+		untrackedSidebarPlacement?: SidebarPlacement;
 		/**
 		 * File name for the virtual events storage file (without .md extension)
 		 */
