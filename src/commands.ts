@@ -83,7 +83,7 @@ export function registerPrismaCalendarCommands(plugin: CustomCalendarPlugin): vo
 			id,
 			name,
 			checkCallback: (checking: boolean) => {
-				if (!MinimizedModalManager.hasDraft()) return false;
+				if (!MinimizedModalManager.hasMinimizedModal()) return false;
 				if (!checking) action();
 				return true;
 			},
@@ -325,32 +325,12 @@ export function registerPrismaCalendarCommands(plugin: CustomCalendarPlugin): vo
 		callback: async () => await plugin.openCurrentNoteInCalendar(),
 	});
 
-	// Drafts and the time-tracking session have separate slots and separate
-	// restore commands, so each is available whenever it exists.
-	// [[spec-migrate-prisma-calendar-modals-onto-the-shared-modal-registry]]
-	// retires this command in favour of the modal registry's restore commands.
-	plugin.addCommand({
-		id: COMMAND_IDS.RESTORE_MINIMIZED_MODAL,
-		name: "Restore event modal",
-		checkCallback: (checking: boolean) => {
-			if (!MinimizedModalManager.hasDraft()) return false;
-			if (!checking) MinimizedModalManager.restoreModal(plugin.app, plugin.calendarBundles);
-			return true;
-		},
-	});
-
-	plugin.addCommand({
-		id: COMMAND_IDS.RESTORE_TIME_TRACKING_SESSION,
-		name: "Restore time-tracking session",
-		checkCallback: (checking: boolean) => {
-			if (!MinimizedModalManager.isSessionActive()) return false;
-			if (!checking) MinimizedModalManager.openActiveSession(plugin.app, plugin.calendarBundles);
-			return true;
-		},
-	});
+	addMinimizedModalCommand(COMMAND_IDS.RESTORE_MINIMIZED_MODAL, "Restore minimized event modal", () =>
+		MinimizedModalManager.restoreModal(plugin.app, plugin.calendarBundles)
+	);
 
 	addMinimizedModalCommand(COMMAND_IDS.ASSIGN_CATEGORIES_MINIMIZED_MODAL, "Assign categories to minimized event", () =>
-		MinimizedModalManager.assignCategories(plugin.app, plugin.calendarBundles, "draft")
+		MinimizedModalManager.assignCategories(plugin.app, plugin.calendarBundles)
 	);
 
 	// Reachable without opening Settings, so a user who just hit the bug can bind
