@@ -3,6 +3,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMediaQuery } from "../../hooks/dom/use-media-query";
 import { MOBILE_MEDIA_QUERY } from "../../responsive";
 
+// Every mounted instance per key, so a toggle rendered outside the tab bar and the
+// bar itself never disagree. Module scope: the flag is per key, not per component.
+const subscribers = new Map<string, Set<(collapsed: boolean) => void>>();
+
+function subscribe(key: string, listener: (collapsed: boolean) => void): () => void {
+	const set = subscribers.get(key) ?? new Set();
+	set.add(listener);
+	subscribers.set(key, set);
+	return () => {
+		set.delete(listener);
+		if (set.size === 0) subscribers.delete(key);
+	};
+}
+
+function publish(key: string, collapsed: boolean): void {
+	for (const listener of subscribers.get(key) ?? []) listener(collapsed);
+}
+
 export interface UseMobileTabBarCollapseOptions {
 	/** `localStorage` slot the collapse flag is kept in. Namespace it per view. */
 	storageKey: string;
@@ -54,10 +72,14 @@ export function useMobileTabBarCollapse({
 		setStored(readStoredFlag(storageKey) ?? defaultCollapsed);
 	}, [active, storageKey, defaultCollapsed]);
 
+	useEffect(() => (active ? subscribe(storageKey, setStored) : undefined), [active, storageKey]);
+
 	const setCollapsed = useCallback(
 		(collapsed: boolean) => {
 			setStored(collapsed);
-			if (active) writeStoredFlag(storageKey, collapsed);
+			if (!active) return;
+			writeStoredFlag(storageKey, collapsed);
+			publish(storageKey, collapsed);
 		},
 		[active, storageKey]
 	);

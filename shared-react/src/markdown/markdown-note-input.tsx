@@ -117,19 +117,6 @@ export const MarkdownNoteInput = memo(function MarkdownNoteInput({
 		if (mode === "raw" && inputRef) inputRef.current = textareaRef.current;
 	}, [mode, inputRef]);
 
-	// Inside a workspace leaf, Obsidian moves focus back to the leaf after a click,
-	// so a click into the editor would leave it unfocused. Hand focus back once the
-	// click settles; the editor keeps the selection the click placed. Also makes a
-	// click on the empty area below the text start typing.
-	const reclaimFocus = useCallback(() => {
-		const host = editorHostRef.current;
-		if (!host) return;
-		const win = host.ownerDocument.defaultView ?? window;
-		win.requestAnimationFrame(() => {
-			if (!host.contains(host.ownerDocument.activeElement)) editorRef.current?.focus();
-		});
-	}, []);
-
 	// With Obsidian's Vim key bindings, Escape leaves insert or visual mode. Obsidian's
 	// keymap hands Escape to the surrounding modal before the editor sees it, so while
 	// Vim is in one of those modes a scope claims Escape without preventing it — the
@@ -187,7 +174,6 @@ export const MarkdownNoteInput = memo(function MarkdownNoteInput({
 					className={cls("editor")}
 					// The editable element inside sizes itself from this; see the styles.
 					style={{ [`--${cls("")}-min-height`]: minHeight }}
-					onPointerUp={reclaimFocus}
 					onKeyUp={syncVimEscape}
 					onFocus={syncVimEscape}
 					onBlur={onEditorBlur}
