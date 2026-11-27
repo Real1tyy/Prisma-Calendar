@@ -24,6 +24,10 @@ To see what lies behind a yellow or red row, expand **Logs** at the bottom of th
 
 The fastest way to get the problem to me: **Create bug report** closes the Doctor and opens the report form with these same findings already attached, alongside your recent logs. Both attachments are separate tickboxes you can review and clear before sending — see [Privacy & diagnostics](./privacy) for exactly what each one contains.
 
+### Copy the debug bundle in one step
+
+Run **Prisma Calendar: Copy debug bundle to clipboard** to put the Doctor's findings and the last 15 minutes of logs on your clipboard without opening anything. It is the same text as the Doctor's **Copy debug**, with paths and property values redacted the same way. On a phone this is the quickest route: reproduce the problem, run the command, and paste the result into a message to me.
+
 ### Copy debug
 
 Prefer to file it on GitHub yourself? The **Copy debug** button gathers everything useful about the problem into one block of text and puts it on your clipboard, ready to paste into an issue. **Save debug to file** writes the same text into your export folder instead, so you can attach it.
@@ -249,7 +253,7 @@ Prisma then renders the template itself and writes each event once, complete. Se
 <details>
 <summary>Inspecting console logs or debugging on iOS / Android</summary>
 
-Start with **Prisma Calendar: Open doctor** and **Prisma Calendar: Open logs** — both work on mobile and capture plugin errors without extra tools.
+Start with **Prisma Calendar: Open doctor** and **Prisma Calendar: Open logs** — both work on mobile and capture plugin errors without extra tools. To send them to me, run **Prisma Calendar: Copy debug bundle to clipboard** right after the problem happens and paste the result.
 
 If you need live browser-style console output, network inspection, or DOM inspection on a phone or tablet, install [vConsole](https://github.com/zhouhua/obsidian-vconsole) from Obsidian's Community Plugins.
 

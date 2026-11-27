@@ -19,7 +19,7 @@ import { redo, undo } from "./core/api/read-operations";
 import { PRO_FEATURES } from "./core/license";
 import { getProGateUrls } from "./core/pro-feature-previews";
 import type CustomCalendarPlugin from "./main";
-import { openPrismaDoctor } from "./react/modals/doctor/doctor-modal";
+import { copyPrismaDebugBundle, openPrismaDoctor } from "./react/modals/doctor/doctor-modal";
 import { openFilteredEventsModal, openGlobalSearchModal } from "./react/modals/event-list";
 import { openEventsModal } from "./react/modals/event-list/events-modal-content";
 import { openOperationHistoryModal } from "./react/modals/history";
@@ -358,6 +358,12 @@ export function registerPrismaCalendarCommands(plugin: CustomCalendarPlugin): vo
 		id: COMMAND_IDS.OPEN_DOCTOR,
 		name: "Open doctor",
 		callback: () => openPrismaDoctor(plugin),
+	});
+
+	plugin.addCommand({
+		id: COMMAND_IDS.COPY_DEBUG_BUNDLE,
+		name: "Copy debug bundle to clipboard",
+		callback: () => void copyPrismaDebugBundle(plugin),
 	});
 
 	plugin.addCommand({
