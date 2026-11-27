@@ -7,6 +7,9 @@ export * from "./widgets";
 // ─── Markdown code blocks (fence + schema + render) ───
 export * from "./code-blocks";
 
+// ─── Markdown content: native rendering and editing of note bodies ───
+export * from "./markdown";
+
 // ─── Contexts ───
 export { AppContext, useApp } from "./contexts/app-context";
 export type { ScopedTheme, SharedReactTheme, SharedReactThemeProviderProps } from "./contexts/theme-context";
