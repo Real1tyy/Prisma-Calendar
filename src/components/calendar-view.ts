@@ -80,6 +80,7 @@ import {
 	resolveDayMaxEvents,
 	type AllDayMode,
 } from "../utils/calendar/all-day-mode";
+import { lockDragScroll } from "../utils/calendar/drag-scroll-lock";
 import {
 	edgeScrollDirection,
 	shouldPageOnDrag,
@@ -186,6 +187,8 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private mouseDownTime = 0;
 	private isHandlingSelection = false;
 	private isDraggingCalendarEvent = false;
+	/** Set for the life of any event drag or resize; releases its mobile scroll lock. */
+	private releaseEventInteraction: (() => void) | null = null;
 	private draggingCalendarEventFilePath: string | null = null;
 	private dragNavigatedInterval = false;
 	private isMobileLayout = false;
@@ -349,6 +352,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	override unmount(): Promise<void> {
 		this.saveCurrentState();
 		this.stopUpcomingEventCheck();
+		this.endEventInteraction();
 		this.cleanupDragEdgeScrolling();
 		this.unmountZoomControl();
 		this.searchFilter?.destroy();
@@ -501,6 +505,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			eventDragStart: (info) => {
 				this.eventContextMenu.hide();
 				this.dragNavigatedInterval = false;
+				this.beginEventInteraction();
 				this.setupDragEdgeScrolling(info.jsEvent.target);
 				const filePath = info.event.extendedProps["filePath"] as unknown;
 				const filePathString = typeof filePath === "string" ? filePath : "";
@@ -509,6 +514,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			},
 
 			eventDragStop: (_info) => {
+				this.endEventInteraction();
 				this.cleanupDragEdgeScrolling();
 				this.isDraggingCalendarEvent = false;
 				this.draggingCalendarEventFilePath = null;
@@ -528,6 +534,8 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				void this.handleEventDrop(info);
 			},
 
+			eventResizeStart: () => this.beginEventInteraction(),
+			eventResizeStop: () => this.endEventInteraction(),
 			eventResize: (info) => void this.handleEventResize(info),
 
 			drop: (info) => void this.handleExternalDrop(info),
@@ -796,6 +804,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				container: this.container,
 				viewContainerEl: this.hostEl,
 				hostButton: button,
+				isInteractionActive: () => this.isEventInteractionActive(),
 				onZoomChange: () => {
 					this.saveCurrentState();
 					if (this.showConnections) this.renderConnections();
@@ -2534,6 +2543,20 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.dragVerticalScrollFrame = window.requestAnimationFrame(step);
 	}
 
+	private beginEventInteraction(): void {
+		this.endEventInteraction();
+		this.releaseEventInteraction = lockDragScroll(this.hostEl);
+	}
+
+	private endEventInteraction(): void {
+		this.releaseEventInteraction?.();
+		this.releaseEventInteraction = null;
+	}
+
+	private isEventInteractionActive(): boolean {
+		return this.releaseEventInteraction !== null || this.isDraggingCalendarEvent;
+	}
+
 	private cleanupDragEdgeScrolling(): void {
 		this.unpinAllDaySectionForDrag();
 		if (this.dragEdgeScrollListener) {
@@ -2584,7 +2607,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				if (date) this.navigateToDate(date, "timeGridDay");
 			},
 			isBlocked: () =>
-				this.isDraggingCalendarEvent ||
+				this.isEventInteractionActive() ||
 				this.dragEdgeScrollListener !== null ||
 				container.querySelector(".fc-event-dragging, .fc-event-resizing, .fc-highlight") !== null,
 		});

@@ -43,6 +43,16 @@ button[class*="prisma-"]:focus-visible {
 		flex-direction: column;
 	}
 
+	// Set by `lockDragScroll` while an event is dragged or resized on mobile: the
+	// grid stays put under the finger. `scrollTop` still moves it, so the edge
+	// auto-scroll keeps working.
+	.prisma-tab-content.prisma-drag-scroll-locked,
+	&.prisma-drag-scroll-locked {
+		overflow: hidden;
+		touch-action: none;
+		overscroll-behavior: none;
+	}
+
 	// Calendar tab: grow with content so the sticky toolbar / day headers /
 	// all-day row stay attached to the outer scroll container
 	// (.prisma-tab-content). The calendar tab is the only one that mounts
