@@ -201,7 +201,7 @@ Configure all three settings in **Settings → Calendar → Visual Appearance**.
 
 ![All-day events as columns in daily view](/img/multiple_all_day_events_daily.png)
 
-- **All-day event height**: Maximum pixel height for all-day events before they scroll internally (30–500px, default: 75px)
+- **All-day event height**: Maximum pixel height for each event in the all-day section of the weekly and daily views before it scrolls internally (30–500px, default: 75px). Month and year cells, the "+more" popover and the **All-day: full** strip show every event at its full height, each in its own band
 - **Past event contrast**: Dims past events (0% = invisible, 100% = normal, default: 70%)
 - **Show color dots**: Color indicator dots in month and year view cells (enabled by default)
 - **Thicker hour lines**: Bolder full-hour dividers in day/week views (enabled by default)

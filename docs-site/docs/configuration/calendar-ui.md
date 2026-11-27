@@ -23,7 +23,7 @@ These settings control the calendar's view modes, time display, visual appearanc
 ## Visual Appearance
 
 - **Display density**: `comfortable` or `compact` (default: `comfortable`)
-- **All-day event height**: maximum height for all-day events before scrolling (30–500px, default: 75px)
+- **All-day event height**: maximum height for each event in the all-day section of the weekly and daily views before it scrolls (30–500px, default: 75px); month and year views always show events at full height
 - **Past event contrast**: visual contrast of past events (0%–100%, default: 70%)
 - **Show color dots**: color indicator dots in monthly view (enabled by default)
 - **Thicker hour lines**: bolder full-hour lines in day/week views (enabled by default)
