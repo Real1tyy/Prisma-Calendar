@@ -206,7 +206,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private headerCollapsed = false;
 	/** Mobile: is the view-switcher row revealed? Hidden on open. */
 	private viewsExpanded = false;
-	/** Mobile: is the Nav row (Today, Now, the date) revealed? Hidden on open. */
+	/** Mobile: is the Nav row (Today, Now, the date) revealed? Remembered per vault; survives collapsing the header. */
 	private navExpanded = false;
 	private allDayMode: AllDayMode = DEFAULT_ALL_DAY_MODE;
 	private renderedEvents = new Map<string, string>();
@@ -401,6 +401,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.isMobileLayout = this.isMobileView();
 		this.mobileControlsCollapsed = this.isMobileLayout;
 		this.headerCollapsed = this.isMobileLayout;
+		this.navExpanded = this.app.loadLocalStorage(this.navExpandedStorageKey()) === true;
 		this.applyMobileControlsCollapsedState();
 		this.applyHeaderCollapsedState();
 
@@ -1358,14 +1359,11 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 	private setHeaderCollapsed(collapsed: boolean): void {
 		this.headerCollapsed = collapsed;
-		// Collapsing is a master switch: the rows it hides must not come back
-		// revealed when the user expands again, or "expanded" would mean five rows
-		// on the second open.
-		if (collapsed) {
-			this.viewsExpanded = false;
-			this.navExpanded = false;
-			this.bundle.viewRef.tabbedHandle?.setTabBarCollapsed(true);
-		}
+		// Tabs and Nav are rows you keep open on purpose, so collapsing the header
+		// leaves them as they are (both are remembered across restarts). Only the
+		// view switchers fold away with it, or "expanded" would mean five rows on
+		// the next open.
+		if (collapsed) this.viewsExpanded = false;
 		this.applyHeaderCollapsedState();
 		this.updateToolbar();
 	}
@@ -1377,7 +1375,13 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 	private setNavExpanded(expanded: boolean): void {
 		this.navExpanded = expanded;
+		this.app.saveLocalStorage(this.navExpandedStorageKey(), expanded);
 		this.applyHeaderCollapsedState();
+	}
+
+	/** Per vault (Obsidian scopes it) and per calendar. */
+	private navExpandedStorageKey(): string {
+		return `prisma-calendar:${this.bundle.calendarId}:nav-row-expanded`;
 	}
 
 	private openStatusMenu(ev: MouseEvent): void {

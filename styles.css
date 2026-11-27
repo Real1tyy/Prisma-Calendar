@@ -1014,6 +1014,15 @@ button[class*=prisma-]:focus-visible {
   .prisma-calendar-container.prisma-header-collapsed:not(.prisma-batch-mode) .fc-header-toolbar {
     display: none;
   }
+  .prisma-calendar-container.prisma-header-collapsed.prisma-nav-row-expanded:not(.prisma-batch-mode) .fc-header-toolbar {
+    display: flex;
+  }
+  .prisma-calendar-container.prisma-header-collapsed.prisma-nav-row-expanded:not(.prisma-batch-mode) .fc-toolbar-chunk:not(:first-child) {
+    display: none;
+  }
+  .prisma-calendar-container.prisma-header-collapsed.prisma-nav-row-expanded:not(.prisma-batch-mode) .fc-toolbar-chunk:first-child > :not(.fc-today-button, .fc-now-button, .fc-toolbar-title) {
+    display: none;
+  }
   .prisma-calendar-container .fc-headerCollapse-button {
     font-size: 13px;
     padding: 2px 10px;
