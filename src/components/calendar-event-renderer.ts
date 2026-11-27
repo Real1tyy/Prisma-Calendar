@@ -2,6 +2,7 @@ import type { EventContentArg } from "@fullcalendar/core";
 import {
 	buildColorGradient,
 	calculateDuration,
+	createGestureIsolatedButton,
 	extractContentAfterFrontmatter,
 	getNotePreviewLines,
 	hexToRgb,
@@ -25,6 +26,17 @@ export interface EventRenderContext {
 	calendarIconCache: Map<string, string | undefined>;
 	trackedFilePath?: string | null;
 	onStopTrackedEvent?: () => void;
+}
+
+/** The inline ⏹ on the tile of the event whose active session is running. */
+export function createStopTrackingButton(parent: HTMLElement, onStop: () => void): HTMLButtonElement {
+	return createGestureIsolatedButton(parent, {
+		cls: cls("event-stop-tracking-btn"),
+		label: "Stop tracking",
+		text: "⏹",
+		testId: "prisma-cal-event-stop-tracking",
+		onActivate: onStop,
+	});
 }
 
 type EventTimeDisplayDecision = "omit" | "render" | "render-small" | "render-auto";
@@ -126,29 +138,8 @@ export function renderEventContent(arg: EventContentArg, context: EventRenderCon
 	if (filePath) container.setAttribute(CONNECTION_PATH_ATTR, filePath);
 
 	const isTracked = Boolean(filePath && context.trackedFilePath === filePath);
-	if (isTracked) {
-		const stopBtn = container.createEl("button", {
-			cls: cls("event-stop-tracking-btn"),
-			attr: {
-				type: "button",
-				title: "Stop tracking",
-				"aria-label": "Stop tracking",
-				"data-testid": "prisma-cal-event-stop-tracking",
-			},
-			text: "⏹",
-		});
-		const stopEvent = (e: Event) => {
-			e.preventDefault();
-			e.stopPropagation();
-		};
-		stopBtn.addEventListener("pointerdown", stopEvent);
-		stopBtn.addEventListener("mousedown", stopEvent);
-		stopBtn.addEventListener("touchstart", stopEvent);
-		stopBtn.addEventListener("click", (e) => {
-			e.preventDefault();
-			e.stopPropagation();
-			context.onStopTrackedEvent?.();
-		});
+	if (isTracked && context.onStopTrackedEvent) {
+		createStopTrackingButton(container, context.onStopTrackedEvent);
 	}
 
 	const displayData = event.extendedProps["frontmatterDisplayData"] as Record<string, unknown> | undefined;
