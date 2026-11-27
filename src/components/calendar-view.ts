@@ -85,6 +85,7 @@ import {
 	edgeScrollDirection,
 	shouldPageOnDrag,
 	verticalEdgeScrollDirection,
+	visibleGridBand,
 	type EdgeScrollDirection,
 	type VerticalEdgeScrollDirection,
 } from "../utils/calendar/edge-scroll";
@@ -143,6 +144,10 @@ import { mountExpressionFilter, mountSearchFilter, type ToolbarFilterHandle } fr
 import { buildEventOverlapRule, type FindCalendarEvent } from "./views/event-overlap-rule";
 import { applyOverlapLayout, refreshOverlapLayout } from "./views/overlap-layout";
 import { buildDragRevertOptions, toLiveEvent } from "./views/shared-calendar-options";
+
+/** What pins over the top of the time grid while it scrolls (toolbar, day headers, all-day row). */
+const STICKY_GRID_COVERS =
+	".fc-header-toolbar, .fc-scrollgrid-section-header, .fc-timegrid .fc-scrollgrid-section-body:first-of-type";
 
 export class CalendarComponent extends MountableComponent(Component, "prisma") implements CalendarHost {
 	calendar: Calendar | null = null;
@@ -2440,8 +2445,11 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			if (!point) return;
 
 			if (this.dragVerticalScroller) {
-				const vRect = this.dragVerticalScroller.getBoundingClientRect();
-				this.dragVerticalScrollDir = verticalEdgeScrollDirection(point.clientY, vRect, EDGE_THRESHOLD);
+				const covers = [...this.container.querySelectorAll(STICKY_GRID_COVERS)].map(
+					(el) => el.getBoundingClientRect().bottom
+				);
+				const band = visibleGridBand(this.dragVerticalScroller.getBoundingClientRect(), covers);
+				this.dragVerticalScrollDir = verticalEdgeScrollDirection(point.clientY, band, EDGE_THRESHOLD);
 				if (this.dragVerticalScrollDir) this.ensureVerticalScrollLoop();
 			}
 

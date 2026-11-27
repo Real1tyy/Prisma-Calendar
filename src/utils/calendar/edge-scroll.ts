@@ -80,3 +80,18 @@ function isPanelBeyond(direction: "prev" | "next", calendar: RectLike, panel: Re
 	if (!panel || panel.width <= 0 || panel.height <= 0) return false;
 	return direction === "next" ? panel.left >= calendar.right - 1 : panel.right <= calendar.left + 1;
 }
+
+/**
+ * The part of the scroller where the time grid is actually visible. The sticky
+ * toolbar, day headers and all-day row pin over the scroller's top, so an "up"
+ * band measured from the scroller itself sits under them, out of the finger's
+ * reach. `coverBottoms` are those elements' bottom edges; ones scrolled out of
+ * view (above the scroller) are ignored.
+ */
+export function visibleGridBand(
+	scroller: { top: number; bottom: number },
+	coverBottoms: readonly number[]
+): { top: number; bottom: number } {
+	const covered = coverBottoms.filter((bottom) => bottom > scroller.top && bottom < scroller.bottom);
+	return { top: Math.max(scroller.top, ...covered), bottom: scroller.bottom };
+}
