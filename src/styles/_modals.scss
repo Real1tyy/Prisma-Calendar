@@ -1564,6 +1564,12 @@
 	padding: 16px;
 }
 
+// The title suggester wraps the name input, so it no longer stretches as a
+// flex item of the field.
+.prisma-active-session-field .prisma-title-input-wrapper input {
+	width: 100%;
+}
+
 .prisma-active-session-open-note-btn {
 	color: var(--text-muted);
 }
