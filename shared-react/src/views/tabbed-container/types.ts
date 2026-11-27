@@ -126,7 +126,7 @@ export interface TabbedContainerProps {
 	 * `true` — every consumer inherits the behaviour without opting in.
 	 */
 	collapseTabBarOnMobile?: boolean;
-	/** `sessionStorage` slot for the collapse flag. Defaults to `` `${cssPrefix}tab-bar-collapsed` ``. */
+	/** `localStorage` slot for the collapse flag. Defaults to `` `${cssPrefix}tab-bar-collapsed` ``. */
 	tabBarCollapseStorageKey?: string;
 	/**
 	 * Render the container's own toggle chip on mobile. Default: `true`, so a
