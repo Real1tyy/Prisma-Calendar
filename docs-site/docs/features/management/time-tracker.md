@@ -20,12 +20,12 @@ Dedicated stopwatch and active-session control for live time tracking, automatic
 
 ## Quick Start
 
-1. Run **Create new event with stopwatch** from the command palette, or right-click an existing event and choose **Trigger stopwatch** (start now) or **Continue stopwatch** (keep counting from the event's own start).
-2. A live session begins immediately. **Trigger stopwatch** sets the start time to now and the end time to start + 5 minutes; **Continue stopwatch** keeps the event's start time and moves its end time to now if it is already in the past.
-3. For a new stopwatch event, the **Active Session** modal opens with the cursor in **Event name**. Type a name — title suggestions appear as you type, just like in the event modal — then click **Done** (or press `Enter` or `Ctrl/Cmd+Enter`) while tracking continues in the background. Reopening the modal later puts the cursor in **Note content**.
-4. Watch the live ticking clock button in the Prisma Calendar header and the ring around the tracked event on the calendar grid.
-5. Click the header session button at any time to open the **Active Session** modal, toggle **⏸ break** / **▶ continue**, edit the event name or note content, assign **Categories** (`Ctrl/Cmd+Shift+C`), open the full **Edit Event** modal, or **Delete** the event.
-6. Click **⏹ stop** inside the **Active Session** modal — or right-click the tracked event and choose **Stop stopwatch** — to finish tracking, update the End Date to the current time, and write accumulated break minutes to the Break property.
+1. Run **Create new event with stopwatch** from the command palette (or right-click an existing event and choose **Trigger stopwatch**).
+2. A live session begins immediately with the start time set to the current time and the end time set to start + 5 minutes.
+3. For a new stopwatch event, the **Active Session** modal opens so you can enter the **Event name** and **Note content**, then click **Done** (or press `Enter` / `Escape`) while tracking continues in the background.
+4. Watch the live ticking clock button in the Prisma Calendar header and the highlighted event card on the calendar grid.
+5. Click the header session button at any time to open the **Active Session** modal, toggle **⏸ break** / **▶ continue**, edit the event name or note content, assign **Categories**, open the full **Edit Event** modal, or **Delete** the event.
+6. Click **⏹ stop** inside the **Active Session** modal — or click the inline **⏹** stop button directly on the tracked calendar event — to finish tracking, update the End Date to the current time, and write accumulated break minutes to the Break property.
 
 ## Active Session Header Indicator
 
@@ -33,13 +33,11 @@ While a session is running or paused on break, Prisma Calendar displays a single
 
 - **Live Clock & Title**: Displays a pulsing status icon, the tracked event's title (truncated cleanly on narrow viewports, compact clock-only pill on mobile), and the live elapsed time (`HH:MM:SS`).
 - **One-Click Control**: Clicking the indicator opens the **Active Session** modal from any tab in Prisma Calendar.
-- **Takes the Capacity Slot**: While a session is active, the indicator replaces the [capacity](../views/capacity-tracking.md) readout in the header, on desktop and mobile alike. The capacity readout returns when the session stops.
-- **Break State**: When you pause for a break, the indicator switches to the break color with a pause badge so you can see at a glance that the session is on break.
-- **Colors**: The indicator uses the **Tracking color** while you work and the **Break color** while you are on a break. Both are set in [Configuration](#configuration).
+- **Break State**: When you pause for a break, the indicator switches to an amber pause badge so you can see at a glance that the session is on break.
 
 ## Active Session Modal
 
-Clicking the header indicator (or running **Restore time-tracking session**) opens the focused **Active Session** modal:
+Clicking the header indicator (or running **Restore minimized event modal** while a session is active) opens the focused **Active Session** modal:
 
 - **Timers**:
   - **Total** (`HH:MM:SS`): Total elapsed time since the session started.
@@ -50,26 +48,20 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
   - **▶ continue**: Ends the current break, folds its duration into **Total Break**, and starts a fresh work stretch.
   - **⏹ stop**: Ends the session, writes the current time to End Date, saves accumulated break minutes to the Break property, and clears the active session indicator.
 - **Inline Fields**:
-  - **Event name**: Rename the tracked event in place without stopping the timer. It offers the same title suggestions as the event modal — ghost text you accept with `Tab`, plus a suggestion list — and, when the event has no categories yet, saving assigns the categories its name matches under your [category auto-assignment](../organization/categories.md) settings. It has the cursor when the event has no note yet.
-  - **Note content**: Edit the Markdown body of the tracked event note directly, in Obsidian's own editor — headings, lists and links render as you type, and your Vim key bindings apply when you have them turned on. Click **Raw** above the field for the plain text; the next time the modal opens it is back on **Markdown**. Once the event's note exists, the modal opens with the cursor here, and the field takes the spare height of the window. `Enter` adds a new line; `Ctrl/Cmd+Enter` saves and closes the modal.
-- **Saving and leaving**: Only **Done** or `Ctrl/Cmd+Enter` writes the name and notes to the event's note. Leaving the modal any other way — `Escape`, a click outside, the close button — writes nothing and keeps what you typed with the session, so it is back the next time you open the modal; the session keeps running. While you have not typed in **Note content**, the field follows the note, including changes you make to it elsewhere. Once you type, your text is kept until you save it, and a name given to the note elsewhere replaces an unsaved one. Stopping the session saves the unsaved name and notes along with the End Date.
-- **Open note in new tab**: The icon beside the **Active Session** title saves your edits, closes the modal and opens the tracked note in a new tab; the session keeps running.
-- **Enlarge**: The button beside the close button, or `Ctrl/Cmd+Shift+F`, enlarges the modal to fill most of the window and gives the extra height to **Note content**; press it again to restore the usual size.
+  - **Event name**: Rename the tracked event in place without stopping the timer.
+  - **Note content**: Edit the markdown body of the tracked event note directly.
 - **Quick Actions**:
-  - **Categories** (`Ctrl/Cmd+Shift+C`, the same shortcut as in the event modal): Open the category picker for the tracked event.
+  - **Categories**: Open the category picker for the tracked event.
   - **Edit Event**: Open the full event editor (dates, recurrence, location, custom properties) while preserving the live session in the background.
   - **Delete**: Stop tracking and delete the tracked event note.
-- **On a Phone**: The whole modal fits on screen — **Total** and **Total Break** share a row, **break** and **stop** are full-width thumb-sized buttons, the three quick actions sit on one row, and **Done** stays in view. While you type in the title or in the note's **Raw** view, a round keyboard button floats above the on-screen keyboard; tap it to hide the keyboard. In the **Markdown** view, Obsidian's own editor toolbar has the same button.
 
-## Tracked Event Highlight
+## Tracked Event Highlight & Inline Stop
 
-- **Ring**: The tracked event card has a ring in the **Tracking color**. While you are on a break, the ring switches to the **Break color**, matching the header indicator. The ring stays visible at any zoom level and window size, even on an event too short to show its title.
-- **Tracking Ring**: The ring stays still throughout tracking and changes to your break color while you are on a break.
-- **Brought Into View**: When a session starts, the calendar moves to its day if you are looking at another week or month, and a week or day view scrolls to center its start time. Breaks, renames and reopening the session never move the calendar.
-- **Grows With the Clock**: On the calendar, the tracked event is drawn at least 5 minutes long and, after that, to one minute past the current time — so it grows as you work and the red current-time line always sits just inside it. This is display only: the note's End Date is written on its own schedule (see [Periodic End Time Sync](#background-sync--auto-updates)) and when you stop.
-- **Context Menu**: Right-clicking an event offers **Trigger stopwatch** (start tracking from now) and, for a timed event, **Continue stopwatch** (keep counting from the event's own start time, carrying over its existing break minutes). Either one stops and saves any previous active session first. Right-clicking the tracked event offers **Stop stopwatch** instead.
-- **File Menu**: The note's file menu offers **Trigger stopwatch**, or **Stop stopwatch** for the tracked note.
-- **Untracked Events**: The **▶** button on an untracked event starts tracking it.
+Only the currently tracked event displays stopwatch actions on the calendar:
+
+- **Visual Highlight**: The actively tracked event card is highlighted on the calendar grid with an active border and accent glow.
+- **Inline Stop Button (`⏹`)**: The tracked event card renders an inline **⏹** button in its header so you can stop tracking with a single click directly from the calendar grid.
+- **Context Menu & File Menu**: Right-clicking an untracked event offers **Trigger stopwatch** to start tracking it (automatically stopping and saving any previous active session). Right-clicking the currently tracked event offers **Stop stopwatch**.
 
 ## Background Sync & Auto-Updates
 
@@ -93,10 +85,9 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
 - **Chaining Sessions**: Starting a stopwatch on another event or running **Create new event with stopwatch** automatically stops and saves the previous active session first.
 - **Quick Commands**:
   - **Create new event with stopwatch**: Starts a new session and opens the Active Session modal.
-  - **Trigger current event stopwatch**: Starts tracking the note open in the editor.
-  - **Restore time-tracking session**: Opens the Active Session modal while a session is running.
-  - **Assign categories to minimized event**: Opens the category picker for a minimized Create/Edit Event draft (the Active Session modal has its own **Categories** action).
-- **Drafts and Sessions Are Separate**: A minimized Create/Edit Event draft and a running session never replace each other — minimize a draft while you track and both stay available, through **Restore event modal** and **Restore time-tracking session** respectively.
+  - **Restore minimized event modal**: Opens the Active Session modal when a session is running, or restores a minimized draft form.
+  - **Stop current event stopwatch**: Stops and saves the active session from the command palette or a hotkey.
+  - **Assign categories to minimized event**: Opens the category picker for the active session.
 
 ## Integration
 
@@ -106,9 +97,7 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
 
 ## Configuration
 
-- **Always available**: The time tracker shows nothing until you start a session. If you never track time, hide **Trigger stopwatch** and **Continue stopwatch** with **Manage menu items…** at the bottom of the event context menu (see [Toolbar & Menus](../../configuration/toolbar-and-menus.md)).
-- **Tracking color**: Settings → [Calendar] → General → Time tracker → "Tracking color" — the header indicator and the tracked event's ring while you work.
-- **Break color**: Settings → [Calendar] → General → Time tracker → "Break color" — the same two surfaces while you are on a break.
+- **Enable/Disable**: Settings → [Calendar] → General → "Show time tracker in event modal" (controls stopwatch availability in menus and commands).
 - **Break Property**: Settings → [Calendar] → Properties → "Break property" (default: `Break`).
 
 ## Related Features

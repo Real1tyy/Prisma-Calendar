@@ -461,8 +461,6 @@
 		display: flex;
 		gap: 8px;
 		justify-content: flex-end;
-		// Four buttons outgrow a phone-width modal; wrap rather than clip the first one.
-		flex-wrap: wrap;
 		align-items: center;
 		position: sticky;
 		bottom: 0;
@@ -1059,51 +1057,6 @@
 	}
 }
 
-// Save is refused while the end day is before the start day; show why before they press it.
-.prisma-allday-event-fields input[type="date"][aria-invalid="true"] {
-	&,
-	&:focus,
-	&:focus-visible {
-		border-color: var(--text-error);
-		box-shadow: 0 0 0 1px var(--text-error);
-	}
-}
-
-// All-day Duration (days): − input + in one row
-.prisma-duration-stepper {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	flex: 1;
-
-	input[type="number"] {
-		flex: 1;
-		min-width: 0;
-	}
-}
-
-.prisma-duration-stepper-button {
-	flex: 0 0 auto;
-	min-width: 32px;
-	padding: 4px 10px;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-s);
-	background-color: var(--interactive-normal);
-	color: var(--text-normal);
-	font-weight: var(--font-weight-medium);
-	cursor: pointer;
-
-	&:hover:not(:disabled) {
-		background-color: var(--interactive-hover);
-		border-color: var(--interactive-accent);
-	}
-
-	&:disabled {
-		opacity: 0.5;
-		cursor: default;
-	}
-}
-
 // Event Modal DateTime Input with Now Button
 .prisma-datetime-input-wrapper {
 	display: flex;
@@ -1427,15 +1380,12 @@
 		color: var(--text-muted);
 	}
 
-	// The top padding clears the modal's close and enlarge icons, which sit in
-	// the modal's corner above the content.
 	&-header {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
 		flex-wrap: wrap;
-		padding-top: 12px;
 		padding-bottom: 12px;
 		border-bottom: 1px solid var(--background-modifier-border);
 
@@ -1458,9 +1408,6 @@
 		background-color: var(--color-green);
 		box-shadow: 0 0 8px var(--color-green);
 		flex-shrink: 0;
-		// The modal content clips its overflow; without the inset the glow is
-		// cut off on its left side.
-		margin-inline-start: 8px;
 
 		&.prisma-paused {
 			background-color: var(--color-orange);
@@ -1532,32 +1479,6 @@
 		}
 	}
 
-	// Notes are what you write while tracking, so they get the spare room:
-	// 100px over the base height when the viewport has it. The rest of the modal,
-	// with Obsidian's modal margins, is ~620px tall on a phone (measured by the
-	// phone E2E), so the clamp gives the notes back to a short viewport
-	// rather than making the modal scroll.
-	// The shared note input fills this box: the mode tabs on top, the editor (or
-	// the Raw textarea) taking the rest and scrolling inside it.
-	&-notes {
-		display: flex;
-		flex-direction: column;
-		width: 100%;
-		height: clamp(8rem, calc(100dvh - 640px), calc(8rem + 100px));
-
-		.prisma-markdown-note-input {
-			flex: 1 1 auto;
-			min-height: 0;
-		}
-
-		.prisma-markdown-note-input-editor,
-		.prisma-markdown-note-input-raw {
-			flex: 1 1 auto;
-			min-height: 0;
-			overflow-y: auto;
-		}
-	}
-
 	&-footer {
 		display: flex;
 		justify-content: flex-end;
@@ -1568,143 +1489,6 @@
 
 .prisma-active-session-modal .prisma-stopwatch-container {
 	padding: 16px;
-}
-
-// The title suggester wraps the name input, so it no longer stretches as a
-// flex item of the field.
-.prisma-active-session-field .prisma-title-input-wrapper input {
-	width: 100%;
-}
-
-.prisma-active-session-open-note-btn {
-	color: var(--text-muted);
-}
-
-// Enlarged (Ctrl/Cmd+F): the shared modal shell sizes the window; here the
-// body hands the extra height to what you write — the session notes, or the
-// event form's scrolling fields with a taller note box.
-.prisma-modal-enlarged.prisma-active-session-modal {
-	.modal-content,
-	.prisma-active-session-modal-content {
-		display: flex;
-		flex-direction: column;
-		flex: 1;
-		min-height: 0;
-	}
-
-	.prisma-active-session-fields,
-	.prisma-active-session-field:has(.prisma-active-session-notes) {
-		flex: 1;
-		min-height: 0;
-	}
-
-	.prisma-active-session-notes {
-		flex: 1;
-		height: auto;
-	}
-}
-
-.prisma-modal-enlarged.prisma-event-modal {
-	.modal-content,
-	.prisma-event-modal-content {
-		max-height: none;
-		height: 100%;
-	}
-
-	.prisma-note-content-section .prisma-markdown-note-input-editor,
-	.prisma-note-content-section .prisma-markdown-note-input-raw,
-	.prisma-note-content-section textarea {
-		min-height: 50vh;
-	}
-}
-
-// A phone shows the whole session — clocks, controls, name, notes and Done —
-// without scrolling: the two totals share a row, the controls and quick actions
-// stretch into thumb-sized targets, and the notes take what height is left.
-@media (width <= 768px) {
-	.prisma-active-session {
-		&-modal-content {
-			gap: 12px;
-		}
-
-		&-header {
-			gap: 10px;
-			padding-bottom: 10px;
-
-			h2 {
-				font-size: 1.1rem;
-			}
-		}
-
-		// One row of three: the labels carry the meaning, so the icons go to
-		// keep Delete from wrapping onto a row of its own.
-		&-quick-actions {
-			display: grid;
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-			gap: 6px;
-			width: 100%;
-		}
-
-		&-action-btn {
-			justify-content: center;
-			min-height: 36px;
-			padding: 5px 6px;
-			white-space: nowrap;
-
-			svg {
-				display: none;
-			}
-		}
-
-		&-footer button {
-			width: 100%;
-			min-height: 40px;
-		}
-	}
-
-	.prisma-active-session-modal {
-		.prisma-stopwatch-container {
-			padding: 12px;
-		}
-
-		.prisma-stopwatch-display-section {
-			flex-flow: row nowrap;
-			justify-content: space-evenly;
-			gap: 8px;
-			margin-bottom: 12px;
-		}
-
-		.prisma-stopwatch-time,
-		.prisma-stopwatch-break-time {
-			font-size: 1.15rem;
-			letter-spacing: 1px;
-			padding: 4px 10px;
-		}
-
-		.prisma-stopwatch-controls {
-			flex-wrap: nowrap;
-		}
-
-		.prisma-stopwatch-btn {
-			flex: 1 1 0;
-			min-height: 44px;
-		}
-
-		.prisma-stopwatch-mid-display-section {
-			margin-top: 12px;
-			padding-top: 12px;
-		}
-
-		.prisma-stopwatch-mid-display {
-			flex-direction: row;
-			gap: 10px;
-		}
-
-		.prisma-stopwatch-mid-time {
-			font-size: 1.1rem;
-			padding: 4px 10px;
-		}
-	}
 }
 
 // Event Modal Responsive

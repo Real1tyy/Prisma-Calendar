@@ -326,7 +326,7 @@ export function registerPrismaCalendarCommands(plugin: CustomCalendarPlugin): vo
 	});
 
 	addMinimizedModalCommand(COMMAND_IDS.RESTORE_MINIMIZED_MODAL, "Restore minimized event modal", () =>
-		MinimizedModalManager.restoreModal(plugin.app, plugin.calendarBundles)
+		MinimizedModalManager.openActiveSession(plugin.app, plugin.calendarBundles)
 	);
 
 	addMinimizedModalCommand(COMMAND_IDS.ASSIGN_CATEGORIES_MINIMIZED_MODAL, "Assign categories to minimized event", () =>

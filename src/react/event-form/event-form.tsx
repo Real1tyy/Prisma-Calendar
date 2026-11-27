@@ -1,7 +1,7 @@
 import { parseFrontmatterRecord, serializeFrontmatterValue, toLocalISOString } from "@real1ty/obsidian-plugins";
 import { useFocusOnMount, useHandleKeyDown, useSettingsFields, useZodForm } from "@real1ty/obsidian-plugins-react";
 import { Notice } from "obsidian";
-import { memo, useCallback, useMemo, useRef, useState, type RefObject } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useController, useWatch, type UseFormReturn } from "react-hook-form";
 
 import {
@@ -11,12 +11,14 @@ import {
 	type CustomPropertyEntry,
 	type EventFormState,
 } from "../../components/modals/event/event-form-state";
+import { TitleInputSuggest } from "../../components/title-input-suggest";
 import type { CalendarBundle } from "../../core/calendar-bundle";
+import type { MinimizedModalState } from "../../core/minimized-modal-manager";
 import type { Frontmatter } from "../../types";
 import { isTimedEvent } from "../../types/calendar";
 import { findAdjacentEvent } from "../../utils/events/matching";
 import { validateEventTitle } from "../../utils/events/title-validation";
-import { useTitleInputSuggest } from "../hooks/use-title-input-suggest";
+import type { StopwatchSnapshot } from "../views/stopwatch";
 import { useEventFormCategories } from "./hooks/use-event-form-categories";
 import { useEventFormLifecycle } from "./hooks/use-event-form-lifecycle";
 import { PrismaSettingItem } from "./prisma-setting-item";
@@ -38,6 +40,7 @@ import { customPropertiesToRecord } from "./sections/custom-properties-section";
 export interface EventFormValues {
 	formState: EventFormState;
 	customProperties: Record<string, unknown>;
+	stopwatchSnapshot: StopwatchSnapshot | null;
 	initialMarkAsDoneState: boolean;
 	contentDirty?: boolean | undefined;
 	contentChangedOnDisk?: boolean | undefined;
@@ -48,6 +51,7 @@ export interface EventFormConfig {
 	bundle: CalendarBundle;
 	initialState?: EventFormState | undefined;
 	initialCustomProperties?: Record<string, string> | undefined;
+	initialStopwatchSnapshot?: StopwatchSnapshot | undefined;
 	originalFrontmatter?: Frontmatter | undefined;
 	originalCustomPropertyKeys?: Set<string> | undefined;
 	autoStartStopwatch?: boolean | undefined;
@@ -59,6 +63,12 @@ export interface EventFormConfig {
 	onCancel: () => void;
 	onMinimize?: ((values: EventFormValues) => void) | undefined;
 	onSavePreset?: ((state: EventFormState, customProperties: Record<string, unknown>) => void) | undefined;
+	/**
+	 * Auto-save state on unmount when the stopwatch is still active. Wires the
+	 * imperative-modal `onClose` "if isStopwatchActive && !isMinimizing, save"
+	 * behaviour (see base-event-modal.ts:229-235) into the React lifecycle.
+	 */
+	onUnmountWithActiveStopwatch?: ((values: EventFormValues) => MinimizedModalState) | undefined;
 }
 
 export const EventForm = memo(function EventForm({
@@ -66,6 +76,7 @@ export const EventForm = memo(function EventForm({
 	bundle,
 	initialState,
 	initialCustomProperties,
+	initialStopwatchSnapshot,
 	currentFilePath,
 	isVirtualEvent = false,
 	initialContentDirty = false,
@@ -74,6 +85,7 @@ export const EventForm = memo(function EventForm({
 	onCancel,
 	onMinimize,
 	onSavePreset,
+	onUnmountWithActiveStopwatch,
 }: EventFormConfig) {
 	const settings = bundle.settingsStore.currentSettings;
 
@@ -114,6 +126,8 @@ export const EventForm = memo(function EventForm({
 		skip: initialState?.skip ?? false,
 	}));
 
+	const stopwatchSnapshotRef = useRef<StopwatchSnapshot | null>(initialStopwatchSnapshot ?? null);
+
 	const categoriesApi = useEventFormCategories({
 		bundle,
 		settings,
@@ -130,6 +144,7 @@ export const EventForm = memo(function EventForm({
 		return {
 			formState: state,
 			customProperties: customProps,
+			stopwatchSnapshot: stopwatchSnapshotRef.current,
 			initialMarkAsDoneState: initialMarkAsDone,
 			contentDirty,
 			contentChangedOnDisk,
@@ -151,15 +166,8 @@ export const EventForm = memo(function EventForm({
 		// not what the user expects when clicking Save on a Clear'd form.
 		const isAllDay = form.getValues("allDay");
 		if (isAllDay) {
-			const startDay = form.getValues("startDay");
-			if (!startDay) {
+			if (!form.getValues("startDay")) {
 				new Notice("Pick a date before saving.");
-				return;
-			}
-			const endDay = form.getValues("endDay");
-			if (endDay && endDay < startDay) {
-				new Notice("End day can't be before the start day.");
-				form.setFocus("endDay");
 				return;
 			}
 		} else if (!form.getValues("startDate")) {
@@ -171,9 +179,12 @@ export const EventForm = memo(function EventForm({
 	}, [categoriesApi, form, onSubmit, collectFormValues]);
 
 	const { handleKeyDown, handleMinimize } = useEventFormLifecycle({
+		bundle,
+		stopwatchSnapshotRef,
 		collectFormValues,
 		submit: handleSubmit,
 		onMinimize,
+		onUnmountWithActiveStopwatch,
 	});
 
 	useHandleKeyDown({ key: "c", shift: true, mod: true }, categoriesApi.onAssignCategories);
@@ -190,6 +201,7 @@ export const EventForm = memo(function EventForm({
 			skip: false,
 		});
 		setSuppressAutoCategories(false);
+		stopwatchSnapshotRef.current = null;
 		setContentDirty(false);
 		setContentChangedOnDisk(false);
 	}, [form]);
@@ -405,14 +417,32 @@ function TitleField({
 	titleInputRef: RefObject<HTMLInputElement | null>;
 }) {
 	const { field } = useController({ control: form.control, name: "title" });
+	const enableSuggest = bundle.settingsStore.currentSettings.titleAutocomplete;
+
+	// Latest field.onChange + onBlur behind a ref so the effect's identity
+	// doesn't depend on either — without this, the suggester would tear down
+	// and rebuild on every keystroke (and lose its `hasUserTyped` flag mid-edit).
 	// Accepting a suggestion writes the chosen title AND runs the same blur
 	// hook the input's onBlur fires (auto-category assignment) — the suggester
 	// itself no longer blurs the input, so without this call the user would
 	// lose auto-categories whenever they accepted via Enter / Tab / click.
-	useTitleInputSuggest(bundle, titleInputRef, (title) => {
-		field.onChange(title);
-		onBlur();
+	const acceptTitleRef = useRef<(title: string) => void>(() => {});
+	useEffect(() => {
+		acceptTitleRef.current = (title) => {
+			field.onChange(title);
+			onBlur();
+		};
 	});
+
+	useEffect(() => {
+		if (!enableSuggest) return;
+		const inputEl = titleInputRef.current;
+		if (!inputEl) return;
+		const suggest = new TitleInputSuggest(bundle.plugin.app, inputEl, bundle, {
+			onAcceptTitle: (title) => acceptTitleRef.current(title),
+		});
+		return () => suggest.destroy();
+	}, [bundle, enableSuggest, titleInputRef]);
 
 	return (
 		<PrismaSettingItem name="Title" testId="prisma-event-field-title">

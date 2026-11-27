@@ -11,7 +11,7 @@ import { TFile, type App } from "obsidian";
 import { cls, CONNECTION_PATH_ATTR } from "../constants";
 import type { CalendarEventData } from "../types/calendar";
 import type { SingleCalendarConfig } from "../types/settings";
-import { hasPhysicalRecurringSourceLink, isHolidayEvent } from "../utils/events/classification";
+import { isHolidayEvent } from "../utils/events/classification";
 import { resolveTextColor } from "../utils/events/color";
 import { cleanupTitle } from "../utils/events/naming";
 import { buildEventTooltip } from "../utils/format";
@@ -23,87 +23,8 @@ export interface EventRenderContext {
 	settings: SingleCalendarConfig;
 	isMobile: boolean;
 	calendarIconCache: Map<string, string | undefined>;
-}
-
-export interface TrackedTileState {
-	tracked: boolean;
-	onBreak: boolean;
-}
-
-/**
- * Whether a tile shows the tracking ring, and in which color: the session's own
- * file only, and the break color while that session is paused.
- */
-export function resolveTrackedTileState(
-	filePath: string | null,
-	session: { filePath: string | null; stopwatch: { state: string } } | null
-): TrackedTileState {
-	const state = session?.stopwatch.state;
-	const active = state === "running" || state === "paused";
-	const tracked = Boolean(active && filePath && session?.filePath === filePath);
-	return { tracked, onBreak: tracked && state === "paused" };
-}
-
-const MINUTE_MS = 60_000;
-const MIN_TRACKED_DURATION_MS = 5 * MINUTE_MS;
-
-/**
- * Where the tracked event's tile should end on screen right now: never shorter
- * than five minutes, otherwise one minute past the current minute, so the tile
- * grows with the clock and the now-line stays just inside it. Display only —
- * the file's End Date is written by the session on its own cadence.
- */
-export function projectTrackedEnd(start: Date, now: number): Date {
-	const currentMinute = Math.floor(now / MINUTE_MS) * MINUTE_MS;
-	return new Date(Math.max(start.getTime() + MIN_TRACKED_DURATION_MS, currentMinute + MINUTE_MS));
-}
-
-const TRACKED_TILE_CLASSES = [cls("event-tracked"), cls("event-tracked-break")] as const;
-
-/** Event extendedProp mirroring a tile's tracking classes; changing it makes FullCalendar re-render the tile. */
-export const TRACKING_CLASSES_PROP = "trackingClasses";
-
-type TrackedSession = {
-	filePath: string | null;
-	stopwatch: { state: string; startTime?: number | null; sessionStartTime?: number | null };
-} | null;
-
-/**
- * The tracking classes a tile carries. Returned from FullCalendar's
- * `eventClassNames` so they survive its re-renders (resize, viewport switch),
- * which rewrite `className` without re-firing `eventDidMount`.
- */
-export function trackedTileClassNames(filePath: string | null, session: TrackedSession): string[] {
-	const { tracked, onBreak } = resolveTrackedTileState(filePath, session);
-	if (!tracked) return [];
-	if (onBreak) return [...TRACKED_TILE_CLASSES];
-	return [TRACKED_TILE_CLASSES[0]];
-}
-
-/**
- * Identifies one tracking session across its updates (renames, breaks, the
- * create→edit upgrade): only a new session changes it.
- */
-export function trackedSessionKey(session: TrackedSession): string | null {
-	const state = session?.stopwatch.state;
-	if (state !== "running" && state !== "paused") return null;
-	return String(session?.stopwatch.startTime ?? "");
-}
-
-/**
- * The time-grid slot (`data-time`, `HH:MM:SS`, ascending) that holds `at`: the
- * last slot starting at or before it, else the first one when `at` is before
- * the grid opens. Null for a grid with no slots.
- */
-export function pickTrackedSlotTime(slotTimes: readonly string[], at: Date): string | null {
-	const pad = (n: number) => String(n).padStart(2, "0");
-	const target = `${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}`;
-	let picked: string | null = slotTimes[0] ?? null;
-	for (const time of slotTimes) {
-		if (time > target) break;
-		picked = time;
-	}
-	return picked;
+	trackedFilePath?: string | null;
+	onStopTrackedEvent?: () => void;
 }
 
 type EventTimeDisplayDecision = "omit" | "render" | "render-small" | "render-auto";
@@ -204,15 +125,41 @@ export function renderEventContent(arg: EventContentArg, context: EventRenderCon
 	const filePath = getFilePath(event);
 	if (filePath) container.setAttribute(CONNECTION_PATH_ATTR, filePath);
 
+	const isTracked = Boolean(filePath && context.trackedFilePath === filePath);
+	if (isTracked) {
+		const stopBtn = container.createEl("button", {
+			cls: cls("event-stop-tracking-btn"),
+			attr: {
+				type: "button",
+				title: "Stop tracking",
+				"aria-label": "Stop tracking",
+				"data-testid": "prisma-cal-event-stop-tracking",
+			},
+			text: "⏹",
+		});
+		const stopEvent = (e: Event) => {
+			e.preventDefault();
+			e.stopPropagation();
+		};
+		stopBtn.addEventListener("pointerdown", stopEvent);
+		stopBtn.addEventListener("mousedown", stopEvent);
+		stopBtn.addEventListener("touchstart", stopEvent);
+		stopBtn.addEventListener("click", (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			context.onStopTrackedEvent?.();
+		});
+	}
+
 	const displayData = event.extendedProps["frontmatterDisplayData"] as Record<string, unknown> | undefined;
 	const isSourceRecurring = displayData?.[settings.rruleProp];
-	const isPhysicalRecurring = hasPhysicalRecurringSourceLink(displayData, settings);
+	const isPhysicalRecurring = displayData?.[settings.sourceProp];
 	const holiday = isHolidayEvent(event);
 
 	const { userIcon, integrationIcon } = getEventIcon(event, settings, calendarIconCache);
 
 	const hasRecurringMarker =
-		(Boolean(isSourceRecurring) && settings.showSourceRecurringMarker) ||
+		(isSourceRecurring && settings.showSourceRecurringMarker) ||
 		(isPhysicalRecurring && settings.showPhysicalRecurringMarker);
 
 	if (userIcon || hasRecurringMarker || integrationIcon || holiday) {
