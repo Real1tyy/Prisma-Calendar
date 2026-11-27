@@ -89,7 +89,8 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
   - **Create new event with stopwatch**: Starts a new session and opens the Active Session modal.
   - **Trigger current event stopwatch**: Starts tracking the note open in the editor.
   - **Restore time-tracking session**: Opens the Active Session modal while a session is running.
-  - **Assign categories to minimized event**: Opens the category picker for the active session.
+  - **Assign categories to minimized event**: Opens the category picker for a minimized Create/Edit Event draft (the Active Session modal has its own **Categories** action).
+- **Drafts and Sessions Are Separate**: A minimized Create/Edit Event draft and a running session never replace each other — minimize a draft while you track and both stay available, through **Restore event modal** and **Restore time-tracking session** respectively.
 
 ## Integration
 
