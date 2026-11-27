@@ -126,7 +126,10 @@ export function renderTimelineInto(
 	const headerLeft = headerRow.createDiv(cls("view-header-left"));
 	const headerRight = headerRow.createDiv(cls("view-header-right"));
 
-	const dateGroup = headerRight.createDiv(cls("timeline-nav-date-group"));
+	const dateGroup = headerRight.createDiv({
+		cls: cls("timeline-nav-date-group"),
+		attr: { "data-testid": tid("timeline-nav") },
+	});
 
 	const createNumericInput = (placeholder: string, min: string, max: string): HTMLInputElement =>
 		dateGroup.createEl("input", {

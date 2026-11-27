@@ -100,7 +100,10 @@ export function renderHeatmapInto(
 	const toolbarRight = toolbar.createDiv(cls("view-header-right"));
 
 	if (!config.lockMode) {
-		const modeGroup = toolbarRight.createDiv(cls("heatmap-mode-group"));
+		const modeGroup = toolbarRight.createDiv({
+			cls: cls("heatmap-mode-group"),
+			attr: { "data-testid": tid("heatmap-mode-group") },
+		});
 		const yearlyBtn = modeGroup.createEl("button", { text: "Yearly", cls: cls("heatmap-mode-btn") });
 		const monthlyBtn = modeGroup.createEl("button", { text: "Monthly", cls: cls("heatmap-mode-btn") });
 		addCls(mode === "yearly" ? yearlyBtn : monthlyBtn, "is-active");
@@ -122,7 +125,7 @@ export function renderHeatmapInto(
 		});
 	}
 
-	const controls = container.createDiv(cls("heatmap-controls"));
+	const controls = container.createDiv({ cls: cls("heatmap-controls"), attr: { "data-testid": tid("heatmap-nav") } });
 	const navGroup = controls.createDiv(cls("heatmap-nav-group"));
 	const prevBtn = navGroup.createEl("button", { text: "\u2190", cls: cls("heatmap-nav-btn") });
 	const controlsLabel = navGroup.createSpan(cls("heatmap-nav-label"));
