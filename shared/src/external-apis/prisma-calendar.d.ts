@@ -729,6 +729,7 @@ export type PrismaCalendarGetSettingsOutput = {
 	 */
 	propagateFrontmatterToNameSeries: boolean;
 	propertyOrder: PropertyOrder;
+	reflectionEventScope: "both" | "timed" | "allDay";
 	rruleIdProp: RRuleIDProperty;
 	rruleProp: RRuleProperty;
 	rruleSpecProp: RRuleSpecificationProperty;
@@ -2031,6 +2032,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 */
 		propagateFrontmatterToNameSeries?: boolean;
 		propertyOrder?: PropertyOrder;
+		reflectionEventScope?: "both" | "timed" | "allDay";
 		rruleIdProp?: RRuleIDProperty;
 		rruleProp?: RRuleProperty;
 		rruleSpecProp?: RRuleSpecificationProperty;
