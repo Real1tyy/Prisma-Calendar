@@ -2505,8 +2505,7 @@
 									"zoomLevel",
 									"filterPresets",
 									"searchInput",
-									"expressionFilter",
-									"untrackedEvents"
+									"expressionFilter"
 								],
 								"items": {
 									"enum": [
@@ -2517,8 +2516,7 @@
 										"zoomLevel",
 										"filterPresets",
 										"searchInput",
-										"expressionFilter",
-										"untrackedEvents"
+										"expressionFilter"
 									],
 									"type": "string"
 								},
@@ -2790,6 +2788,12 @@
 								"description": "Display a marker indicator on source recurring events (the original event that generates instances).",
 								"type": "boolean"
 							},
+							"showUntrackedSidebar": {
+								"default": true,
+								"description": "Show the untracked events panel in a sidebar while this calendar is open. It is removed when you switch to anything else.",
+								"title": "Show untracked events sidebar",
+								"type": "boolean"
+							},
 							"skipNewlyCreatedNotifications": {
 								"default": true,
 								"description": "Automatically mark events as notified if they were created within the last minute. Prevents notifications for events created via Create Event, Stopwatch, or other creation methods.",
@@ -2973,8 +2977,7 @@
 									"zoomLevel",
 									"filterPresets",
 									"searchInput",
-									"expressionFilter",
-									"untrackedEvents"
+									"expressionFilter"
 								],
 								"items": {
 									"enum": [
@@ -2985,8 +2988,7 @@
 										"zoomLevel",
 										"filterPresets",
 										"searchInput",
-										"expressionFilter",
-										"untrackedEvents"
+										"expressionFilter"
 									],
 									"type": "string"
 								},
@@ -3002,8 +3004,11 @@
 							},
 							"untrackedSidebarPlacement": {
 								"default": "right",
-								"description": "Which sidebar the untracked events panel opens in. Run the 'Toggle untracked events sidebar' command to show or hide it.",
-								"enum": ["left", "right"],
+								"description": "Which sidebar the untracked events panel appears in. Changes apply immediately.",
+								"enum": [
+									"left",
+									"right"
+								],
 								"enumLabels": {
 									"left": "Left sidebar",
 									"right": "Right sidebar"
@@ -3063,6 +3068,7 @@
 							"stopwatchBreakColor",
 							"showRibbonIcon",
 							"showFileMenuActions",
+							"showUntrackedSidebar",
 							"untrackedSidebarPlacement",
 							"locale",
 							"markPastInstancesAsDone",
@@ -5222,8 +5228,7 @@
 									"zoomLevel",
 									"filterPresets",
 									"searchInput",
-									"expressionFilter",
-									"untrackedEvents"
+									"expressionFilter"
 								],
 								"items": {
 									"enum": [
@@ -5234,8 +5239,7 @@
 										"zoomLevel",
 										"filterPresets",
 										"searchInput",
-										"expressionFilter",
-										"untrackedEvents"
+										"expressionFilter"
 									],
 									"type": "string"
 								},
@@ -5507,6 +5511,12 @@
 								"description": "Display a marker indicator on source recurring events (the original event that generates instances).",
 								"type": "boolean"
 							},
+							"showUntrackedSidebar": {
+								"default": true,
+								"description": "Show the untracked events panel in a sidebar while this calendar is open. It is removed when you switch to anything else.",
+								"title": "Show untracked events sidebar",
+								"type": "boolean"
+							},
 							"skipNewlyCreatedNotifications": {
 								"default": true,
 								"description": "Automatically mark events as notified if they were created within the last minute. Prevents notifications for events created via Create Event, Stopwatch, or other creation methods.",
@@ -5690,8 +5700,7 @@
 									"zoomLevel",
 									"filterPresets",
 									"searchInput",
-									"expressionFilter",
-									"untrackedEvents"
+									"expressionFilter"
 								],
 								"items": {
 									"enum": [
@@ -5702,8 +5711,7 @@
 										"zoomLevel",
 										"filterPresets",
 										"searchInput",
-										"expressionFilter",
-										"untrackedEvents"
+										"expressionFilter"
 									],
 									"type": "string"
 								},
@@ -5719,8 +5727,11 @@
 							},
 							"untrackedSidebarPlacement": {
 								"default": "right",
-								"description": "Which sidebar the untracked events panel opens in. Run the 'Toggle untracked events sidebar' command to show or hide it.",
-								"enum": ["left", "right"],
+								"description": "Which sidebar the untracked events panel appears in. Changes apply immediately.",
+								"enum": [
+									"left",
+									"right"
+								],
 								"enumLabels": {
 									"left": "Left sidebar",
 									"right": "Right sidebar"
