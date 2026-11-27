@@ -151,8 +151,15 @@ export const EventForm = memo(function EventForm({
 		// not what the user expects when clicking Save on a Clear'd form.
 		const isAllDay = form.getValues("allDay");
 		if (isAllDay) {
-			if (!form.getValues("startDay")) {
+			const startDay = form.getValues("startDay");
+			if (!startDay) {
 				new Notice("Pick a date before saving.");
+				return;
+			}
+			const endDay = form.getValues("endDay");
+			if (endDay && endDay < startDay) {
+				new Notice("End day can't be before the start day.");
+				form.setFocus("endDay");
 				return;
 			}
 		} else if (!form.getValues("startDate")) {

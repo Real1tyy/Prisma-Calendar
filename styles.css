@@ -3933,6 +3933,11 @@ button[class*=prisma-]:focus-visible {
   border-color: var(--text-error);
 }
 
+.prisma-allday-event-fields input[type=date][aria-invalid=true], .prisma-allday-event-fields input[type=date][aria-invalid=true]:focus, .prisma-allday-event-fields input[type=date][aria-invalid=true]:focus-visible {
+  border-color: var(--text-error);
+  box-shadow: 0 0 0 1px var(--text-error);
+}
+
 .prisma-duration-stepper {
   display: flex;
   align-items: center;

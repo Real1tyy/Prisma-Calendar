@@ -1059,6 +1059,16 @@
 	}
 }
 
+// Save is refused while the end day is before the start day; show why before they press it.
+.prisma-allday-event-fields input[type="date"][aria-invalid="true"] {
+	&,
+	&:focus,
+	&:focus-visible {
+		border-color: var(--text-error);
+		box-shadow: 0 0 0 1px var(--text-error);
+	}
+}
+
 // All-day Duration (days): − input + in one row
 .prisma-duration-stepper {
 	display: flex;
