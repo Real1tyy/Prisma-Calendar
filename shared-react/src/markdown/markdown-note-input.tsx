@@ -145,7 +145,7 @@ export const MarkdownNoteInput = memo(function MarkdownNoteInput({
 			releaseVimEscape();
 			return;
 		}
-		if (vimScopeRef.current || !app.keymap) return;
+		if (vimScopeRef.current) return;
 		const scope = new Scope(app.scope);
 		scope.register(null, "Escape", () => true);
 		app.keymap.pushScope(scope);
@@ -153,7 +153,7 @@ export const MarkdownNoteInput = memo(function MarkdownNoteInput({
 	}, [app, releaseVimEscape]);
 	const onEditorBlur = useCallback(
 		(e: FocusEvent<HTMLDivElement>) => {
-			if (!e.currentTarget.contains(e.relatedTarget as Node | null)) releaseVimEscape();
+			if (!e.currentTarget.contains(e.relatedTarget)) releaseVimEscape();
 		},
 		[releaseVimEscape]
 	);
