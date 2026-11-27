@@ -181,6 +181,10 @@ export class EventContextMenu {
 						return kind !== "virtual";
 					case "moveToCalendar":
 						return isNormal && !!filePath && this.hasOtherCalendars();
+					case "continueStopwatch":
+						// Continuing needs a timed start to count from, and the tracked
+						// event already offers Stop stopwatch in its place.
+						return isNormal && !event.allDay && !MinimizedModalManager.isTrackingFile(filePath);
 					case "triggerStopwatch":
 					case "assignCategories":
 					case "assignPrerequisites":
@@ -343,6 +347,13 @@ export class EventContextMenu {
 				icon: "timer",
 				section: "edit",
 				onAction: () => void this.triggerStopwatch(this.requireCurrentEvent()),
+			},
+			{
+				id: "continueStopwatch",
+				label: CONTEXT_MENU_BUTTON_LABELS.continueStopwatch,
+				icon: "play",
+				section: "edit",
+				onAction: () => void this.continueStopwatch(this.requireCurrentEvent()),
 			},
 			{
 				id: "assignCategories",
@@ -924,6 +935,16 @@ export class EventContextMenu {
 				return;
 			}
 			MinimizedModalManager.startStopwatchSession(this.app, this.bundle, event);
+		});
+	}
+
+	private async continueStopwatch(event: CalendarEventInfo): Promise<void> {
+		if (!this.bundle.settingsStore.currentSettings.showStopwatch) {
+			new Notice("Enable time tracker in settings to use this action");
+			return;
+		}
+		await this.withFilePath(event, "continue stopwatch", () => {
+			MinimizedModalManager.continueStopwatchSession(this.app, this.bundle, event);
 		});
 	}
 

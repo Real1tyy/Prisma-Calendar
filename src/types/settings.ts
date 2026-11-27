@@ -30,7 +30,6 @@ import {
 	computeNotificationSystemPropKeys,
 	computeSystemPropKeys,
 } from "../utils/frontmatter/classifications";
-import { REFLECTION_SCOPE_LABELS, ReflectionScopeSchema } from "../utils/reflection/reflection-navigation";
 import { AI_DEFAULTS } from "./ai";
 import { CalDAVSettingsSchema, ICSSubscriptionSettingsSchema } from "./integrations";
 import {
@@ -44,7 +43,7 @@ import {
 	LOCALE_KEYS,
 	LOCALE_OPTIONS,
 	TEXT_CONTRAST_MODE_OPTIONS,
-	ToolbarButtonListSchema,
+	ToolbarButtonSchema,
 } from "./view";
 
 // Use library's HolidayType definition
@@ -103,8 +102,15 @@ const GeneralSettingsSchema = z
 			.boolean()
 			.catch(true)
 			.describe(
-				"Display a duration field in the event creation/edit modal for quick editing — minutes for timed events, days for all-day events. Changes to duration automatically update the end, and vice versa."
+				"Display a duration in minutes field in the event creation/edit modal for quick editing. Changes to duration automatically update the end date, and vice versa."
 			),
+		showStopwatch: z
+			.boolean()
+			.catch(true)
+			.describe(
+				"Track time on an event: Trigger stopwatch and Continue stopwatch in the event context menu, a live session button in the view header, and the Active Session modal. Start fills the start date, stop fills the end date, and break time is tracked automatically."
+			)
+			.meta({ title: "Enable time tracker" }),
 		stopwatchColor: ColorSchema.catch("#22c55e")
 			.describe("Color of the active session button in the view header and of the ring around the tracked event")
 			.meta({ title: "Tracking color", widget: "color" }),
@@ -124,35 +130,6 @@ const GeneralSettingsSchema = z
 				"Add Prisma actions (edit, time tracker, mark done, skip) to Obsidian's own right-click menu for notes that are events in this planning system. Notes that aren't events are never touched."
 			)
 			.meta({ title: "Show event actions in the file menu" }),
-		showUntrackedSidebar: z
-			.boolean()
-			.catch(true)
-			.describe(
-				"Show the untracked events panel in a sidebar while this calendar, or a Bases calendar set to it, is open. It is removed when you switch to anything else."
-			)
-			.meta({ title: "Show untracked events sidebar" }),
-		untrackedSidebarPlacement: z
-			.enum(["left", "right"])
-			.catch("right")
-			.describe("Which sidebar the untracked events panel appears in. Changes apply immediately.")
-			.meta({
-				title: "Sidebar placement",
-				enumLabels: { left: "Left sidebar", right: "Right sidebar" },
-			}),
-		untrackedGroupByProperty: z
-			.string()
-			.catch("")
-			.describe(
-				"Group the untracked events panel by this frontmatter property (for example Status). Dragging an event onto another group writes that group's value. Leave empty for one list."
-			)
-			.meta({ title: "Group by property", placeholder: "e.g., Status" }),
-		untrackedGroupValues: z
-			.array(z.string())
-			.catch([])
-			.describe(
-				"Comma-separated values always shown as groups, in this order, even when empty — so you can drag events onto them. Other values found in your notes follow."
-			)
-			.meta({ title: "Group values" }),
 		locale: z
 			.enum(LOCALE_KEYS)
 			.catch("en")
@@ -683,9 +660,7 @@ const CalendarSettingsSchema = z
 		zoomLevels: z
 			.array(z.number().int().min(1).max(60))
 			.catch([1, 2, 3, 5, 10, 15, 20, 30, 45, 60])
-			.describe(
-				"Available zoom levels for Ctrl+scroll and pinch zooming. Enter comma-separated values (1-60 minutes each)"
-			)
+			.describe("Available zoom levels for Ctrl+scroll zooming. Enter comma-separated values (1-60 minutes each)")
 			.meta({ title: "Zoom levels (minutes)", placeholder: "5, 10, 15, 30, 60" }),
 		density: z
 			.enum(["comfortable", "compact"])
@@ -782,8 +757,8 @@ const CalendarSettingsSchema = z
 			.catch(600)
 			.describe("Delay in milliseconds before scrolling when dragging events near the edge"),
 		batchActionButtons: z.array(BatchActionButtonSchema).catch([...DEFAULT_BATCH_ACTION_BUTTONS]), // Which batch action buttons to show in batch selection mode toolbar
-		toolbarButtons: ToolbarButtonListSchema.catch([...DEFAULT_TOOLBAR_BUTTONS]), // Which buttons to show in the calendar toolbar (desktop)
-		mobileToolbarButtons: ToolbarButtonListSchema.catch([...DEFAULT_TOOLBAR_BUTTONS]), // Which buttons to show in the calendar toolbar (mobile)
+		toolbarButtons: z.array(ToolbarButtonSchema).catch([...DEFAULT_TOOLBAR_BUTTONS]), // Which buttons to show in the calendar toolbar (desktop)
+		mobileToolbarButtons: z.array(ToolbarButtonSchema).catch([...DEFAULT_TOOLBAR_BUTTONS]), // Which buttons to show in the calendar toolbar (mobile)
 		stickyDayHeaders: z
 			.boolean()
 			.catch(true)
@@ -798,9 +773,7 @@ const CalendarSettingsSchema = z
 			.min(30)
 			.max(500)
 			.catch(75)
-			.describe(
-				"Maximum height in pixels for each all-day event in the weekly and daily views before its content scrolls"
-			),
+			.describe("Maximum height in pixels for all-day events section before overflow"),
 		autoAssignCategoryByName: z
 			.boolean()
 			.catch(true)
@@ -831,25 +804,6 @@ const CalendarSettingsSchema = z
 		categoryAssignmentPresets: z.array(CategoryAssignmentPresetSchema).catch([]), // Custom category assignment rules based on event name
 		activeTab: TabbedContainerStateSchema.optional().catch(undefined), // Persisted tab state (active tab, visibility, order)
 		pageHeaderState: PageHeaderStateSchema.optional().catch(undefined), // Persisted page header button state
-		reflectionDefaultScope: ReflectionScopeSchema.catch("both")
-			.describe(
-				"Which events the Reflection tab steps through when it opens. Switching it in the tab lasts until you close the view."
-			)
-			.meta({ title: "Reflection tab: default events", enumLabels: REFLECTION_SCOPE_LABELS }),
-		reflectionCollapseDisplayProperties: z
-			.boolean()
-			.catch(false)
-			.describe(
-				"Start the Properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view."
-			)
-			.meta({ title: "Reflection tab: collapse properties" }),
-		reflectionCollapseOtherProperties: z
-			.boolean()
-			.catch(true)
-			.describe(
-				"Start the Other properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view."
-			)
-			.meta({ title: "Reflection tab: collapse other properties" }),
 		contextMenuItems: z.array(ContextMenuItemSchema).catch([...DEFAULT_CONTEXT_MENU_ITEMS]), // Legacy: simple list of enabled item IDs (kept for backward compatibility)
 		contextMenuState: ContextMenuStateSchema.optional().catch(undefined), // Persisted context menu state (order, renames, icons, colors)
 		ganttContextMenuState: ContextMenuStateSchema.optional().catch(undefined), // Persisted gantt bar context menu state
@@ -979,7 +933,7 @@ const RulesSettingsSchema = z
 			.array(z.string())
 			.catch([])
 			.describe(
-				"JavaScript expressions to filter events, including virtual events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter."
+				"JavaScript expressions to filter events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter. Note: Expect a brief lag when applying changes as it triggers full re-indexing."
 			),
 		untrackedFilterExpressions: z
 			.array(z.string())

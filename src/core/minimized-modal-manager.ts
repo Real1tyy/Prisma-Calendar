@@ -1,4 +1,10 @@
-import { ensureISOSuffix, formatMsToHHMMSS, formatMsToMMSS, toLocalISOString } from "@real1ty/obsidian-plugins";
+import {
+	ensureISOSuffix,
+	formatMsToHHMMSS,
+	formatMsToMMSS,
+	parseAsLocalDate,
+	toLocalISOString,
+} from "@real1ty/obsidian-plugins";
 import { Notice, TFile, type App } from "obsidian";
 import { BehaviorSubject, type Observable, type Subscription } from "rxjs";
 
@@ -405,6 +411,32 @@ class MinimizedModalManagerClass {
 	 *  - leaves the stopwatch running until the user stops & saves
 	 */
 	startStopwatchSession(app: App, bundle: CalendarBundle, eventData: EventModalData): void {
+		const now = new Date();
+		this.beginSession(app, bundle, eventData, now, new Date(now.getTime() + 5 * 60 * 1000));
+		new Notice("Time tracker started");
+	}
+
+	/**
+	 * Resume tracking an event from its existing Start Date instead of resetting
+	 * it to now — the elapsed time counts from the original start, and End moves
+	 * to now only if it is already in the past. Existing break minutes carry over
+	 * and new breaks add to them. An all-day event, one with no start, or one that
+	 * starts in the future has nothing to continue from, so it starts fresh.
+	 */
+	continueStopwatchSession(app: App, bundle: CalendarBundle, eventData: EventModalData): void {
+		const now = new Date();
+		const start = toDate(eventData.start);
+		if (eventData.allDay || !start || start.getTime() > now.getTime()) {
+			this.startStopwatchSession(app, bundle, eventData);
+			return;
+		}
+		const existingEnd = toDate(eventData.end ?? null);
+		const end = existingEnd && existingEnd.getTime() > now.getTime() ? existingEnd : now;
+		this.beginSession(app, bundle, eventData, start, end);
+		new Notice("Time tracker continued");
+	}
+
+	private beginSession(app: App, bundle: CalendarBundle, eventData: EventModalData, start: Date, end: Date): void {
 		this.stopAndSaveCurrentEvent(app, bundle.plugin.calendarBundles);
 
 		const settings = bundle.settingsStore.currentSettings;
@@ -412,21 +444,20 @@ class MinimizedModalManagerClass {
 
 		const derived = deriveEditFormState(app, bundle, eventData);
 		const now = new Date();
-		const end = new Date(now.getTime() + 5 * 60 * 1000);
-		const nowIso = toLocalISOString(now);
+		const startIso = toLocalISOString(start);
 		const endIso = toLocalISOString(end);
 
 		const formState: EventFormState = {
 			...derived.initialState,
 			allDay: false,
-			startDate: formatDateTimeForInput(now),
+			startDate: formatDateTimeForInput(start),
 			endDate: formatDateTimeForInput(end),
 			startDay: "",
 		};
 
 		const stopwatch: StopwatchSnapshot = {
 			state: "running",
-			startTime: now.getTime(),
+			startTime: start.getTime(),
 			sessionStartTime: now.getTime(),
 			breakStartTime: null,
 			totalBreakMs: 0,
@@ -444,17 +475,15 @@ class MinimizedModalManagerClass {
 			categories: formState.categories.join(", "),
 			location: formState.location,
 			participants: formState.participants.join(", "),
-			startDate: nowIso,
+			startDate: startIso,
 			endDate: endIso,
 		};
 
 		this.saveState(state, bundle);
 
 		if (filePath) {
-			void this.writeStopwatchStart(app, filePath, settings, nowIso, endIso);
+			void this.writeStopwatchStart(app, filePath, settings, startIso, endIso);
 		}
-
-		new Notice("Time tracker started");
 	}
 
 	/**
@@ -510,7 +539,7 @@ class MinimizedModalManagerClass {
 		};
 
 		this.saveState(state, bundle);
-		openActiveSessionModal(app, bundle, { focusTitleOnOpen: true });
+		openActiveSessionModal(app, bundle, { focusNotesOnOpen: true });
 	}
 
 	private async writeStopwatchStart(
@@ -557,14 +586,13 @@ class MinimizedModalManagerClass {
 	}
 
 	/**
-	 * Open the dedicated Active Session Modal for the currently running or paused
-	 * stopwatch session (keeping the background session alive), or fall back to
-	 * restoring a draft modal if one is minimized.
+	 * Open the Active Session Modal for the running or paused session, keeping
+	 * the session alive in the background.
 	 */
 	openActiveSession(app: App, calendarBundles: CalendarBundle[]): void {
 		const state = this.getState();
-		if (!state) {
-			new Notice("No active session");
+		if (!state || !this.isSessionActive()) {
+			new Notice("No active time-tracking session");
 			return;
 		}
 
@@ -575,12 +603,7 @@ class MinimizedModalManagerClass {
 			return;
 		}
 
-		if (this.isSessionActive()) {
-			openActiveSessionModal(app, bundle);
-			return;
-		}
-
-		this.openRestoredModal(app, bundle, state);
+		openActiveSessionModal(app, bundle);
 	}
 
 	/**
@@ -828,4 +851,10 @@ function mergeBreakMinutes(current: string, additionalMs: number): string {
 	const base = Number.isFinite(existing) ? existing : 0;
 	const total = Math.round((base + additionalMinutes) * 100) / 100;
 	return total.toString();
+}
+
+function toDate(value: string | Date | null): Date | null {
+	if (value === null) return null;
+	if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+	return parseAsLocalDate(value);
 }

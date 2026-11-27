@@ -1225,12 +1225,6 @@
 										},
 										"type": "object"
 									},
-									"knownTabIds": {
-										"items": {
-											"type": "string"
-										},
-										"type": "array"
-									},
 									"renames": {
 										"additionalProperties": {
 											"type": "string"
@@ -1263,7 +1257,7 @@
 							},
 							"allDayEventHeight": {
 								"default": 75,
-								"description": "Maximum height in pixels for each all-day event in the weekly and daily views before its content scrolls",
+								"description": "Maximum height in pixels for all-day events section before overflow",
 								"maximum": 500,
 								"minimum": 30,
 								"type": "integer"
@@ -2144,7 +2138,7 @@
 							},
 							"filterExpressions": {
 								"default": [],
-								"description": "JavaScript expressions to filter events, including virtual events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.",
+								"description": "JavaScript expressions to filter events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter. Note: Expect a brief lag when applying changes as it triggers full re-indexing.",
 								"items": {
 									"type": "string"
 								},
@@ -2505,7 +2499,8 @@
 									"zoomLevel",
 									"filterPresets",
 									"searchInput",
-									"expressionFilter"
+									"expressionFilter",
+									"untrackedEvents"
 								],
 								"items": {
 									"enum": [
@@ -2516,7 +2511,8 @@
 										"zoomLevel",
 										"filterPresets",
 										"searchInput",
-										"expressionFilter"
+										"expressionFilter",
+										"untrackedEvents"
 									],
 									"type": "string"
 								},
@@ -2688,34 +2684,6 @@
 								"title": "Property order",
 								"type": "array"
 							},
-							"reflectionCollapseDisplayProperties": {
-								"default": false,
-								"description": "Start the Properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.",
-								"title": "Reflection tab: collapse properties",
-								"type": "boolean"
-							},
-							"reflectionCollapseOtherProperties": {
-								"default": true,
-								"description": "Start the Other properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.",
-								"title": "Reflection tab: collapse other properties",
-								"type": "boolean"
-							},
-							"reflectionDefaultScope": {
-								"default": "both",
-								"description": "Which events the Reflection tab steps through when it opens. Switching it in the tab lasts until you close the view.",
-								"enum": [
-									"both",
-									"timed",
-									"allDay"
-								],
-								"enumLabels": {
-									"allDay": "All-day",
-									"both": "Both",
-									"timed": "Timed"
-								},
-								"title": "Reflection tab: default events",
-								"type": "string"
-							},
 							"rruleIdProp": {
 								"default": "RRuleID",
 								"description": "Frontmatter property name for recurring event unique identifier",
@@ -2752,7 +2720,7 @@
 							},
 							"showDurationField": {
 								"default": true,
-								"description": "Display a duration field in the event creation/edit modal for quick editing — minutes for timed events, days for all-day events. Changes to duration automatically update the end, and vice versa.",
+								"description": "Display a duration in minutes field in the event creation/edit modal for quick editing. Changes to duration automatically update the end date, and vice versa.",
 								"type": "boolean"
 							},
 							"showDurationInTitle": {
@@ -2788,10 +2756,10 @@
 								"description": "Display a marker indicator on source recurring events (the original event that generates instances).",
 								"type": "boolean"
 							},
-							"showUntrackedSidebar": {
+							"showStopwatch": {
 								"default": true,
-								"description": "Show the untracked events panel in a sidebar while this calendar, or a Bases calendar set to it, is open. It is removed when you switch to anything else.",
-								"title": "Show untracked events sidebar",
+								"description": "Track time on an event: Trigger stopwatch and Continue stopwatch in the event context menu, a live session button in the view header, and the Active Session modal. Start fills the start date, stop fills the end date, and break time is tracked automatically.",
+								"title": "Enable time tracker",
 								"type": "boolean"
 							},
 							"skipNewlyCreatedNotifications": {
@@ -2977,7 +2945,8 @@
 									"zoomLevel",
 									"filterPresets",
 									"searchInput",
-									"expressionFilter"
+									"expressionFilter",
+									"untrackedEvents"
 								],
 								"items": {
 									"enum": [
@@ -2988,7 +2957,8 @@
 										"zoomLevel",
 										"filterPresets",
 										"searchInput",
-										"expressionFilter"
+										"expressionFilter",
+										"untrackedEvents"
 									],
 									"type": "string"
 								},
@@ -3001,36 +2971,6 @@
 									"type": "string"
 								},
 								"type": "array"
-							},
-							"untrackedGroupByProperty": {
-								"default": "",
-								"description": "Group the untracked events panel by this frontmatter property (for example Status). Dragging an event onto another group writes that group's value. Leave empty for one list.",
-								"placeholder": "e.g., Status",
-								"title": "Group by property",
-								"type": "string"
-							},
-							"untrackedGroupValues": {
-								"default": [],
-								"description": "Comma-separated values always shown as groups, in this order, even when empty — so you can drag events onto them. Other values found in your notes follow.",
-								"items": {
-									"type": "string"
-								},
-								"title": "Group values",
-								"type": "array"
-							},
-							"untrackedSidebarPlacement": {
-								"default": "right",
-								"description": "Which sidebar the untracked events panel appears in. Changes apply immediately.",
-								"enum": [
-									"left",
-									"right"
-								],
-								"enumLabels": {
-									"left": "Left sidebar",
-									"right": "Right sidebar"
-								},
-								"title": "Sidebar placement",
-								"type": "string"
 							},
 							"virtualEventsFileName": {
 								"default": "Virtual Events",
@@ -3065,7 +3005,7 @@
 									45,
 									60
 								],
-								"description": "Available zoom levels for Ctrl+scroll and pinch zooming. Enter comma-separated values (1-60 minutes each)",
+								"description": "Available zoom levels for Ctrl+scroll zooming. Enter comma-separated values (1-60 minutes each)",
 								"items": {
 									"maximum": 60,
 									"minimum": 1,
@@ -3080,14 +3020,11 @@
 							"directory",
 							"defaultDurationMinutes",
 							"showDurationField",
+							"showStopwatch",
 							"stopwatchColor",
 							"stopwatchBreakColor",
 							"showRibbonIcon",
 							"showFileMenuActions",
-							"showUntrackedSidebar",
-							"untrackedSidebarPlacement",
-							"untrackedGroupByProperty",
-							"untrackedGroupValues",
 							"locale",
 							"markPastInstancesAsDone",
 							"virtualEventsFileName",
@@ -3186,9 +3123,6 @@
 							"autoAssignCategoriesOnImport",
 							"titleAutocomplete",
 							"categoryAssignmentPresets",
-							"reflectionDefaultScope",
-							"reflectionCollapseDisplayProperties",
-							"reflectionCollapseOtherProperties",
 							"contextMenuItems",
 							"fileMenuExplorerActions",
 							"fileMenuHeaderActions",
@@ -3966,12 +3900,6 @@
 										},
 										"type": "object"
 									},
-									"knownTabIds": {
-										"items": {
-											"type": "string"
-										},
-										"type": "array"
-									},
 									"renames": {
 										"additionalProperties": {
 											"type": "string"
@@ -4004,7 +3932,7 @@
 							},
 							"allDayEventHeight": {
 								"default": 75,
-								"description": "Maximum height in pixels for each all-day event in the weekly and daily views before its content scrolls",
+								"description": "Maximum height in pixels for all-day events section before overflow",
 								"maximum": 500,
 								"minimum": 30,
 								"type": "integer"
@@ -4885,7 +4813,7 @@
 							},
 							"filterExpressions": {
 								"default": [],
-								"description": "JavaScript expressions to filter events, including virtual events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.",
+								"description": "JavaScript expressions to filter events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter. Note: Expect a brief lag when applying changes as it triggers full re-indexing.",
 								"items": {
 									"type": "string"
 								},
@@ -5246,7 +5174,8 @@
 									"zoomLevel",
 									"filterPresets",
 									"searchInput",
-									"expressionFilter"
+									"expressionFilter",
+									"untrackedEvents"
 								],
 								"items": {
 									"enum": [
@@ -5257,7 +5186,8 @@
 										"zoomLevel",
 										"filterPresets",
 										"searchInput",
-										"expressionFilter"
+										"expressionFilter",
+										"untrackedEvents"
 									],
 									"type": "string"
 								},
@@ -5429,34 +5359,6 @@
 								"title": "Property order",
 								"type": "array"
 							},
-							"reflectionCollapseDisplayProperties": {
-								"default": false,
-								"description": "Start the Properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.",
-								"title": "Reflection tab: collapse properties",
-								"type": "boolean"
-							},
-							"reflectionCollapseOtherProperties": {
-								"default": true,
-								"description": "Start the Other properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.",
-								"title": "Reflection tab: collapse other properties",
-								"type": "boolean"
-							},
-							"reflectionDefaultScope": {
-								"default": "both",
-								"description": "Which events the Reflection tab steps through when it opens. Switching it in the tab lasts until you close the view.",
-								"enum": [
-									"both",
-									"timed",
-									"allDay"
-								],
-								"enumLabels": {
-									"allDay": "All-day",
-									"both": "Both",
-									"timed": "Timed"
-								},
-								"title": "Reflection tab: default events",
-								"type": "string"
-							},
 							"rruleIdProp": {
 								"default": "RRuleID",
 								"description": "Frontmatter property name for recurring event unique identifier",
@@ -5493,7 +5395,7 @@
 							},
 							"showDurationField": {
 								"default": true,
-								"description": "Display a duration field in the event creation/edit modal for quick editing — minutes for timed events, days for all-day events. Changes to duration automatically update the end, and vice versa.",
+								"description": "Display a duration in minutes field in the event creation/edit modal for quick editing. Changes to duration automatically update the end date, and vice versa.",
 								"type": "boolean"
 							},
 							"showDurationInTitle": {
@@ -5529,10 +5431,10 @@
 								"description": "Display a marker indicator on source recurring events (the original event that generates instances).",
 								"type": "boolean"
 							},
-							"showUntrackedSidebar": {
+							"showStopwatch": {
 								"default": true,
-								"description": "Show the untracked events panel in a sidebar while this calendar, or a Bases calendar set to it, is open. It is removed when you switch to anything else.",
-								"title": "Show untracked events sidebar",
+								"description": "Track time on an event: Trigger stopwatch and Continue stopwatch in the event context menu, a live session button in the view header, and the Active Session modal. Start fills the start date, stop fills the end date, and break time is tracked automatically.",
+								"title": "Enable time tracker",
 								"type": "boolean"
 							},
 							"skipNewlyCreatedNotifications": {
@@ -5718,7 +5620,8 @@
 									"zoomLevel",
 									"filterPresets",
 									"searchInput",
-									"expressionFilter"
+									"expressionFilter",
+									"untrackedEvents"
 								],
 								"items": {
 									"enum": [
@@ -5729,7 +5632,8 @@
 										"zoomLevel",
 										"filterPresets",
 										"searchInput",
-										"expressionFilter"
+										"expressionFilter",
+										"untrackedEvents"
 									],
 									"type": "string"
 								},
@@ -5742,36 +5646,6 @@
 									"type": "string"
 								},
 								"type": "array"
-							},
-							"untrackedGroupByProperty": {
-								"default": "",
-								"description": "Group the untracked events panel by this frontmatter property (for example Status). Dragging an event onto another group writes that group's value. Leave empty for one list.",
-								"placeholder": "e.g., Status",
-								"title": "Group by property",
-								"type": "string"
-							},
-							"untrackedGroupValues": {
-								"default": [],
-								"description": "Comma-separated values always shown as groups, in this order, even when empty — so you can drag events onto them. Other values found in your notes follow.",
-								"items": {
-									"type": "string"
-								},
-								"title": "Group values",
-								"type": "array"
-							},
-							"untrackedSidebarPlacement": {
-								"default": "right",
-								"description": "Which sidebar the untracked events panel appears in. Changes apply immediately.",
-								"enum": [
-									"left",
-									"right"
-								],
-								"enumLabels": {
-									"left": "Left sidebar",
-									"right": "Right sidebar"
-								},
-								"title": "Sidebar placement",
-								"type": "string"
 							},
 							"virtualEventsFileName": {
 								"default": "Virtual Events",
@@ -5806,7 +5680,7 @@
 									45,
 									60
 								],
-								"description": "Available zoom levels for Ctrl+scroll and pinch zooming. Enter comma-separated values (1-60 minutes each)",
+								"description": "Available zoom levels for Ctrl+scroll zooming. Enter comma-separated values (1-60 minutes each)",
 								"items": {
 									"maximum": 60,
 									"minimum": 1,

@@ -273,7 +273,6 @@ export type PrismaCalendarGetSettingsOutput = {
 		iconOverrides?: {
 			[k: string]: string;
 		};
-		knownTabIds?: string[];
 		renames?: {
 			[k: string]: string;
 		};
@@ -284,7 +283,7 @@ export type PrismaCalendarGetSettingsOutput = {
 		visibleTabIds?: string[];
 	};
 	/**
-	 * Maximum height in pixels for each all-day event in the weekly and daily views before its content scrolls
+	 * Maximum height in pixels for all-day events section before overflow
 	 */
 	allDayEventHeight: number;
 	/**
@@ -546,7 +545,7 @@ export type PrismaCalendarGetSettingsOutput = {
 		| "navigateToCalendar"
 	)[];
 	/**
-	 * JavaScript expressions to filter events, including virtual events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.
+	 * JavaScript expressions to filter events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter. Note: Expect a brief lag when applying changes as it triggers full re-indexing.
 	 */
 	filterExpressions: string[];
 	filterPresets: {
@@ -667,6 +666,7 @@ export type PrismaCalendarGetSettingsOutput = {
 		| "filterPresets"
 		| "searchInput"
 		| "expressionFilter"
+		| "untrackedEvents"
 	)[];
 	monthEvenColor: string;
 	monthEventTimeDisplay: EventTimeInMonthViews;
@@ -729,9 +729,6 @@ export type PrismaCalendarGetSettingsOutput = {
 	 */
 	propagateFrontmatterToNameSeries: boolean;
 	propertyOrder: PropertyOrder;
-	reflectionCollapseDisplayProperties: ReflectionTabCollapseProperties;
-	reflectionCollapseOtherProperties: ReflectionTabCollapseOtherProperties;
-	reflectionDefaultScope: ReflectionTabDefaultEvents;
 	rruleIdProp: RRuleIDProperty;
 	rruleProp: RRuleProperty;
 	rruleSpecProp: RRuleSpecificationProperty;
@@ -745,7 +742,7 @@ export type PrismaCalendarGetSettingsOutput = {
 	 */
 	showDecimalHours: boolean;
 	/**
-	 * Display a duration field in the event creation/edit modal for quick editing — minutes for timed events, days for all-day events. Changes to duration automatically update the end, and vice versa.
+	 * Display a duration in minutes field in the event creation/edit modal for quick editing. Changes to duration automatically update the end date, and vice versa.
 	 */
 	showDurationField: boolean;
 	showDurationInTitle: ShowDurationInEventTitle;
@@ -763,7 +760,7 @@ export type PrismaCalendarGetSettingsOutput = {
 	 * Display a marker indicator on source recurring events (the original event that generates instances).
 	 */
 	showSourceRecurringMarker: boolean;
-	showUntrackedSidebar: ShowUntrackedEventsSidebar;
+	showStopwatch: EnableTimeTracker;
 	skipNewlyCreatedNotifications: SkipNewlyCreatedEvents;
 	/**
 	 * Frontmatter property name to hide events from the planning system (when set to true)
@@ -839,14 +836,12 @@ export type PrismaCalendarGetSettingsOutput = {
 		| "filterPresets"
 		| "searchInput"
 		| "expressionFilter"
+		| "untrackedEvents"
 	)[];
 	/**
 	 * JavaScript expressions to filter untracked events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.
 	 */
 	untrackedFilterExpressions: string[];
-	untrackedGroupByProperty: GroupByProperty;
-	untrackedGroupValues: GroupValues;
-	untrackedSidebarPlacement: SidebarPlacement;
 	/**
 	 * File name for the virtual events storage file (without .md extension)
 	 */
@@ -1065,18 +1060,6 @@ export type ShowCurrentTimeIndicator = boolean;
  */
 export type PropertyOrder = string[];
 /**
- * Start the Properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.
- */
-export type ReflectionTabCollapseProperties = boolean;
-/**
- * Start the Other properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.
- */
-export type ReflectionTabCollapseOtherProperties = boolean;
-/**
- * Which events the Reflection tab steps through when it opens. Switching it in the tab lasts until you close the view.
- */
-export type ReflectionTabDefaultEvents = "both" | "timed" | "allDay";
-/**
  * Frontmatter property name for recurring event unique identifier
  */
 export type RRuleIDProperty = string;
@@ -1105,9 +1088,9 @@ export type ShowOverflowColorDots = boolean;
  */
 export type ShowEventActionsInTheFileMenu = boolean;
 /**
- * Show the untracked events panel in a sidebar while this calendar, or a Bases calendar set to it, is open. It is removed when you switch to anything else.
+ * Track time on an event: Trigger stopwatch and Continue stopwatch in the event context menu, a live session button in the view header, and the Active Session modal. Start fills the start date, stop fills the end date, and break time is tracked automatically.
  */
-export type ShowUntrackedEventsSidebar = boolean;
+export type EnableTimeTracker = boolean;
 /**
  * Automatically mark events as notified if they were created within the last minute. Prevents notifications for events created via Create Event, Stopwatch, or other creation methods.
  */
@@ -1155,18 +1138,6 @@ export type SyncedNoteNaming = "uid" | "zettel";
  */
 export type EventTimeInWeekDayViews = "normal" | "small" | "hidden" | "auto";
 /**
- * Group the untracked events panel by this frontmatter property (for example Status). Dragging an event onto another group writes that group's value. Leave empty for one list.
- */
-export type GroupByProperty = string;
-/**
- * Comma-separated values always shown as groups, in this order, even when empty — so you can drag events onto them. Other values found in your notes follow.
- */
-export type GroupValues = string[];
-/**
- * Which sidebar the untracked events panel appears in. Changes apply immediately.
- */
-export type SidebarPlacement = "left" | "right";
-/**
  * Percentage of each Week view day column kept empty on the right, beside its events. Click it to create a new event at that time, even when events already fill the slot. Set 0 to disable.
  */
 export type WeekViewCreateGutter = number;
@@ -1175,7 +1146,7 @@ export type WeekViewCreateGutter = number;
  */
 export type ZettelIDProperty = string;
 /**
- * Available zoom levels for Ctrl+scroll and pinch zooming. Enter comma-separated values (1-60 minutes each)
+ * Available zoom levels for Ctrl+scroll zooming. Enter comma-separated values (1-60 minutes each)
  */
 export type ZoomLevelsMinutes = number[];
 export interface PrismaCalendarGetStatisticsInput {
@@ -1497,18 +1468,6 @@ export type PrismaCalendarToggleSkipOutput = boolean;
  */
 
 /**
- * Start the Properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.
- */
-
-/**
- * Start the Other properties section of each Reflection card collapsed. Opening or closing it in the tab lasts until you close the view.
- */
-
-/**
- * Which events the Reflection tab steps through when it opens. Switching it in the tab lasts until you close the view.
- */
-
-/**
  * Frontmatter property name for recurring event unique identifier
  */
 
@@ -1537,7 +1496,7 @@ export type PrismaCalendarToggleSkipOutput = boolean;
  */
 
 /**
- * Show the untracked events panel in a sidebar while this calendar, or a Bases calendar set to it, is open. It is removed when you switch to anything else.
+ * Track time on an event: Trigger stopwatch and Continue stopwatch in the event context menu, a live session button in the view header, and the Active Session modal. Start fills the start date, stop fills the end date, and break time is tracked automatically.
  */
 
 /**
@@ -1581,18 +1540,6 @@ export type PrismaCalendarToggleSkipOutput = boolean;
  */
 
 /**
- * Group the untracked events panel by this frontmatter property (for example Status). Dragging an event onto another group writes that group's value. Leave empty for one list.
- */
-
-/**
- * Comma-separated values always shown as groups, in this order, even when empty — so you can drag events onto them. Other values found in your notes follow.
- */
-
-/**
- * Which sidebar the untracked events panel appears in. Changes apply immediately.
- */
-
-/**
  * Percentage of each Week view day column kept empty on the right, beside its events. Click it to create a new event at that time, even when events already fill the slot. Set 0 to disable.
  */
 
@@ -1601,7 +1548,7 @@ export type PrismaCalendarToggleSkipOutput = boolean;
  */
 
 /**
- * Available zoom levels for Ctrl+scroll and pinch zooming. Enter comma-separated values (1-60 minutes each)
+ * Available zoom levels for Ctrl+scroll zooming. Enter comma-separated values (1-60 minutes each)
  */
 
 export interface PrismaCalendarUpdateSettingsInput {
@@ -1637,7 +1584,6 @@ export interface PrismaCalendarUpdateSettingsInput {
 			iconOverrides?: {
 				[k: string]: string;
 			};
-			knownTabIds?: string[];
 			renames?: {
 				[k: string]: string;
 			};
@@ -1648,7 +1594,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 			visibleTabIds?: string[];
 		};
 		/**
-		 * Maximum height in pixels for each all-day event in the weekly and daily views before its content scrolls
+		 * Maximum height in pixels for all-day events section before overflow
 		 */
 		allDayEventHeight?: number;
 		/**
@@ -1910,7 +1856,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 			| "navigateToCalendar"
 		)[];
 		/**
-		 * JavaScript expressions to filter events, including virtual events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.
+		 * JavaScript expressions to filter events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter. Note: Expect a brief lag when applying changes as it triggers full re-indexing.
 		 */
 		filterExpressions?: string[];
 		filterPresets?: {
@@ -2031,6 +1977,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 			| "filterPresets"
 			| "searchInput"
 			| "expressionFilter"
+			| "untrackedEvents"
 		)[];
 		monthEvenColor?: string;
 		monthEventTimeDisplay?: EventTimeInMonthViews;
@@ -2093,9 +2040,6 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 */
 		propagateFrontmatterToNameSeries?: boolean;
 		propertyOrder?: PropertyOrder;
-		reflectionCollapseDisplayProperties?: ReflectionTabCollapseProperties;
-		reflectionCollapseOtherProperties?: ReflectionTabCollapseOtherProperties;
-		reflectionDefaultScope?: ReflectionTabDefaultEvents;
 		rruleIdProp?: RRuleIDProperty;
 		rruleProp?: RRuleProperty;
 		rruleSpecProp?: RRuleSpecificationProperty;
@@ -2109,7 +2053,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 */
 		showDecimalHours?: boolean;
 		/**
-		 * Display a duration field in the event creation/edit modal for quick editing — minutes for timed events, days for all-day events. Changes to duration automatically update the end, and vice versa.
+		 * Display a duration in minutes field in the event creation/edit modal for quick editing. Changes to duration automatically update the end date, and vice versa.
 		 */
 		showDurationField?: boolean;
 		showDurationInTitle?: ShowDurationInEventTitle;
@@ -2127,7 +2071,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 * Display a marker indicator on source recurring events (the original event that generates instances).
 		 */
 		showSourceRecurringMarker?: boolean;
-		showUntrackedSidebar?: ShowUntrackedEventsSidebar;
+		showStopwatch?: EnableTimeTracker;
 		skipNewlyCreatedNotifications?: SkipNewlyCreatedEvents;
 		/**
 		 * Frontmatter property name to hide events from the planning system (when set to true)
@@ -2203,14 +2147,12 @@ export interface PrismaCalendarUpdateSettingsInput {
 			| "filterPresets"
 			| "searchInput"
 			| "expressionFilter"
+			| "untrackedEvents"
 		)[];
 		/**
 		 * JavaScript expressions to filter untracked events (one per line). Changes apply when you click outside or press Ctrl/Cmd+Enter.
 		 */
 		untrackedFilterExpressions?: string[];
-		untrackedGroupByProperty?: GroupByProperty;
-		untrackedGroupValues?: GroupValues;
-		untrackedSidebarPlacement?: SidebarPlacement;
 		/**
 		 * File name for the virtual events storage file (without .md extension)
 		 */
