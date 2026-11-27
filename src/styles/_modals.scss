@@ -1595,7 +1595,6 @@
 	.prisma-active-session-notes {
 		flex: 1;
 		height: auto;
-		resize: none;
 	}
 }
 
@@ -1606,6 +1605,8 @@
 		height: 100%;
 	}
 
+	.prisma-note-content-section .prisma-markdown-note-input-editor,
+	.prisma-note-content-section .prisma-markdown-note-input-raw,
 	.prisma-note-content-section textarea {
 		min-height: 50vh;
 	}

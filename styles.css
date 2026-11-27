@@ -4345,7 +4345,6 @@ button[class*=prisma-]:focus-visible {
 .prisma-modal-enlarged.prisma-active-session-modal .prisma-active-session-notes {
   flex: 1;
   height: auto;
-  resize: none;
 }
 
 .prisma-modal-enlarged.prisma-event-modal .modal-content,
@@ -4353,6 +4352,8 @@ button[class*=prisma-]:focus-visible {
   max-height: none;
   height: 100%;
 }
+.prisma-modal-enlarged.prisma-event-modal .prisma-note-content-section .prisma-markdown-note-input-editor,
+.prisma-modal-enlarged.prisma-event-modal .prisma-note-content-section .prisma-markdown-note-input-raw,
 .prisma-modal-enlarged.prisma-event-modal .prisma-note-content-section textarea {
   min-height: 50vh;
 }
