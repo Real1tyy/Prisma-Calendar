@@ -19,7 +19,6 @@ import { isTypingTarget } from "../../hooks/keyboard/is-typing-target";
 import { useInjectedStyles } from "../../hooks/styles/use-styles";
 import { ContextMenu } from "../../menus/context-menu";
 import type { ContextMenuItemDef } from "../../menus/types";
-import { useMobileCollapse } from "../../mobile/use-mobile-collapse";
 import { ObsidianIcon } from "../../primitives/atoms/obsidian-icon";
 import { appearanceStyle, type Appearance } from "../../utils/appearance";
 import { cx } from "../../utils/cx";
@@ -35,6 +34,7 @@ import {
 	type TabDefinition,
 	type TabEntry,
 } from "./types";
+import { useMobileTabBarCollapse } from "./use-mobile-tab-bar-collapse";
 import { useTabbedContainer } from "./use-tabbed-container";
 
 export const TabbedContainer = memo(function TabbedContainer({
@@ -77,7 +77,7 @@ export const TabbedContainer = memo(function TabbedContainer({
 		collapsed: tabBarCollapsed,
 		setCollapsed: setTabBarCollapsed,
 		toggle: toggleTabBar,
-	} = useMobileCollapse({
+	} = useMobileTabBarCollapse({
 		storageKey: tabBarCollapseStorageKey ?? `${cssPrefix}tab-bar-collapsed`,
 		enabled: collapseTabBarOnMobile,
 	});
@@ -197,7 +197,7 @@ export const TabbedContainer = memo(function TabbedContainer({
 	// skip the portal and render the bar inline in the content pane, where it gets
 	// the full pane width for its one row (overflow goes behind `⋯`). Reactive, so
 	// rotating or resizing across the breakpoint moves the bar to the right place.
-	// `isNarrow` comes from useMobileCollapse above — one media subscription
+	// `isNarrow` comes from useMobileTabBarCollapse above — one media subscription
 	// answers both "portal or inline?" and "collapsible?".
 	const tabBarRendered = useTabBarPortal(
 		tabBar,
