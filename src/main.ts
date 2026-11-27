@@ -56,6 +56,7 @@ import { CustomCalendarSettingsSchema, type PrismaCalendarSettingsStore } from "
 import { type CalDAVAccount, type ICSSubscription } from "./types/integrations";
 import { migrateSettings } from "./utils/calendar/migrations";
 import { createDefaultCalendarConfig } from "./utils/calendar/settings";
+import { isPrismaSurface } from "./utils/prisma-surface";
 
 export default class CustomCalendarPlugin extends Plugin {
 	readonly changelogContent: string = CHANGELOG_CONTENT;
@@ -146,10 +147,10 @@ export default class CustomCalendarPlugin extends Plugin {
 		}
 
 		this.register(await registerPrismaLogoIcon());
-		// Every Prisma surface (views, modals, the session control) carries a `prisma-` class.
+		// Every field in Prisma's own UI gets the hide-keyboard button on mobile.
 		this.register(
 			mountMobileKeyboardDismiss(this.app, {
-				isInScope: (el) => el.closest('[class*="prisma-"]') !== null,
+				isInScope: isPrismaSurface,
 				cssPrefix: CSS_PREFIX,
 			})
 		);
