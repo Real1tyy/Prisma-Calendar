@@ -109,6 +109,7 @@ export const COMMAND_KEYS = [
 	"RESTORE_FEEDBACK_REPORT",
 	"CAPTURE_INTO_FEEDBACK_REPORT",
 	"OPEN_DOCTOR",
+	"COPY_DEBUG_BUNDLE",
 ] as const;
 
 export type CommandKey = (typeof COMMAND_KEYS)[number];

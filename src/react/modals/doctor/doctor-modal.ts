@@ -1,4 +1,5 @@
-import { showDoctorReactModal } from "@real1ty/obsidian-plugins-react";
+import { DOCTOR_COPY, showDoctorReactModal } from "@real1ty/obsidian-plugins-react";
+import { Notice } from "obsidian";
 
 import { CSS_PREFIX, settingsDocUrl } from "../../../constants";
 import { openPrismaBugReport } from "../../../core/api/feedback";
@@ -28,4 +29,19 @@ export function openPrismaDoctor(plugin: CustomCalendarPlugin): void {
 		// that quietly carries a stale diagnosis is worse than one that has none.
 		onCreateBugReport: () => openPrismaBugReport(plugin),
 	});
+}
+
+/**
+ * Puts the Doctor's redacted debug bundle (health checks plus recent logs) on the
+ * clipboard in one step, so a phone user can paste it without opening anything.
+ * Same text as the Doctor's Copy debug, built at the moment the command runs.
+ */
+export async function copyPrismaDebugBundle(plugin: CustomCalendarPlugin): Promise<void> {
+	try {
+		const text = buildPrismaDebugText(plugin, createPrismaHealthChecks(plugin).run(), false);
+		await navigator.clipboard.writeText(text);
+		new Notice(DOCTOR_COPY.copySuccess);
+	} catch {
+		new Notice(DOCTOR_COPY.copyFailure);
+	}
 }
