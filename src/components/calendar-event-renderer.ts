@@ -205,7 +205,7 @@ export function renderEventContent(arg: EventContentArg, context: EventRenderCon
 	if (filePath) container.setAttribute(CONNECTION_PATH_ATTR, filePath);
 
 	const displayData = event.extendedProps["frontmatterDisplayData"] as Record<string, unknown> | undefined;
-	const isSourceRecurring = displayData?.[settings.rruleProp];
+	const isSourceRecurring = Boolean(displayData?.[settings.rruleProp]);
 	const isPhysicalRecurring = hasPhysicalRecurringSourceLink(displayData, settings);
 	const holiday = isHolidayEvent(event);
 
