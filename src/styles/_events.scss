@@ -351,14 +351,11 @@
 		flex-direction: column;
 	}
 
+	// Never cap the harness: FullCalendar stacks each event at the harness's measured
+	// height, so a harness shorter than its event lets the next event slide under it.
+	// The all-day height cap lives on the event itself (`_time-grid.scss`).
 	.fc-daygrid-event-harness {
 		min-height: auto;
-
-		// All-day-event harness height — `--all-day-event-height` is set by the
-		// plugin only in views that render an all-day section, so this is a
-		// no-op elsewhere. Keeping it here keeps a single source of truth.
-		max-height: var(--all-day-event-height, 75px);
-		overflow: visible;
 	}
 
 	// Month view specific styling - desktop defaults

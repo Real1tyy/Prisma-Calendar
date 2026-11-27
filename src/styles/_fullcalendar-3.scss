@@ -383,17 +383,7 @@
 
 // "+more" popover — every hidden event stacked in normal flow, each chip as
 // tall as its own content.
-//
-// The container-wide `--all-day-event-height` harness clamp must not reach in
-// here: the popover shows the frontmatter property pills that the month grid
-// hides, so a clamped harness leaves the taller chip spilling (it is
-// `overflow: visible`) over the one below it.
 .prisma-calendar-container .fc-popover .fc-popover-body {
-	.fc-daygrid-event-harness {
-		max-height: none;
-		overflow: visible;
-	}
-
 	.fc-daygrid-event {
 		display: flex;
 		flex-direction: column;

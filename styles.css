@@ -476,8 +476,6 @@ button[class*=prisma-]:focus-visible {
 }
 .prisma-calendar-container .fc-daygrid-event-harness {
   min-height: auto;
-  max-height: var(--all-day-event-height, 75px);
-  overflow: visible;
 }
 .prisma-calendar-container .fc-daygrid-event .prisma-fc-event-content-wrapper {
   padding: 4px 6px;
@@ -859,11 +857,11 @@ button[class*=prisma-]:focus-visible {
   border-width: 0;
   padding: 0;
 }
-.prisma-calendar-container .fc-daygrid-block-event {
+.prisma-calendar-container .fc-timegrid .fc-daygrid-block-event {
   max-height: var(--all-day-event-height, 75px);
   overflow: visible;
 }
-.prisma-calendar-container .fc-daygrid-block-event .fc-event-main {
+.prisma-calendar-container .fc-timegrid .fc-daygrid-block-event .fc-event-main {
   overflow: hidden auto;
   max-height: inherit;
 }
@@ -1194,10 +1192,6 @@ button[class*=prisma-]:focus-visible {
     width: 12px;
     height: 12px;
   }
-}
-.prisma-calendar-container .fc-popover .fc-popover-body .fc-daygrid-event-harness {
-  max-height: none;
-  overflow: visible;
 }
 .prisma-calendar-container .fc-popover .fc-popover-body .fc-daygrid-event {
   display: flex;

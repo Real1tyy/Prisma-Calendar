@@ -82,9 +82,10 @@
 		padding: 0;
 	}
 
-	// All-day event harness sizing lives in `_events.scss` (single source of
-	// truth for `.prisma-calendar-container .fc-daygrid-event-harness`).
-	.fc-daygrid-block-event {
+	// The all-day event height setting caps the events of the week/day all-day
+	// strip only — scoped to `.fc-timegrid` so it reaches neither month/year cells
+	// nor the "+more" popover (mounted beside the view, not inside it).
+	.fc-timegrid .fc-daygrid-block-event {
 		max-height: var(--all-day-event-height, 75px);
 		// The inner content owns scrolling; a card scrollbar intercepts the
 		// horizontal resize handles and turns a resize into an event drag.
