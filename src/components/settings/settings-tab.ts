@@ -6,6 +6,7 @@ import { CSS_PREFIX } from "../../constants";
 import { PRISMA_LOGO_ICON } from "../../core/brand-icon";
 import type CustomCalendarPlugin from "../../main";
 import { SettingsRoot } from "../../react/settings/settings-root";
+import { markPrismaSurface } from "../../utils/prisma-surface";
 
 export class CustomCalendarSettingsTab extends PluginSettingTab {
 	plugin: CustomCalendarPlugin;
@@ -15,6 +16,7 @@ export class CustomCalendarSettingsTab extends PluginSettingTab {
 		super(app, plugin);
 		this.plugin = plugin;
 		this.icon = PRISMA_LOGO_ICON;
+		markPrismaSurface(this.containerEl);
 
 		this.plugin.licenseManager.status$.subscribe(() => {
 			if (this.containerEl.isShown()) {
