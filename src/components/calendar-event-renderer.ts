@@ -212,7 +212,7 @@ export function renderEventContent(arg: EventContentArg, context: EventRenderCon
 	const { userIcon, integrationIcon } = getEventIcon(event, settings, calendarIconCache);
 
 	const hasRecurringMarker =
-		(isSourceRecurring && settings.showSourceRecurringMarker) ||
+		(Boolean(isSourceRecurring) && settings.showSourceRecurringMarker) ||
 		(isPhysicalRecurring && settings.showPhysicalRecurringMarker);
 
 	if (userIcon || hasRecurringMarker || integrationIcon || holiday) {
