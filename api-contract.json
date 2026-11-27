@@ -1263,7 +1263,7 @@
 							},
 							"allDayEventHeight": {
 								"default": 75,
-								"description": "Maximum height in pixels for all-day events section before overflow",
+								"description": "Maximum height in pixels for each all-day event in the weekly and daily views before its content scrolls",
 								"maximum": 500,
 								"minimum": 30,
 								"type": "integer"
@@ -3968,7 +3968,7 @@
 							},
 							"allDayEventHeight": {
 								"default": 75,
-								"description": "Maximum height in pixels for all-day events section before overflow",
+								"description": "Maximum height in pixels for each all-day event in the weekly and daily views before its content scrolls",
 								"maximum": 500,
 								"minimum": 30,
 								"type": "integer"
