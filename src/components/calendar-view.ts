@@ -80,6 +80,7 @@ import {
 	resolveDayMaxEvents,
 	type AllDayMode,
 } from "../utils/calendar/all-day-mode";
+import { shouldCalendarTakeFocus } from "../utils/calendar/calendar-focus";
 import {
 	edgeScrollDirection,
 	shouldPageOnDrag,
@@ -3126,12 +3127,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.hostEl.addEventListener("keydown", keydownHandler);
 
 		this.hostEl.addEventListener("click", (e: MouseEvent) => {
-			// Don't steal focus from input elements
-			const target = e.target as HTMLElement;
-			if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT") {
-				return;
-			}
-			this.hostEl.focus();
+			if (shouldCalendarTakeFocus(e.target)) this.hostEl.focus();
 		});
 
 		// Register cleanup
