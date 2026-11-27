@@ -185,7 +185,8 @@ export const MarkdownNoteInput = memo(function MarkdownNoteInput({
 				<div
 					ref={editorHostRef}
 					className={cls("editor")}
-					style={{ minHeight }}
+					// The editable element inside sizes itself from this; see the styles.
+					style={{ [`--${cls("")}-min-height`]: minHeight }}
 					onPointerUp={reclaimFocus}
 					onKeyUp={syncVimEscape}
 					onFocus={syncVimEscape}
