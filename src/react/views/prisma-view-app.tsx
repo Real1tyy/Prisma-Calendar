@@ -50,6 +50,21 @@ const DEFAULT_VISIBLE_TAB_IDS: readonly string[] = [
 	"dashboard",
 ];
 
+// Every tab that shipped before saved layouts recorded `knownTabIds`. A layout
+// saved earlier has seen these; any default-visible tab outside this list is
+// new to it and gets appended. Never add a tab here — new tabs are detected.
+const TABS_BEFORE_NEW_TAB_TRACKING: readonly string[] = [
+	"calendar",
+	"timeline",
+	"heatmap",
+	"gantt",
+	"daily-stats",
+	"monthly-calendar-stats",
+	"dual-daily",
+	"dashboard",
+	"heatmap-monthly-stats",
+];
+
 export interface PrismaViewRef {
 	calendarComponent: CalendarComponent | null;
 	tabbedHandle: TabbedContainerHandle | null;
@@ -275,6 +290,7 @@ function setupTabbedContainer({
 			app,
 			...(savedState ? { currentState: savedState } : {}),
 			defaults: defaultState,
+			baselineTabIds: TABS_BEFORE_NEW_TAB_TRACKING,
 			onStateChange: (state) => {
 				void bundle.settingsStore.updateSettings((s) => ({ ...s, activeTab: state }));
 				const handle = tabbedHandleRef.current;
