@@ -167,7 +167,7 @@ export function buildSharedEventContent(
 		const event = arg.event;
 		const settings = deps.bundle.settingsStore.currentSettings;
 		const displayData = parseFCExtendedProps(event).frontmatterDisplayData;
-		const isSourceRecurring = Boolean(displayData[settings.rruleProp]);
+		const isSourceRecurring = displayData[settings.rruleProp];
 		const isPhysicalRecurring = hasPhysicalRecurringSourceLink(displayData, settings);
 		const holiday = isHolidayEvent(event);
 
