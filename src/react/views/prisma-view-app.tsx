@@ -32,7 +32,7 @@ import { buildDashboardChildren } from "./dashboard-tab";
 import { DualDailyTab, type DualDailyTabHandle } from "./dual-daily-tab";
 import { GanttTab } from "./gantt-tab";
 import { HeaderExpandChevron } from "./header-expand-chevron";
-import { HeaderTabsToggle, TAB_BAR_COLLAPSE_STORAGE_KEY } from "./header-tabs-toggle";
+import { HeaderFiltersToggle, HeaderTabsToggle, TAB_BAR_COLLAPSE_STORAGE_KEY } from "./header-toggles";
 import { HeatmapMonthlyStatsTab, type HeatmapMonthlyStatsTabHandle } from "./heatmap-monthly-stats-tab";
 import { HeatmapTab, type HeatmapTabHandle } from "./heatmap-tab";
 import { makeReactTab } from "./make-react-tab";
@@ -374,7 +374,8 @@ function setupTitleWidgets(titleContainer: HTMLElement, mountCtx: MountCtx, view
 			cls("header-expand-chevron-host"),
 			<HeaderExpandChevron onExpand={() => viewRef.calendarComponent?.expandHeader()} />
 		),
-		mountTitleWidget(titleContainer, mountCtx, cls("header-tabs-toggle-host"), <HeaderTabsToggle />),
+		mountTitleWidget(titleContainer, mountCtx, cls("header-toggle-host"), <HeaderFiltersToggle />),
+		mountTitleWidget(titleContainer, mountCtx, cls("header-toggle-host"), <HeaderTabsToggle />),
 	];
 	return () => {
 		for (const teardown of teardowns) teardown();
