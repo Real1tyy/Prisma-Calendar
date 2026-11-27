@@ -1,5 +1,5 @@
 import { ItemView, TFile, type EventRef, type Plugin, type WorkspaceLeaf } from "obsidian";
-import { BehaviorSubject, isObservable, type Observable, type Subscription } from "rxjs";
+import { BehaviorSubject, isObservable, type Subscription } from "rxjs";
 
 import { applyClsTokens } from "../../utils/css-utils";
 import { planSidebarTab } from "./plan";
@@ -85,7 +85,7 @@ export class SidebarTabRegistry {
 			this.obsidianViewTypes.add(viewType);
 			// The factory resolves the definition by id on every open, so a
 			// re-registered id renders through its new closure, never a stale one.
-			this.plugin.registerView(viewType, (leaf) => new SidebarTabView(leaf, this, def.id, viewType));
+			this.plugin.registerView(viewType, (leaf) => new (sidebarTabViewClass())(leaf, this, def.id, viewType));
 		}
 		this.schedule();
 
@@ -95,7 +95,7 @@ export class SidebarTabRegistry {
 			reveal: async () => {
 				this.schedule();
 				await this.whenIdle();
-				const [leaf] = this.plugin.app.workspace.getLeavesOfType(viewType);
+				const leaf = this.plugin.app.workspace.getLeavesOfType(viewType).at(0);
 				if (leaf && this.entries.has(def.id)) await this.plugin.app.workspace.revealLeaf(leaf);
 			},
 			unregister: () => this.unregister(def.id),
@@ -159,7 +159,12 @@ export class SidebarTabRegistry {
 		do {
 			this.pending = false;
 			await this.reconcile();
-		} while (this.pending && !this.destroyed);
+		} while (this.shouldDrainAgain());
+	}
+
+	/** A method, not an inline read: `schedule()` sets `pending` during the awaited pass, which flow narrowing can't see. */
+	private shouldDrainAgain(): boolean {
+		return this.pending && !this.destroyed;
 	}
 
 	private unregister(id: string): void {
@@ -186,23 +191,28 @@ export class SidebarTabRegistry {
 			if (!matched) entry.dismissed = false;
 			if (matched && !sameContext(entry.context$.value, context)) entry.context$.next(context);
 
-			const [leaf, ...extras] = workspace.getLeavesOfType(entry.viewType);
+			const leaves = workspace.getLeavesOfType(entry.viewType);
+			const leaf = leaves.at(0);
+			const extras = leaves.slice(1);
 			for (const extra of extras) this.detach(extra);
 			const existing = leaf ? this.locate(leaf) : null;
 			const action = planSidebarTab({ matched, side: entry.side, existing, dismissed: entry.dismissed });
 
 			if (action === "keep" && entry.dismissed) entry.dismissed = false;
+			// A tab the user was looking at stays in view when its side changes,
+			// even if the destination sidebar is collapsed.
+			const keepInView = action === "move" && leaf !== undefined && isLeafShown(leaf);
 			if ((action === "detach" || action === "move") && leaf) this.detach(leaf);
-			if (action === "create" || action === "move") await this.create(entry);
+			if (action === "create" || action === "move") await this.create(entry, keepInView);
 		}
 	}
 
-	private async create(entry: Entry): Promise<void> {
+	private async create(entry: Entry, forceReveal: boolean): Promise<void> {
 		const workspace = this.plugin.app.workspace;
 		const split = entry.side === "left" ? workspace.leftSplit : workspace.rightSplit;
 		// `ensureSideLeaf`'s reveal goes through `revealLeaf`, which expands a
-		// collapsed sidebar — only reveal into a sidebar that is already open.
-		const reveal = (entry.def.reveal ?? true) && !split.collapsed;
+		// collapsed sidebar — so an automatic appearance only reveals into an open one.
+		const reveal = forceReveal || ((entry.def.reveal ?? true) && !split.collapsed);
 		await workspace.ensureSideLeaf(entry.viewType, entry.side, { active: false, reveal });
 	}
 
@@ -244,7 +254,7 @@ export class SidebarTabRegistry {
 			return;
 		}
 		entry.subscriptions.push(
-			(value as Observable<T>).subscribe((next) => {
+			value.subscribe((next) => {
 				apply(next);
 				this.schedule();
 			})
@@ -268,56 +278,74 @@ function sameContext(a: SidebarTabContext, b: SidebarTabContext): boolean {
 	return a.leaf === b.leaf && a.file === b.file && a.viewType === b.viewType;
 }
 
-class SidebarTabView extends ItemView {
-	override navigation = false;
-	private cleanup: (() => void) | null = null;
+// Built on first use, not at module load: the shared barrel re-exports this
+// file, and plugins whose tests mock `obsidian` without `ItemView` would
+// otherwise crash on import ("Class extends value undefined").
+let SidebarTabViewClass: ReturnType<typeof defineSidebarTabView> | null = null;
 
-	constructor(
-		leaf: WorkspaceLeaf,
-		private readonly registry: SidebarTabRegistry,
-		private readonly tabId: string,
-		private readonly viewType: string
-	) {
-		super(leaf);
-	}
+function sidebarTabViewClass(): ReturnType<typeof defineSidebarTabView> {
+	SidebarTabViewClass ??= defineSidebarTabView();
+	return SidebarTabViewClass;
+}
 
-	getViewType(): string {
-		return this.viewType;
-	}
+function defineSidebarTabView() {
+	return class SidebarTabView extends ItemView {
+		override navigation = false;
+		private cleanup: (() => void) | null = null;
 
-	getDisplayText(): string {
-		return this.registry.getEntry(this.tabId)?.title ?? "";
-	}
+		constructor(
+			leaf: WorkspaceLeaf,
+			private readonly registry: SidebarTabRegistry,
+			private readonly tabId: string,
+			private readonly viewType: string
+		) {
+			super(leaf);
+		}
 
-	override getIcon(): string {
-		return this.registry.getEntry(this.tabId)?.def.icon ?? "layout";
-	}
+		getViewType(): string {
+			return this.viewType;
+		}
 
-	override onOpen(): Promise<void> {
-		const entry = this.registry.getEntry(this.tabId);
-		const root = this.contentEl;
-		root.empty();
-		if (!entry) {
-			this.registry.schedule();
+		getDisplayText(): string {
+			return this.registry.getEntry(this.tabId)?.title ?? "";
+		}
+
+		override getIcon(): string {
+			return this.registry.getEntry(this.tabId)?.def.icon ?? "layout";
+		}
+
+		override onOpen(): Promise<void> {
+			const entry = this.registry.getEntry(this.tabId);
+			const root = this.contentEl;
+			root.empty();
+			if (!entry) {
+				this.registry.schedule();
+				return Promise.resolve();
+			}
+			applyClsTokens(root, entry.def.cls);
+			const ctx: SidebarTabRenderContext = {
+				app: this.app,
+				leaf: this.leaf,
+				context$: entry.context$.asObservable(),
+				get context() {
+					return entry.context$.value;
+				},
+			};
+			this.cleanup = entry.def.render(root, ctx) ?? null;
 			return Promise.resolve();
 		}
-		applyClsTokens(root, entry.def.cls);
-		const ctx: SidebarTabRenderContext = {
-			app: this.app,
-			leaf: this.leaf,
-			context$: entry.context$.asObservable(),
-			get context() {
-				return entry.context$.value;
-			},
-		};
-		this.cleanup = entry.def.render(root, ctx) ?? null;
-		return Promise.resolve();
-	}
 
-	override onClose(): Promise<void> {
-		this.cleanup?.();
-		this.cleanup = null;
-		this.registry.handleLeafClosed(this.tabId, this.leaf);
-		return Promise.resolve();
-	}
+		override onClose(): Promise<void> {
+			this.cleanup?.();
+			this.cleanup = null;
+			this.registry.handleLeafClosed(this.tabId, this.leaf);
+			return Promise.resolve();
+		}
+	};
+}
+
+/** The leaf's content is on screen: its sidebar is expanded and it is the selected tab. */
+function isLeafShown(leaf: WorkspaceLeaf): boolean {
+	const rect = leaf.view.containerEl.getBoundingClientRect();
+	return rect.width > 0 && rect.height > 0;
 }

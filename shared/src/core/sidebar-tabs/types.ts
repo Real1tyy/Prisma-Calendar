@@ -34,7 +34,7 @@ export interface SidebarTabRenderContext {
 	readonly context: SidebarTabContext;
 }
 
-export type SidebarTabRender = (el: HTMLElement, ctx: SidebarTabRenderContext) => (() => void) | void;
+export type SidebarTabRender = (el: HTMLElement, ctx: SidebarTabRenderContext) => (() => void) | undefined;
 
 export interface SidebarTabDefinition {
 	/** Unique within the plugin; the leaf's view type is `<plugin id>-<id>`. */
