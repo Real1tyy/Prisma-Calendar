@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 
 import { AppContext } from "./contexts/app-context";
 import { SharedReactThemeProvider } from "./contexts/theme-context";
+import { ModalEnlargeToggle } from "./modals/modal-enlarge-toggle";
 
 export interface ReactModalBaseConfig {
 	app: App;
@@ -24,6 +25,12 @@ export interface ReactModalBaseConfig {
 	 * testids mode used by shared plugin-agnostic modals.
 	 */
 	testIdPrefix?: string | undefined;
+	/**
+	 * Opt in to the enlarge/restore toggle (button + Ctrl/Cmd+F). Off by default:
+	 * only modals whose content benefits from the room (long notes, wide forms)
+	 * should carry it.
+	 */
+	enlargeable?: boolean | undefined;
 }
 
 export interface ShowReactModalConfig extends ReactModalBaseConfig {
@@ -78,6 +85,7 @@ class ReactModal extends Modal {
 						testIdPrefix={testIdPrefix}
 						ownerDocument={contentEl.ownerDocument}
 					>
+						{this.options.enlargeable && <ModalEnlargeToggle modalEl={modalEl} scope={this.scope} />}
 						{this.renderContent(() => this.close())}
 					</SharedReactThemeProvider>
 				</AppContext>

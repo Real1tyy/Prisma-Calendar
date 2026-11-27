@@ -17,6 +17,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEve
 
 import { useScoped } from "../contexts/theme-context";
 import { useFocusOnMount } from "../hooks/focus";
+import { useModEnterToSubmit } from "../hooks/keyboard";
 import { useScopedStyles } from "../hooks/styles/use-styles";
 import { Button } from "../primitives/atoms/button";
 import { ObsidianIcon } from "../primitives/atoms/obsidian-icon";
@@ -315,6 +316,7 @@ export const FeedbackModalContent = memo(function FeedbackModalContent({
 		setPhase("form");
 		setError(result.message);
 	}, [attachesLicense, bundle, email, emailInvalid, finish, fullDetail, health, screenshots, submit, text, type]);
+	const handleModEnter = useModEnterToSubmit(() => void handleSubmit());
 
 	if (phase === "sent") {
 		return (
@@ -333,7 +335,7 @@ export const FeedbackModalContent = memo(function FeedbackModalContent({
 	}
 
 	return (
-		<div data-testid={tid("modal")} onPaste={handlePaste}>
+		<div data-testid={tid("modal")} onPaste={handlePaste} onKeyDown={handleModEnter}>
 			<p className={cls("intro")} data-testid={tid("intro")}>
 				{TYPE_INTROS[type]}
 			</p>

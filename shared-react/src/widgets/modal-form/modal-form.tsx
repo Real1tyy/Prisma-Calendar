@@ -1,5 +1,7 @@
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useRef, type ReactNode } from "react";
 import type { FieldValues, UseFormReturn } from "react-hook-form";
+
+import { useModEnterToSubmit } from "../../hooks/keyboard";
 
 interface ModalFormBaseProps {
 	children: ReactNode;
@@ -19,6 +21,14 @@ export interface ModalFormProps extends ModalFormBaseProps {
 export interface ModalSchemaFormProps<T extends FieldValues> extends ModalFormBaseProps {
 	form: UseFormReturn<T>;
 	onSubmit: (values: T) => void;
+}
+
+// Ctrl/Cmd+Enter goes through requestSubmit so it runs the exact path the
+// submit button does — validation and `submitDisabled` included.
+function useModEnterFormSubmit() {
+	const formRef = useRef<HTMLFormElement | null>(null);
+	const handleModEnter = useModEnterToSubmit<HTMLFormElement>(() => formRef.current?.requestSubmit());
+	return { formRef, handleModEnter };
 }
 
 function ModalFormButtons({
@@ -65,9 +75,10 @@ export function ModalForm({
 		},
 		[onSubmit, submitDisabled]
 	);
+	const { formRef, handleModEnter } = useModEnterFormSubmit();
 
 	return (
-		<form onSubmit={handleSubmit}>
+		<form ref={formRef} onSubmit={handleSubmit} onKeyDown={handleModEnter}>
 			{children}
 			<ModalFormButtons
 				onCancel={onCancel}
@@ -101,9 +112,10 @@ export function ModalSchemaForm<T extends FieldValues>({
 		},
 		[form, onSubmit]
 	);
+	const { formRef, handleModEnter } = useModEnterFormSubmit();
 
 	return (
-		<form onSubmit={handleSubmit}>
+		<form ref={formRef} onSubmit={handleSubmit} onKeyDown={handleModEnter}>
 			{children}
 			<ModalFormButtons
 				onCancel={onCancel}

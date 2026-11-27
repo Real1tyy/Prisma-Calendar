@@ -2,6 +2,7 @@ import type { ReviewSubmission, StarRating, SubmissionResult } from "@real1ty/ob
 import type { App } from "obsidian";
 import { memo, useCallback, useRef, useState, type KeyboardEvent } from "react";
 
+import { useModEnterToSubmit } from "../hooks/keyboard";
 import { useScopedStyles } from "../hooks/styles/use-styles";
 import { Button } from "../primitives/atoms/button";
 import { showReactModal } from "../show-react-modal";
@@ -101,6 +102,7 @@ export const ReviewModalContent = memo(function ReviewModalContent({
 		setPhase("form");
 		setError(result.message);
 	}, [includeLicenseKey, licenseAttributionAvailable, rating, text, submit]);
+	const handleModEnter = useModEnterToSubmit(() => void handleSubmit());
 
 	if (phase === "sent") {
 		return (
@@ -119,7 +121,7 @@ export const ReviewModalContent = memo(function ReviewModalContent({
 	}
 
 	return (
-		<div data-testid={tid("modal")}>
+		<div data-testid={tid("modal")} onKeyDown={handleModEnter}>
 			<p className={cls("intro")}>How would you rate your experience so far? A rating is enough — words optional.</p>
 
 			<div role="radiogroup" aria-label="Star rating" className={cls("stars")} data-testid={tid("stars")}>
