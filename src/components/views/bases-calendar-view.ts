@@ -11,7 +11,6 @@ import type { CalendarBundle } from "../../core/calendar-bundle";
 import { PRO_FEATURES } from "../../core/license";
 import type CustomCalendarPlugin from "../../main";
 import { openBatchFrontmatterModal, openCategoryAssignModal } from "../../react/modals";
-import { BASES_CALENDAR_ID_ATTR } from "../../react/views/untracked-events-sidebar";
 import type { CalendarEventData, ExtendedButtonInput, FCPrismaEventInput } from "../../types/calendar";
 import type { SingleCalendarConfig } from "../../types/settings";
 import { isBatchSelectable, isFileBackedEvent } from "../../utils/events/classification";
@@ -20,6 +19,7 @@ import { BatchSelectionManager } from "../batch-selection-manager";
 import type { CalendarHost } from "../calendar-host";
 import { EventContextMenu } from "../event-context-menu";
 import { clearProUpgradeBanner, renderProUpgradeBanner } from "../settings/pro-upgrade-banner";
+import { UntrackedEventsDropdown } from "../untracked-events-dropdown";
 import {
 	applyContainerStyles,
 	buildCalendarIconCache,
@@ -33,11 +33,9 @@ import {
 	handleSharedDateSelection,
 	handleSharedEventClick,
 	handleSharedEventUpdate,
-	installDragGuards,
 	mapEventToPrismaInput,
 	SELECTION_GUARD_DELAY_MS,
 	syncCalendarSettings,
-	type DragGuards,
 	type SharedCalendarDeps,
 } from "./shared-calendar-options";
 
@@ -61,11 +59,11 @@ class PrismaBasesView extends BasesView {
 	readonly type = BASES_CALENDAR_VIEW_ID;
 
 	private calendar: Calendar | null = null;
-	private dragGuards: DragGuards | null = null;
 	private calendarContainerEl: HTMLElement | null = null;
 	private colorEvaluator: ColorEvaluator<SingleCalendarConfig> | null = null;
 	private eventContextMenu: EventContextMenu | null = null;
 	private batchSelectionManager: BatchSelectionManager | null = null;
+	private untrackedEventsDropdown: UntrackedEventsDropdown | null = null;
 	private calendarIconCache = new Map<string, string | undefined>();
 	private cachedPrismaEvents: FCPrismaEventInput[] = [];
 	private cachedNow = new Date();
@@ -122,13 +120,9 @@ class PrismaBasesView extends BasesView {
 	}
 
 	private destroyCalendar(): void {
-		// The container outlives the calendar until Obsidian removes it, so drop the
-		// marker first: the untracked tab's rule must stop matching right away.
-		this.calendarContainerEl?.removeAttribute(BASES_CALENDAR_ID_ATTR);
-		if (this.currentBundleId) this.plugin.getBundleById(this.currentBundleId)?.refreshUntrackedSidebar();
+		this.untrackedEventsDropdown?.destroy();
+		this.untrackedEventsDropdown = null;
 		this.batchSelectionManager = null;
-		this.dragGuards?.dispose();
-		this.dragGuards = null;
 		this.calendar?.destroy();
 		this.calendar = null;
 		this.colorEvaluator?.destroy();
@@ -190,7 +184,6 @@ class PrismaBasesView extends BasesView {
 		if (!this.calendar) {
 			this.initializeCalendar(bundle);
 			this.currentBundleId = bundle.calendarId;
-			bundle.refreshUntrackedSidebar();
 		}
 
 		if (!this.calendar || !this.colorEvaluator) return;
@@ -252,10 +245,7 @@ class PrismaBasesView extends BasesView {
 	private initializeCalendar(bundle: CalendarBundle): void {
 		this.containerEl.empty();
 
-		this.calendarContainerEl = this.containerEl.createDiv({
-			cls: cls("calendar-container"),
-			attr: { [BASES_CALENDAR_ID_ATTR]: bundle.calendarId },
-		});
+		this.calendarContainerEl = this.containerEl.createDiv({ cls: cls("calendar-container") });
 
 		this.colorEvaluator = new ColorEvaluator<SingleCalendarConfig>(bundle.settingsStore.settings$);
 		this.calendarIconCache = buildCalendarIconCache(bundle);
@@ -372,11 +362,13 @@ class PrismaBasesView extends BasesView {
 		};
 
 		this.calendar = new Calendar(this.calendarContainerEl, calendarOptions);
-		this.dragGuards = installDragGuards(this.calendar, this.calendarContainerEl);
 		this.calendar.render();
 
 		this.batchSelectionManager = new BatchSelectionManager(this.app, this.calendar, bundle);
 		this.batchSelectionManager.setOnSelectionChangeCallback(() => this.updateToolbar(bundle));
+
+		this.untrackedEventsDropdown = new UntrackedEventsDropdown(this.app, bundle);
+		this.untrackedEventsDropdown.initialize(this.calendar, this.calendarContainerEl, "left");
 
 		this.calendarContainerEl.addEventListener("mousedown", () => (this.mouseDownTime = Date.now()));
 

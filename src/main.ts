@@ -30,6 +30,7 @@ import {
 	MinimizedModalManager,
 	PrismaCalendarApiManager,
 } from "./core";
+import { findBundleById, findBundleForDataFile } from "./core/api/bundle-resolver";
 import { registerPrismaLogoIcon } from "./core/brand-icon";
 import { scanVaultForDirectorySuggestions } from "./core/directory-suggestions";
 import { registerFileMenuActions } from "./core/file-menu";
@@ -235,8 +236,12 @@ export default class CustomCalendarPlugin extends Plugin {
 		return this.getActiveBundleFromLeaf()?.viewRef.calendarComponent ?? null;
 	}
 
-	getBundleById(calendarId: string): CalendarBundle | undefined {
-		return this.calendarBundles.find((b) => b.calendarId === calendarId);
+	getBundleById(calendarId: string): CalendarBundle | null {
+		return findBundleById(this.calendarBundles, calendarId);
+	}
+
+	getBundleForDataFile(filePath: string): CalendarBundle | null {
+		return findBundleForDataFile(this.calendarBundles, filePath);
 	}
 
 	private initializeCalendarBundles(): void {
@@ -397,7 +402,7 @@ export default class CustomCalendarPlugin extends Plugin {
 	}
 
 	async syncSingleAccount(account: CalDAVAccount): Promise<void> {
-		const bundle = this.calendarBundles.find((b) => b.calendarId === account.calendarId);
+		const bundle = this.getBundleById(account.calendarId);
 		if (!bundle) {
 			new Notice("Planning system not found for this account");
 			return;
@@ -407,7 +412,7 @@ export default class CustomCalendarPlugin extends Plugin {
 	}
 
 	async syncSingleICSSubscription(subscription: ICSSubscription): Promise<void> {
-		const bundle = this.calendarBundles.find((b) => b.calendarId === subscription.calendarId);
+		const bundle = this.getBundleById(subscription.calendarId);
 		if (!bundle) {
 			new Notice("Planning system not found for this subscription");
 			return;
