@@ -11,7 +11,12 @@ import {
 	waitForCacheReady,
 	type Sequencer,
 } from "@real1ty/obsidian-plugins";
-import { registerReactCodeBlock, showReactIconPicker, showWhatsNewReactModal } from "@real1ty/obsidian-plugins-react";
+import {
+	mountMobileKeyboardDismiss,
+	registerReactCodeBlock,
+	showReactIconPicker,
+	showWhatsNewReactModal,
+} from "@real1ty/obsidian-plugins-react";
 import { Notice, Plugin, TFile, type View, type WorkspaceLeaf } from "obsidian";
 
 import CHANGELOG_CONTENT from "../../docs-site/docs/changelog.md";
@@ -23,6 +28,7 @@ import { deletedEventsCodeBlock } from "./components/deleted-events-block";
 import { showICSImportProgressModal } from "./components/modals";
 import { registerPrismaBasesView } from "./components/views/bases-calendar-view";
 import { virtualEventsCodeBlock } from "./components/virtual-events-block";
+import { CSS_PREFIX } from "./constants";
 import {
 	CalendarBundle,
 	DeviceRoleStore,
@@ -140,6 +146,13 @@ export default class CustomCalendarPlugin extends Plugin {
 		}
 
 		this.register(await registerPrismaLogoIcon());
+		// Every Prisma surface (views, modals, the session control) carries a `prisma-` class.
+		this.register(
+			mountMobileKeyboardDismiss(this.app, {
+				isInScope: (el) => el.closest('[class*="prisma-"]') !== null,
+				cssPrefix: CSS_PREFIX,
+			})
+		);
 		this.addSettingTab(new CustomCalendarSettingsTab(this.app, this));
 
 		this.registerAIChatView();

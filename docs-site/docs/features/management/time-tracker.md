@@ -59,7 +59,7 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
   - **Categories** (`Ctrl/Cmd+Shift+C`, the same shortcut as in the event modal): Open the category picker for the tracked event.
   - **Edit Event**: Open the full event editor (dates, recurrence, location, custom properties) while preserving the live session in the background.
   - **Delete**: Stop tracking and delete the tracked event note.
-- **On a Phone**: The whole modal fits on screen — **Total** and **Total Break** share a row, **break** and **stop** are full-width thumb-sized buttons, the three quick actions sit on one row, and **Done** stays in view.
+- **On a Phone**: The whole modal fits on screen — **Total** and **Total Break** share a row, **break** and **stop** are full-width thumb-sized buttons, the three quick actions sit on one row, and **Done** stays in view. While you type in the title or in the note's **Raw** view, a round keyboard button floats above the on-screen keyboard; tap it to hide the keyboard. In the **Markdown** view, Obsidian's own editor toolbar has the same button.
 
 ## Tracked Event Highlight
 

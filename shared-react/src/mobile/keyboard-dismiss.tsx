@@ -47,7 +47,7 @@ export const KeyboardDismissButton = memo(function KeyboardDismissButton({
 	isInScope,
 	isActive = isMobilePlatform,
 }: KeyboardDismissButtonProps) {
-	const { cls } = useScopedStyles("keyboard-dismiss", buildKeyboardDismissStyles);
+	const { cls, tid } = useScopedStyles("keyboard-dismiss", buildKeyboardDismissStyles);
 	const [field, setField] = useState<HTMLInputElement | HTMLTextAreaElement | null>(null);
 	const [inset, setInset] = useState(0);
 
@@ -92,6 +92,7 @@ export const KeyboardDismissButton = memo(function KeyboardDismissButton({
 			className={`mobile-toolbar-floating-options ${cls("")}`}
 			style={style}
 			aria-label="Hide keyboard"
+			data-testid={tid("")}
 			// Acting on pointerdown keeps focus where it is until the field is blurred on
 			// purpose; a click would arrive after the tap had already moved focus.
 			onPointerDown={(e) => {
@@ -126,13 +127,23 @@ export function mountMobileKeyboardDismiss(
 export function buildKeyboardDismissStyles(p: string): string {
 	const root = `${p}keyboard-dismiss`;
 	return `
-.${root} {
+/* Same round 44px button as Obsidian's floating toolbar option; sized here too,
+   since its touch variables are only defined in the mobile app. The selector
+   outranks the generic button rules that would otherwise square it. */
+button.${root}.${root} {
 	position: fixed;
 	right: var(--size-4-3);
 	z-index: var(--layer-notice);
+	display: flex;
 	align-items: center;
+	justify-content: center;
+	width: 44px;
+	min-width: 44px;
+	height: 44px;
 	padding: 0;
 	border: none;
+	border-radius: 50%;
+	background-color: var(--touch-background, var(--interactive-normal));
 	box-shadow: var(--shadow-s);
 	color: var(--text-normal);
 }

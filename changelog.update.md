@@ -1,0 +1,2 @@
+### Added
+- **Hide the keyboard from any text field on mobile**: on the phone and tablet apps, typing in a Prisma text field — a note's **Raw** view, event and session titles, renaming in the Reflection tab — shows a round keyboard button above the on-screen keyboard, like the one in Obsidian's own editor toolbar; tap it to put the keyboard away. See [Reflection](./features/views/reflection.md#on-mobile).
