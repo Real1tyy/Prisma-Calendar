@@ -602,7 +602,7 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 	private runBackgroundUpdates(file: TFile, frontmatter: Frontmatter, isUntracked: boolean): void {
 		// Auto-assign ZettelID: fire-and-forget. The rename triggers a new
 		// event cycle with the updated path, so we don't need to await or update state here.
-		void this.autoAssignZettelId(file, isUntracked).catch((error: unknown) => {
+		void this.autoAssignZettelId(file, isUntracked, frontmatter).catch((error: unknown) => {
 			log.error("indexing", "Auto-assigning a ZettelID failed", { filePath: file.path, error });
 		});
 		void this.applyBackgroundFrontmatterUpdates(file, frontmatter, isUntracked).catch((error: unknown) => {
@@ -651,7 +651,7 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 	 * Uses a Set to track in-flight renames and prevent re-entrant triggers from the rename event.
 	 * @param isUntracked - true if the file has no date/time properties (untracked event)
 	 */
-	private async autoAssignZettelId(file: TFile, isUntracked: boolean): Promise<void> {
+	private async autoAssignZettelId(file: TFile, isUntracked: boolean, frontmatter?: Frontmatter): Promise<void> {
 		const mode = this.settings.autoAssignZettelId;
 		if (mode === "disabled") return;
 		if (mode === "calendarEvents" && isUntracked) return;
@@ -664,7 +664,7 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 
 		this.zettelIdRenamesInFlight.add(file.path);
 		try {
-			await ensureFileHasZettelId(this, file, this.settings);
+			await ensureFileHasZettelId(this, file, this.settings, frontmatter);
 		} catch (error) {
 			log.error("indexing", "Failed to rename the note with a ZettelID", { filePath: file.path, error });
 		} finally {

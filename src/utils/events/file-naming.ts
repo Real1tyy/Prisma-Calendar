@@ -1,9 +1,18 @@
 import { generateZettelId, getUniqueFilePathFromFull, isFolderNote } from "@real1ty/obsidian-plugins";
 import type { App, TFile } from "obsidian";
 
+import type { Frontmatter } from "../../types";
 import type { CalendarEventSource } from "../../types/event-source";
 import type { SingleCalendarConfig } from "../../types/settings";
-import { extractZettelId, hasTimestamp, removeZettelId, toZettelIdFrontmatterValue } from "./zettel-id";
+import {
+	extractZettelId,
+	hasTimestamp,
+	parseValidZettelId,
+	removeZettelId,
+	toZettelIdFrontmatterValue,
+} from "./zettel-id";
+
+const normalizeBasePath = (directory: string): string => (directory ? `${directory.replace(/\/+$/, "")}/` : "");
 
 /**
  * Generates a unique ZettelID by checking if the resulting path already exists.
@@ -41,7 +50,7 @@ export const generateUniqueEventPath = (
 	directory: string,
 	baseName: string
 ): { filename: string; fullPath: string; zettelId: string } => {
-	const basePath = directory ? `${directory.replace(/\/+$/, "")}/` : "";
+	const basePath = normalizeBasePath(directory);
 
 	if (hasTimestamp(baseName)) {
 		const existingZettelId = extractZettelId(baseName);
@@ -82,13 +91,14 @@ export const computeMovePath = (app: App, file: TFile, targetDirectory: string):
 
 /**
  * Ensures a file has a ZettelID embedded in both its filename and frontmatter.
- * If the file already has a ZettelID, returns it. If not, generates one and embeds it.
- * Returns the ZettelID and the potentially updated file path.
+ * When the filename lacks a ZettelID, prefers a valid 14-digit ID already present
+ * in `settings.zettelIdProp` (leaving frontmatter untouched) before minting `<now>`.
  */
 export const ensureFileHasZettelId = async (
 	repo: ZettelIdWriter,
 	file: TFile,
-	settings: SingleCalendarConfig
+	settings: SingleCalendarConfig,
+	frontmatter?: Frontmatter
 ): Promise<{ zettelId: string; file: TFile }> => {
 	const zettelIdProp = settings.zettelIdProp;
 	const existingZettelId = extractZettelId(file.basename);
@@ -109,6 +119,19 @@ export const ensureFileHasZettelId = async (
 
 	const baseNameWithoutZettel = file.basename;
 	const directory = file.parent?.path || "";
+	const sourceFrontmatter = frontmatter ?? repo.app.metadataCache.getFileCache(file)?.frontmatter;
+	const existingPropZettelId = zettelIdProp ? parseValidZettelId(sourceFrontmatter?.[zettelIdProp]) : null;
+
+	if (existingPropZettelId) {
+		const preferredPath = `${normalizeBasePath(directory)}${baseNameWithoutZettel}-${existingPropZettelId}.md`;
+		if (!repo.app.vault.getAbstractFileByPath(preferredPath)) {
+			// Reuse the note's own 14-digit property ID without rewriting frontmatter
+			// so creation identity stays intact and concurrent devices converge identically.
+			await repo.renameByPath(file.path, preferredPath);
+			return { zettelId: existingPropZettelId, file };
+		}
+	}
+
 	const { fullPath, zettelId } = generateUniqueEventPath(repo.app, directory, baseNameWithoutZettel);
 
 	// Both writes go through the repository: the rename refuses while the index

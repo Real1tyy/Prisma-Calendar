@@ -1,8 +1,21 @@
+import { toSafeString } from "@real1ty/obsidian-plugins";
+
 // Optional trailing `.md` lets callers pass a full file path
 // (`Events/Foo-20250101000000.md`) or a bare basename/title — the ID anchor is
 // the 14 digits, not end-of-string.
 export const ZETTEL_ID_PATTERN = /[-\s](\d{14})(?:\.md)?$/;
 export const PHYSICAL_INSTANCE_PATTERN = /^(.+)\s+(\d{4}-\d{2}-\d{2})-(\d{14})$/;
+const STRICT_ZETTEL_ID_PATTERN = /^\d{14}$/;
+
+/**
+ * Validates a frontmatter ZettelID value as a strict 14-digit identifier.
+ * Accepts numbers or strings (preserving leading zeros) and rejects any other shape.
+ */
+export const parseValidZettelId = (value: unknown): string | null => {
+	const raw = toSafeString(value)?.trim();
+	if (!raw || !STRICT_ZETTEL_ID_PATTERN.test(raw)) return null;
+	return raw;
+};
 
 /**
  * Extracts ZettelID from a filename or title.
