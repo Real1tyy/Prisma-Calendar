@@ -12,6 +12,7 @@ export * from "./markdown";
 
 // ─── Contexts ───
 export { AppContext, useApp } from "./contexts/app-context";
+export { type ModalScope, ModalScopeContext, useModalScope } from "./contexts/modal-scope-context";
 export type { ScopedTheme, SharedReactTheme, SharedReactThemeProviderProps } from "./contexts/theme-context";
 export {
 	SharedReactThemeProvider,
@@ -60,7 +61,7 @@ export {
 	useArrowRight,
 	useArrowUp,
 } from "./hooks/keyboard";
-export { useEnterToSubmit, useModEnterToSubmit } from "./hooks/keyboard";
+export { useEnterToSubmit, useModalHotkey, useModEnterToSubmit } from "./hooks/keyboard";
 export { type KeyChord, useHandleKeyDown } from "./hooks/keyboard";
 export { useKeyDown } from "./hooks/keyboard";
 export { useEnterKey, type UseEnterKeyOptions, useEscapeKey } from "./hooks/keyboard";
