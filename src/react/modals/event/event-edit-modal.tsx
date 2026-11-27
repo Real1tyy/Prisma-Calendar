@@ -152,7 +152,6 @@ export function openEventEditModal(
 	showReactModal({
 		app,
 		cls: "prisma-event-modal",
-		enlargeable: true,
 		cssPrefix: CSS_PREFIX,
 		render: (close) => (
 			<EventForm

@@ -32,12 +32,10 @@ export interface EventModalData {
 	};
 }
 
-export interface OpenCreateModalOptions {
+interface OpenCreateModalOptions {
 	autoStartStopwatch?: boolean;
 	openCreatedInNewTab?: boolean;
 	restoreState?: MinimizedModalState;
-	/** Opened from the Active Session modal: saving binds the running session to the created note. */
-	forActiveSession?: boolean;
 }
 
 export function openEventCreateModal(
@@ -68,7 +66,6 @@ export function openEventCreateModal(
 	showReactModal({
 		app,
 		cls: "prisma-event-modal",
-		enlargeable: true,
 		cssPrefix: CSS_PREFIX,
 		render: (close) => (
 			<EventForm
@@ -84,7 +81,7 @@ export function openEventCreateModal(
 				initialContentDirty={restoreState?.contentDirty}
 				initialContentChangedOnDisk={restoreState?.contentChangedOnDisk}
 				onSubmit={(values) => {
-					submitCreatedEvent(app, bundle, eventData, values, options);
+					handleCreateSubmit(app, bundle, eventData, values, options);
 					close();
 				}}
 				onCancel={close}
@@ -98,7 +95,7 @@ export function openEventCreateModal(
 	});
 }
 
-export function submitCreatedEvent(
+function handleCreateSubmit(
 	app: App,
 	bundle: CalendarBundle,
 	eventData: EventModalData,
@@ -117,17 +114,12 @@ export function submitCreatedEvent(
 		.createEvent(saveData)
 		.then(async (filePath) => {
 			if (!filePath) return;
+			setExtendedPropSafe(eventData, "filePath", filePath);
 			// A pending "Create new event with stopwatch" session is still a
 			// {create, filePath: null} state; rebind it to the new file so Stop,
 			// Edit Event and the ring target it instead of creating a duplicate.
-			// Only for the session's own Edit Event: any other create would hijack it.
-			if (options.forActiveSession) {
-				MinimizedModalManager.upgradeCreateToEdit(filePath, {
-					frontmatter: saveData.preservedFrontmatter,
-					formState: values.formState,
-				});
-			}
-			setExtendedPropSafe(eventData, "filePath", filePath);
+			// No-op when no such pending state.
+			MinimizedModalManager.upgradeCreateToEdit(filePath, saveData.preservedFrontmatter);
 			if (options.openCreatedInNewTab) {
 				await openFileInNewTab(app, filePath);
 			}

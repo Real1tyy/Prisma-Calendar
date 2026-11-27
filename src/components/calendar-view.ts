@@ -117,7 +117,8 @@ import {
 	buildColorDotsContainer,
 	getEventTimeAutoRootClass,
 	renderEventContent,
-	resolveTrackedTileState,
+	trackedTileClassNames,
+	TRACKING_CLASSES_PROP,
 	type EventRenderContext,
 } from "./calendar-event-renderer";
 import type { CalendarHost } from "./calendar-host";
@@ -806,10 +807,14 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	// ─── Calendar Event Handlers ────────────────────────────────
 
 	private computeEventClassNames(arg: {
-		event: { end: Date | null; start: Date | null; allDay: boolean };
+		event: { end: Date | null; start: Date | null; allDay: boolean; extendedProps: Record<string, unknown> };
 		view: { type: string };
 	}): string[] {
-		const classes: string[] = [];
+		const filePath = arg.event.extendedProps["filePath"];
+		const classes = trackedTileClassNames(
+			typeof filePath === "string" ? filePath : null,
+			MinimizedModalManager.getState()
+		);
 
 		const settings = this.bundle.settingsStore.currentSettings;
 		if (settings.eventTitleSeparatorDisplay === "when-time-hidden") {
@@ -1860,22 +1865,23 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		if (filePath && isFileBackedEvent(event)) {
 			attachLazyNotePreview(element, filePath, this.app);
 		}
-
-		this.syncTrackedElementState(element, typeof filePath === "string" ? filePath : null);
 	}
 
+	/**
+	 * FullCalendar re-runs `eventClassNames` only when an event's data changes,
+	 * and a session start / break / stop changes none — so classes toggled on the
+	 * DOM were wiped by the next resize. Stamping the classes as event data makes
+	 * FullCalendar re-render exactly the tiles whose tracking state moved.
+	 */
 	private updateTrackedEventHighlight(): void {
-		const elements = this.container.querySelectorAll<HTMLElement>('[data-testid="prisma-cal-event"]');
-		for (let i = 0; i < elements.length; i++) {
-			const el = elements[i];
-			this.syncTrackedElementState(el, el.getAttribute("data-event-file-path"));
+		if (!this.calendar) return;
+		const session = MinimizedModalManager.getState();
+		for (const event of this.calendar.getEvents()) {
+			const filePath: unknown = event.extendedProps["filePath"];
+			const next = trackedTileClassNames(typeof filePath === "string" ? filePath : null, session).join(" ");
+			const current: unknown = event.extendedProps[TRACKING_CLASSES_PROP] ?? "";
+			if (current !== next) event.setExtendedProp(TRACKING_CLASSES_PROP, next);
 		}
-	}
-
-	private syncTrackedElementState(element: HTMLElement, filePath: string | null): void {
-		const { tracked, onBreak } = resolveTrackedTileState(filePath, MinimizedModalManager.getState());
-		element.classList.toggle(cls("event-tracked"), tracked);
-		element.classList.toggle(cls("event-tracked-break"), onBreak);
 	}
 
 	private updateColorDots(): void {
