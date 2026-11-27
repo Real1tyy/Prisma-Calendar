@@ -55,36 +55,31 @@
 	cursor: not-allowed;
 }
 
-.prisma-virtual-events {
-	&-block {
-		padding: 8px 0;
+// Shared by every Prisma.md data block (virtual events, deleted events).
+.prisma-data-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--font-smaller);
+
+	th {
+		text-align: left;
+		padding: 6px 8px;
+		border-bottom: 2px solid var(--background-modifier-border);
+		font-weight: 600;
+		color: var(--text-muted);
 	}
 
-	&-table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: var(--font-smaller);
+	td {
+		padding: 6px 8px;
+		border-bottom: 1px solid var(--background-modifier-border);
+	}
 
-		th {
-			text-align: left;
-			padding: 6px 8px;
-			border-bottom: 2px solid var(--background-modifier-border);
-			font-weight: 600;
-			color: var(--text-muted);
-		}
-
-		td {
-			padding: 6px 8px;
-			border-bottom: 1px solid var(--background-modifier-border);
-		}
-
-		tr:hover {
-			background: var(--background-modifier-hover);
-		}
+	tr:hover {
+		background: var(--background-modifier-hover);
 	}
 
 	// Not `display: flex`: a flex `td` drops out of the table grid and loses its borders.
-	&-table &-actions {
+	.prisma-data-table-actions {
 		white-space: nowrap;
 		text-align: right;
 
@@ -92,20 +87,25 @@
 			margin-left: 4px;
 		}
 	}
+}
 
-	&-action-btn {
-		padding: 2px 8px;
-		font-size: var(--font-smallest);
-		border-radius: var(--radius-s);
-		cursor: pointer;
-		background: var(--interactive-normal);
-		border: 1px solid var(--background-modifier-border);
-		color: var(--text-normal);
+.prisma-data-table-action-btn {
+	padding: 2px 8px;
+	font-size: var(--font-smallest);
+	border-radius: var(--radius-s);
+	cursor: pointer;
+	background: var(--interactive-normal);
+	border: 1px solid var(--background-modifier-border);
+	color: var(--text-normal);
 
-		&:hover {
-			background: var(--interactive-hover);
-		}
+	&:hover {
+		background: var(--interactive-hover);
 	}
+}
+
+.prisma-virtual-events-block,
+.prisma-deleted-events-block {
+	padding: 8px 0;
 }
 
 // The empty paragraph `CollectionBoundary` derives from each block's class.
@@ -115,12 +115,8 @@
 	font-style: italic;
 }
 
-// Reuses the virtual-events table styles; only the block wrapper and the
-// cells unique to deletion records are defined here.
 // Scoped under the block so Obsidian's `.markdown-rendered td` rules don't win.
 .prisma-deleted-events-block {
-	padding: 8px 0;
-
 	.prisma-deleted-events-uid {
 		max-width: 16em;
 		overflow: hidden;

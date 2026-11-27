@@ -1653,36 +1653,34 @@ button[class*=prisma-]:focus-visible {
   cursor: not-allowed;
 }
 
-.prisma-virtual-events-block {
-  padding: 8px 0;
-}
-.prisma-virtual-events-table {
+.prisma-data-table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--font-smaller);
 }
-.prisma-virtual-events-table th {
+.prisma-data-table th {
   text-align: left;
   padding: 6px 8px;
   border-bottom: 2px solid var(--background-modifier-border);
   font-weight: 600;
   color: var(--text-muted);
 }
-.prisma-virtual-events-table td {
+.prisma-data-table td {
   padding: 6px 8px;
   border-bottom: 1px solid var(--background-modifier-border);
 }
-.prisma-virtual-events-table tr:hover {
+.prisma-data-table tr:hover {
   background: var(--background-modifier-hover);
 }
-.prisma-virtual-events-table .prisma-virtual-events-actions {
+.prisma-data-table .prisma-data-table-actions {
   white-space: nowrap;
   text-align: right;
 }
-.prisma-virtual-events-table .prisma-virtual-events-actions button + button {
+.prisma-data-table .prisma-data-table-actions button + button {
   margin-left: 4px;
 }
-.prisma-virtual-events-action-btn {
+
+.prisma-data-table-action-btn {
   padding: 2px 8px;
   font-size: var(--font-smallest);
   border-radius: var(--radius-s);
@@ -1691,8 +1689,13 @@ button[class*=prisma-]:focus-visible {
   border: 1px solid var(--background-modifier-border);
   color: var(--text-normal);
 }
-.prisma-virtual-events-action-btn:hover {
+.prisma-data-table-action-btn:hover {
   background: var(--interactive-hover);
+}
+
+.prisma-virtual-events-block,
+.prisma-deleted-events-block {
+  padding: 8px 0;
 }
 
 .prisma-virtual-events-block-empty,
@@ -1701,9 +1704,6 @@ button[class*=prisma-]:focus-visible {
   font-style: italic;
 }
 
-.prisma-deleted-events-block {
-  padding: 8px 0;
-}
 .prisma-deleted-events-block .prisma-deleted-events-uid {
   max-width: 16em;
   overflow: hidden;
