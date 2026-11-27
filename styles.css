@@ -4322,6 +4322,10 @@ button[class*=prisma-]:focus-visible {
   padding: 16px;
 }
 
+.prisma-active-session-field .prisma-title-input-wrapper input {
+  width: 100%;
+}
+
 .prisma-active-session-open-note-btn {
   color: var(--text-muted);
 }
