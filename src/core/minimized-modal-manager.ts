@@ -301,15 +301,27 @@ class MinimizedModalManagerClass {
 	 * No-op when no state is saved, when the state is already an edit, or when
 	 * a `create` state already has a `filePath` (defensive — shouldn't happen,
 	 * but means "someone else already linked it").
+	 *
+	 * When the note was created from the full Create Event form, pass its
+	 * `formState`: the session adopts that title and those fields. The file
+	 * watcher cannot be relied on for it — the note's index event can land
+	 * before this rebind, while the session still has no path to match — and a
+	 * session left with an empty title renames the note to the fallback name on
+	 * its next save.
 	 */
-	upgradeCreateToEdit(filePath: string, originalFrontmatter?: Frontmatter): void {
+	upgradeCreateToEdit(
+		filePath: string,
+		saved: { frontmatter?: Frontmatter | undefined; formState?: EventFormState | undefined } = {}
+	): void {
 		if (!this.savedState) return;
 		if (this.savedState.modalType !== "create" || this.savedState.filePath !== null) return;
-		this.patchState({
+		const { frontmatter, formState } = saved;
+		this.patchState((prev) => ({
 			modalType: "edit",
 			filePath,
-			...(originalFrontmatter ? { originalFrontmatter: { ...originalFrontmatter } } : {}),
-		});
+			...(frontmatter ? { originalFrontmatter: { ...frontmatter } } : {}),
+			...(formState ? { title: formState.title, formState: { ...prev.formState, ...formState } } : {}),
+		}));
 	}
 
 	// ─── Internal Time Tracking ───────────────────────────────────
@@ -652,7 +664,7 @@ class MinimizedModalManagerClass {
 		if (state.modalType === "edit" && state.filePath) {
 			openEventEditModal(app, bundle, eventData, { restoreState: state });
 		} else {
-			openEventCreateModal(app, bundle, eventData, { restoreState: state });
+			openEventCreateModal(app, bundle, eventData, { restoreState: state, forActiveSession: true });
 		}
 	}
 
