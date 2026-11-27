@@ -37,6 +37,7 @@ export * from "./forms";
 export { MOBILE_BREAKPOINT_PX, MOBILE_MEDIA_QUERY } from "./responsive";
 export type { KeyboardDismissButtonProps, MobileKeyboardDismissOptions } from "./mobile/keyboard-dismiss";
 export { KeyboardDismissButton, mountMobileKeyboardDismiss } from "./mobile/keyboard-dismiss";
+export { type MobileCollapse, useMobileCollapse, type UseMobileCollapseOptions } from "./mobile/use-mobile-collapse";
 
 // ─── Hooks ───
 export { useDomEvent } from "./hooks/dom";
@@ -261,9 +262,6 @@ export {
 	type TabManagerContentProps,
 	type TabDefinition,
 	type TabEntry,
-	type MobileTabBarCollapse,
-	useMobileTabBarCollapse,
-	type UseMobileTabBarCollapseOptions,
 	useTabbedContainer,
 	type UseTabbedContainerOptions,
 	usePersistedTabbedContainerState,

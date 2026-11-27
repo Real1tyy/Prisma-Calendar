@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { useMediaQuery } from "../../hooks/dom/use-media-query";
-import { MOBILE_MEDIA_QUERY } from "../../responsive";
+import { useMediaQuery } from "../hooks/dom/use-media-query";
+import { MOBILE_MEDIA_QUERY } from "../responsive";
 
-// Every mounted instance per key, so a toggle rendered outside the tab bar and the
-// bar itself never disagree. Module scope: the flag is per key, not per component.
+// Every mounted instance per key, so two controls for one piece of chrome (a header
+// button and the bar it folds) never disagree. Module scope: the flag is per key.
 const subscribers = new Map<string, Set<(collapsed: boolean) => void>>();
 
 function subscribe(key: string, listener: (collapsed: boolean) => void): () => void {
@@ -21,7 +21,7 @@ function publish(key: string, collapsed: boolean): void {
 	for (const listener of subscribers.get(key) ?? []) listener(collapsed);
 }
 
-export interface UseMobileTabBarCollapseOptions {
+export interface UseMobileCollapseOptions {
 	/** `localStorage` slot the collapse flag is kept in. Namespace it per view. */
 	storageKey: string;
 	/** Set false to opt out entirely — the hook then always reports expanded. Default: true. */
@@ -30,7 +30,7 @@ export interface UseMobileTabBarCollapseOptions {
 	defaultCollapsed?: boolean;
 }
 
-export interface MobileTabBarCollapse {
+export interface MobileCollapse {
 	isMobile: boolean;
 	collapsed: boolean;
 	setCollapsed: (collapsed: boolean) => void;
@@ -38,19 +38,20 @@ export interface MobileTabBarCollapse {
 }
 
 /**
- * Remembered "is the tab bar collapsed?" state for narrow panes.
+ * Remembered "is this piece of chrome folded away?" state for narrow panes: the
+ * primitive behind every collapsible-chrome toggle (the tab bar, view filters, …).
  *
  * Collapsing is a *mobile* affordance, so above the breakpoint the hook reports
  * expanded and never touches storage — a desktop user who once collapsed a
- * narrow side-dock must not find their full-width bar missing. `localStorage`
- * rather than settings: an open tab bar stays open across restarts on this device
- * only, never synced to another one. See [[knowledge-collapsible-mobile-chrome-tab-bar-and-calendar-header]].
+ * narrow side-dock must not find their full-width chrome missing. `localStorage`
+ * rather than settings: the choice survives restarts on this device only, never
+ * synced to another one. See [[knowledge-collapsible-mobile-chrome-tab-bar-and-calendar-header]].
  */
-export function useMobileTabBarCollapse({
+export function useMobileCollapse({
 	storageKey,
 	enabled = true,
 	defaultCollapsed = true,
-}: UseMobileTabBarCollapseOptions): MobileTabBarCollapse {
+}: UseMobileCollapseOptions): MobileCollapse {
 	const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
 	const active = enabled && isMobile;
 

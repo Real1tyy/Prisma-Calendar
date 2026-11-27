@@ -1,4 +1,4 @@
-import { useMobileTabBarCollapse } from "@real1ty/obsidian-plugins-react";
+import { useMobileCollapse } from "@real1ty/obsidian-plugins-react";
 import { memo } from "react";
 
 import { cls, CSS_PREFIX, tid } from "../../constants";
@@ -12,7 +12,7 @@ export const TAB_BAR_COLLAPSE_STORAGE_KEY = `${CSS_PREFIX}tab-bar-collapsed`;
  * place of the capacity readout. Renders nothing above the mobile breakpoint.
  */
 export const HeaderTabsToggle = memo(function HeaderTabsToggle() {
-	const { isMobile, collapsed, toggle } = useMobileTabBarCollapse({ storageKey: TAB_BAR_COLLAPSE_STORAGE_KEY });
+	const { isMobile, collapsed, toggle } = useMobileCollapse({ storageKey: TAB_BAR_COLLAPSE_STORAGE_KEY });
 	if (!isMobile) return null;
 
 	return (
