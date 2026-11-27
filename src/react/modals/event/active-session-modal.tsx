@@ -123,7 +123,7 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 			}
 		}
 
-		const finalTitle = nextTitle || current.formState.title || current.title || "Tracked Session";
+		const finalTitle = nextTitle || current.formState.title || current.title || "";
 		let resolvedPath = current.filePath;
 
 		if (!resolvedPath) {
@@ -154,12 +154,14 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 				});
 				if (createdPath) {
 					resolvedPath = createdPath;
-					MinimizedModalManager.upgradeCreateToEdit(createdPath, preservedFrontmatter);
+					MinimizedModalManager.upgradeCreateToEdit(createdPath, { frontmatter: preservedFrontmatter });
 				}
 			}
 		} else {
 			const file = app.vault.getAbstractFileByPath(resolvedPath);
-			if (file instanceof TFile) {
+			// An empty name renames nothing: the note keeps the title it has, which
+			// may have been given elsewhere (Edit Event) without reaching this draft.
+			if (file instanceof TFile && finalTitle) {
 				const { titleProp, categoryProp } = bundle.settingsStore.currentSettings;
 				// Compare against the frontmatter the session loaded, not `current.title`:
 				// every keystroke already mirrors the draft into the session state.
@@ -177,10 +179,9 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 						fillEmptyCategories(fm, categoryProp, autoCategories);
 					});
 				}
-
-				if (isDirtyContent) {
-					await bundle.fileRepository.replaceBodyByPath(resolvedPath, nextContent);
-				}
+			}
+			if (file instanceof TFile && isDirtyContent) {
+				await bundle.fileRepository.replaceBodyByPath(resolvedPath, nextContent);
 			}
 		}
 
