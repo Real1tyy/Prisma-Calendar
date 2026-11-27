@@ -769,7 +769,9 @@ const CalendarSettingsSchema = z
 			.min(30)
 			.max(500)
 			.catch(75)
-			.describe("Maximum height in pixels for all-day events section before overflow"),
+			.describe(
+				"Maximum height in pixels for each all-day event in the weekly and daily views before its content scrolls"
+			),
 		autoAssignCategoryByName: z
 			.boolean()
 			.catch(true)

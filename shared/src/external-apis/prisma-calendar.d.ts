@@ -284,7 +284,7 @@ export type PrismaCalendarGetSettingsOutput = {
 		visibleTabIds?: string[];
 	};
 	/**
-	 * Maximum height in pixels for all-day events section before overflow
+	 * Maximum height in pixels for each all-day event in the weekly and daily views before its content scrolls
 	 */
 	allDayEventHeight: number;
 	/**
@@ -1614,7 +1614,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 			visibleTabIds?: string[];
 		};
 		/**
-		 * Maximum height in pixels for all-day events section before overflow
+		 * Maximum height in pixels for each all-day event in the weekly and daily views before its content scrolls
 		 */
 		allDayEventHeight?: number;
 		/**
