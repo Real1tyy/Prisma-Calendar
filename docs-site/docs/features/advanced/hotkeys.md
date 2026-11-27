@@ -40,6 +40,19 @@ Prisma Calendar's hotkeys are designed to be both powerful and intuitive. They a
 1.  **Calendar-Specific Hotkeys**: Each calendar you create gets its own dedicated "Open" command. This allows you to assign a unique hotkey to quickly open each of your calendars.
 2.  **Global Hotkeys**: Most commands (batch operations, filtering, navigation) are managed by a single set of global hotkeys. These hotkeys automatically target the calendar view that is currently active or in focus.
 
+## Keys Inside Modals
+
+Prisma Calendar's form modals — events, the active session, calendar sources, imports, batch edits, feedback and the rest — share the same keys, so what you learn in one works in all of them. These keys are fixed and are not listed under `Settings` → `Hotkeys`; they apply only while the modal is open, and they take priority over Obsidian's own hotkeys for the same keys.
+
+| Key | What it does |
+| --- | --- |
+| `Ctrl/Cmd + Enter` | Saves and closes the modal, the same as its save button (**Save**, **Done**, **Send**). It works from any field — including **Note content**, with or without Vim key bindings — and with nothing focused. |
+| `Enter` | In a single-line field, saves the modal. In **Note content** and other multi-line fields it adds a new line, and in a dropdown or suggestion list it picks the highlighted item. |
+| `Ctrl/Cmd + Shift + F` | Enlarges the modal to fill most of the window, giving long notes room; press it again to restore the usual size. The button beside the close button does the same. Available in the Create Event, Edit Event and Active Session modals on desktop. |
+| `Ctrl/Cmd + Shift + N` | In the Create/Edit Event modals, scrolls to **Note content** and puts the cursor in it. |
+
+`Ctrl/Cmd + F` is kept free inside modals and does nothing there.
+
 ## Global Hotkeys
 
 Global hotkeys work across all calendars. Most commands target the currently active calendar view, while creation/conversion commands can now run from anywhere in Obsidian and use your last opened Prisma calendar.
