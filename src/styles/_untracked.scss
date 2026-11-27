@@ -1,77 +1,8 @@
-// Untracked events — two surfaces over one list.
-//   .prisma-untracked-dropdown  popover chrome (toolbar "⋮")
-//   .prisma-untracked-sidebar   workspace-leaf chrome
-//   .prisma-untracked-panel     the shared list body both host
-//   .prisma-untracked-item      the shared row
+// Untracked events — the calendar's sidebar tab.
+//   .prisma-untracked-sidebar   tab root (carries data-calendar-id for drop hit-tests)
+//   .prisma-untracked-panel     the list body
+//   .prisma-untracked-item      one row
 
-.prisma-untracked-dropdown {
-	&-wrapper {
-		position: relative;
-		display: inline-flex;
-		align-items: center;
-		margin-left: 8px;
-	}
-
-	&-button {
-		padding: 4px 10px;
-		border: none;
-		border-radius: var(--radius-s);
-		background-color: var(--interactive-normal);
-		color: white;
-		font-size: 14px;
-		font-weight: bold;
-		font-family: var(--font-interface);
-		cursor: pointer;
-		min-width: 32px;
-		text-align: center;
-		transition: all 0.2s ease;
-
-		&:hover {
-			background-color: var(--interactive-hover);
-			color: white;
-		}
-
-		&.prisma-active {
-			background-color: var(--interactive-accent);
-			color: var(--text-on-accent);
-		}
-	}
-
-	position: absolute;
-	top: calc(100% + 4px);
-	left: 0;
-	width: min(450px, var(--dropdown-max-width, 450px));
-	max-height: 600px;
-	background-color: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-m);
-	box-shadow: var(--shadow-l);
-	z-index: 1000;
-	display: flex;
-	flex-direction: column;
-	overflow: hidden;
-
-	&.prisma-hidden {
-		display: none;
-	}
-
-	&-sidebar-btn {
-		width: 100%;
-		padding: 6px 12px;
-		border: none;
-		border-bottom: 1px solid var(--background-modifier-border);
-		background-color: var(--background-secondary);
-		color: var(--text-muted);
-		font-size: var(--font-ui-smaller);
-		font-family: var(--font-interface);
-		cursor: pointer;
-
-		&:hover {
-			background-color: var(--background-modifier-hover);
-			color: var(--text-normal);
-		}
-	}
-}
 
 // The sidebar leaf's root container, so the panel can claim the full height
 // with the list as the only scroll region.
@@ -222,28 +153,19 @@
 		overflow-wrap: anywhere;
 	}
 
+	// Every configured display property on its own line, wrapping instead of
+	// side-scrolling — the sidebar is narrow but tall.
 	&-props {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
+		flex-direction: column;
+		gap: 2px;
 		margin-top: 6px;
-		overflow: auto hidden;
-		white-space: nowrap;
-		scrollbar-width: thin;
-
-		&::-webkit-scrollbar {
-			height: 4px;
-		}
-
-		&::-webkit-scrollbar-thumb {
-			background-color: var(--background-modifier-border);
-			border-radius: 2px;
-		}
 	}
 
 	&-prop {
 		font-size: var(--font-ui-smaller);
 		color: var(--text-muted);
+		overflow-wrap: anywhere;
 
 		.prisma-prop-key {
 			font-weight: 500;
@@ -267,50 +189,12 @@
 	}
 }
 
-// The sidebar has the width the dropdown never had: stack every configured
-// display property on its own line and let it wrap instead of side-scrolling.
-.prisma-untracked-panel-sidebar .prisma-untracked-item {
-	&-props {
-		flex-direction: column;
-		flex-wrap: nowrap;
-		gap: 2px;
-		overflow: visible;
-		white-space: normal;
-	}
-
-	&-prop {
-		overflow-wrap: anywhere;
-	}
-}
-
-// Mobile responsiveness
 @media (width <= 768px) {
-	// A sheet pinned to the screen, not the button: anchored below a button near
-	// the left edge, the old centre-on-button rule pushed half the panel
-	// off-screen. Insets clear Obsidian's mobile top bar and bottom toolbar.
-	// See [[decision-mobile-ui-conventions]].
-	.prisma-untracked-dropdown {
-		position: fixed;
-		top: calc(var(--safe-area-inset-top, 0px) + 56px);
-		bottom: calc(var(--safe-area-inset-bottom, 0px) + 72px);
-		left: 12px;
-		right: 12px;
-		width: auto;
-		max-height: none;
-
-		&-button {
-			padding: 4px 8px;
-			font-size: 12px;
-		}
+	.prisma-untracked-panel-search {
+		padding: 8px;
 	}
 
-	.prisma-untracked-panel-sidebar {
-		.prisma-untracked-panel-search {
-			padding: 8px;
-		}
-
-		.prisma-untracked-item {
-			padding: 8px 10px;
-		}
+	.prisma-untracked-item {
+		padding: 8px 10px;
 	}
 }

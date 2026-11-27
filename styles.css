@@ -1825,10 +1825,6 @@ button[class*=prisma-]:focus-visible {
   display: inline-flex;
 }
 
-.prisma-batch-mode .prisma-untracked-dropdown-wrapper {
-  display: none;
-}
-
 .prisma-settings-search {
   margin-left: auto;
   flex-shrink: 0;
@@ -7228,68 +7224,6 @@ body .modal.prisma-weekly-stats-modal {
   text-decoration: underline;
 }
 
-.prisma-untracked-dropdown-wrapper {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  margin-left: 8px;
-}
-.prisma-untracked-dropdown-button {
-  padding: 4px 10px;
-  border: none;
-  border-radius: var(--radius-s);
-  background-color: var(--interactive-normal);
-  color: white;
-  font-size: 14px;
-  font-weight: bold;
-  font-family: var(--font-interface);
-  cursor: pointer;
-  min-width: 32px;
-  text-align: center;
-  transition: all 0.2s ease;
-}
-.prisma-untracked-dropdown-button:hover {
-  background-color: var(--interactive-hover);
-  color: white;
-}
-.prisma-untracked-dropdown-button.prisma-active {
-  background-color: var(--interactive-accent);
-  color: var(--text-on-accent);
-}
-.prisma-untracked-dropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  width: min(450px, var(--dropdown-max-width, 450px));
-  max-height: 600px;
-  background-color: var(--background-primary);
-  border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-m);
-  box-shadow: var(--shadow-l);
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.prisma-untracked-dropdown.prisma-hidden {
-  display: none;
-}
-.prisma-untracked-dropdown-sidebar-btn {
-  width: 100%;
-  padding: 6px 12px;
-  border: none;
-  border-bottom: 1px solid var(--background-modifier-border);
-  background-color: var(--background-secondary);
-  color: var(--text-muted);
-  font-size: var(--font-ui-smaller);
-  font-family: var(--font-interface);
-  cursor: pointer;
-}
-.prisma-untracked-dropdown-sidebar-btn:hover {
-  background-color: var(--background-modifier-hover);
-  color: var(--text-normal);
-}
-
 .prisma-untracked-sidebar {
   display: flex;
   flex-direction: column;
@@ -7421,23 +7355,14 @@ body .modal.prisma-weekly-stats-modal {
 }
 .prisma-untracked-item-props {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 2px;
   margin-top: 6px;
-  overflow: auto hidden;
-  white-space: nowrap;
-  scrollbar-width: thin;
-}
-.prisma-untracked-item-props::-webkit-scrollbar {
-  height: 4px;
-}
-.prisma-untracked-item-props::-webkit-scrollbar-thumb {
-  background-color: var(--background-modifier-border);
-  border-radius: 2px;
 }
 .prisma-untracked-item-prop {
   font-size: var(--font-ui-smaller);
   color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 .prisma-untracked-item-prop .prisma-prop-key {
   font-weight: 500;
@@ -7456,35 +7381,11 @@ body .modal.prisma-weekly-stats-modal {
   color: var(--link-color-hover);
 }
 
-.prisma-untracked-panel-sidebar .prisma-untracked-item-props {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  gap: 2px;
-  overflow: visible;
-  white-space: normal;
-}
-.prisma-untracked-panel-sidebar .prisma-untracked-item-prop {
-  overflow-wrap: anywhere;
-}
-
 @media (width <= 768px) {
-  .prisma-untracked-dropdown {
-    position: fixed;
-    top: calc(var(--safe-area-inset-top, 0px) + 56px);
-    bottom: calc(var(--safe-area-inset-bottom, 0px) + 72px);
-    left: 12px;
-    right: 12px;
-    width: auto;
-    max-height: none;
-  }
-  .prisma-untracked-dropdown-button {
-    padding: 4px 8px;
-    font-size: 12px;
-  }
-  .prisma-untracked-panel-sidebar .prisma-untracked-panel-search {
+  .prisma-untracked-panel-search {
     padding: 8px;
   }
-  .prisma-untracked-panel-sidebar .prisma-untracked-item {
+  .prisma-untracked-item {
     padding: 8px 10px;
   }
 }

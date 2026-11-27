@@ -1,10 +1,10 @@
-import { registerComponentView, type ViewComponentConfig } from "@real1ty/obsidian-plugins";
-import { renderReactInline } from "@real1ty/obsidian-plugins-react";
-import { createElement, memo, useState } from "react";
+import { sidebarTabRules, type SidebarTabHandle, type SidebarTabRegistry } from "@real1ty/obsidian-plugins";
+import { reactSidebarTab } from "@real1ty/obsidian-plugins-react";
+import { memo } from "react";
+import { distinctUntilChanged, map } from "rxjs";
 
-import { cls, CSS_PREFIX, getUntrackedSidebarViewType, tid } from "../../constants";
+import { cls, CSS_PREFIX, tid } from "../../constants";
 import type { CalendarBundle } from "../../core/calendar-bundle";
-import type CustomCalendarPlugin from "../../main";
 import { UntrackedEventsPanel } from "./untracked-events-panel";
 
 interface UntrackedEventsSidebarProps {
@@ -12,57 +12,49 @@ interface UntrackedEventsSidebarProps {
 }
 
 /**
- * The persistent counterpart to the `⋮` dropdown: the same list, parked in a
- * workspace leaf beside the calendar instead of floating over it.
+ * The calendar's untracked inbox, in a sidebar beside it.
  *
- * The root carries `data-calendar-id` because the calendar's drop hit-test
- * (`handleGlobalPointerUpForUntrackedDrop`) has to tell *this* bundle's panel
- * from another calendar's — two calendars can have their sidebars open at once.
+ * The root carries `data-calendar-id` because the calendar's drop hit-test and
+ * edge-paging guard have to tell *this* bundle's panel from another calendar's.
  */
 export const UntrackedEventsSidebar = memo(function UntrackedEventsSidebar({ bundle }: UntrackedEventsSidebarProps) {
-	const [searchQuery, setSearchQuery] = useState("");
-
 	return (
 		<div
 			className={cls("untracked-sidebar")}
 			data-testid={tid("untracked-sidebar")}
 			data-calendar-id={bundle.calendarId}
 		>
-			<UntrackedEventsPanel
-				bundle={bundle}
-				variant="sidebar"
-				searchQuery={searchQuery}
-				onSearchQueryChange={setSearchQuery}
-			/>
+			<UntrackedEventsPanel bundle={bundle} />
 		</div>
 	);
 });
 
-export function registerUntrackedSidebarView(
-	plugin: CustomCalendarPlugin,
-	bundle: CalendarBundle
-): ViewComponentConfig {
-	let unmount: (() => void) | null = null;
-
-	const viewConfig: ViewComponentConfig = {
-		viewType: getUntrackedSidebarViewType(bundle.calendarId),
-		displayText: bundle.settingsStore.currentSettings.name,
+/**
+ * Shown while this calendar is the main-area view, on the side and with the
+ * visibility its settings name — both live. See [[knowledge-contextual-sidebar-tabs]].
+ */
+export function registerUntrackedSidebarTab(registry: SidebarTabRegistry, bundle: CalendarBundle): SidebarTabHandle {
+	const settings$ = bundle.settingsStore.settings$;
+	return registry.register({
+		id: `untracked-${bundle.calendarId}`,
+		title: settings$.pipe(
+			map((s) => s.name),
+			distinctUntilChanged()
+		),
 		icon: "inbox",
+		side: settings$.pipe(
+			map((s) => s.untrackedSidebarPlacement),
+			distinctUntilChanged()
+		),
+		enabled: settings$.pipe(
+			map((s) => s.showUntrackedSidebar),
+			distinctUntilChanged()
+		),
+		when: sidebarTabRules.viewType(bundle.viewType),
 		cls: cls("untracked-sidebar-root"),
-		render: (el, ctx) => {
-			if (ctx.type !== "view") return;
-			unmount?.();
-			unmount = renderReactInline(el, createElement(UntrackedEventsSidebar, { bundle }), ctx.app, {
-				cssPrefix: CSS_PREFIX,
-				testIdPrefix: CSS_PREFIX,
-			});
-		},
-		cleanup: () => {
-			unmount?.();
-			unmount = null;
-		},
-	};
-
-	registerComponentView(plugin, viewConfig);
-	return viewConfig;
+		render: reactSidebarTab(() => <UntrackedEventsSidebar bundle={bundle} />, {
+			cssPrefix: CSS_PREFIX,
+			testIdPrefix: CSS_PREFIX,
+		}),
+	});
 }

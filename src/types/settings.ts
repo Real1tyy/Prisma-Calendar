@@ -44,7 +44,7 @@ import {
 	LOCALE_KEYS,
 	LOCALE_OPTIONS,
 	TEXT_CONTRAST_MODE_OPTIONS,
-	ToolbarButtonSchema,
+	ToolbarButtonListSchema,
 } from "./view";
 
 // Use library's HolidayType definition
@@ -124,12 +124,17 @@ const GeneralSettingsSchema = z
 				"Add Prisma actions (edit, time tracker, mark done, skip) to Obsidian's own right-click menu for notes that are events in this planning system. Notes that aren't events are never touched."
 			)
 			.meta({ title: "Show event actions in the file menu" }),
+		showUntrackedSidebar: z
+			.boolean()
+			.catch(true)
+			.describe(
+				"Show the untracked events panel in a sidebar while this calendar is open. It is removed when you switch to anything else."
+			)
+			.meta({ title: "Show untracked events sidebar" }),
 		untrackedSidebarPlacement: z
 			.enum(["left", "right"])
 			.catch("right")
-			.describe(
-				"Which sidebar the untracked events panel opens in. Run the 'Toggle untracked events sidebar' command to show or hide it."
-			)
+			.describe("Which sidebar the untracked events panel appears in. Changes apply immediately.")
 			.meta({
 				title: "Untracked events sidebar",
 				enumLabels: { left: "Left sidebar", right: "Right sidebar" },
@@ -763,8 +768,8 @@ const CalendarSettingsSchema = z
 			.catch(600)
 			.describe("Delay in milliseconds before scrolling when dragging events near the edge"),
 		batchActionButtons: z.array(BatchActionButtonSchema).catch([...DEFAULT_BATCH_ACTION_BUTTONS]), // Which batch action buttons to show in batch selection mode toolbar
-		toolbarButtons: z.array(ToolbarButtonSchema).catch([...DEFAULT_TOOLBAR_BUTTONS]), // Which buttons to show in the calendar toolbar (desktop)
-		mobileToolbarButtons: z.array(ToolbarButtonSchema).catch([...DEFAULT_TOOLBAR_BUTTONS]), // Which buttons to show in the calendar toolbar (mobile)
+		toolbarButtons: ToolbarButtonListSchema.catch([...DEFAULT_TOOLBAR_BUTTONS]), // Which buttons to show in the calendar toolbar (desktop)
+		mobileToolbarButtons: ToolbarButtonListSchema.catch([...DEFAULT_TOOLBAR_BUTTONS]), // Which buttons to show in the calendar toolbar (mobile)
 		stickyDayHeaders: z
 			.boolean()
 			.catch(true)

@@ -19,7 +19,6 @@ import { BatchSelectionManager } from "../batch-selection-manager";
 import type { CalendarHost } from "../calendar-host";
 import { EventContextMenu } from "../event-context-menu";
 import { clearProUpgradeBanner, renderProUpgradeBanner } from "../settings/pro-upgrade-banner";
-import { UntrackedEventsDropdown } from "../untracked-events-dropdown";
 import {
 	applyContainerStyles,
 	buildCalendarIconCache,
@@ -63,7 +62,6 @@ class PrismaBasesView extends BasesView {
 	private colorEvaluator: ColorEvaluator<SingleCalendarConfig> | null = null;
 	private eventContextMenu: EventContextMenu | null = null;
 	private batchSelectionManager: BatchSelectionManager | null = null;
-	private untrackedEventsDropdown: UntrackedEventsDropdown | null = null;
 	private calendarIconCache = new Map<string, string | undefined>();
 	private cachedPrismaEvents: FCPrismaEventInput[] = [];
 	private cachedNow = new Date();
@@ -120,8 +118,6 @@ class PrismaBasesView extends BasesView {
 	}
 
 	private destroyCalendar(): void {
-		this.untrackedEventsDropdown?.destroy();
-		this.untrackedEventsDropdown = null;
 		this.batchSelectionManager = null;
 		this.calendar?.destroy();
 		this.calendar = null;
@@ -366,9 +362,6 @@ class PrismaBasesView extends BasesView {
 
 		this.batchSelectionManager = new BatchSelectionManager(this.app, this.calendar, bundle);
 		this.batchSelectionManager.setOnSelectionChangeCallback(() => this.updateToolbar(bundle));
-
-		this.untrackedEventsDropdown = new UntrackedEventsDropdown(this.app, bundle);
-		this.untrackedEventsDropdown.initialize(this.calendar, this.calendarContainerEl, "left");
 
 		this.calendarContainerEl.addEventListener("mousedown", () => (this.mouseDownTime = Date.now()));
 

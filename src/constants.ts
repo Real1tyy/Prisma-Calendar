@@ -1,4 +1,4 @@
-import { buildUtmUrl, createCssUtils, type LeafPlacement } from "@real1ty/obsidian-plugins";
+import { buildUtmUrl, createCssUtils } from "@real1ty/obsidian-plugins";
 
 /** Obsidian plugin id (matches manifest) — used for full command palette ids. */
 export const PRISMA_CALENDAR_PLUGIN_ID = "prisma-calendar" as const;
@@ -136,16 +136,6 @@ export function getCalendarViewType(calendarId: string): string {
 	return `${CALENDAR_VIEW_TYPE}-${calendarId}`;
 }
 
-/** Workspace view type of the calendar's untracked-events sidebar leaf. */
-export function getUntrackedSidebarViewType(calendarId: string): string {
-	return `${getCalendarViewType(calendarId)}-untracked`;
-}
-
-/** Map the per-calendar `untrackedSidebarPlacement` setting onto a workspace leaf placement. */
-export function toSidebarLeafPlacement(placement: "left" | "right"): LeafPlacement {
-	return placement === "left" ? "left-sidebar" : "right-sidebar";
-}
-
 // Concurrency control for parallel file processing
 // Higher values = faster initial scan but more memory/CPU usage
 export const SCAN_CONCURRENCY = 10;
@@ -243,7 +233,6 @@ const TOOLBAR_BUTTONS = {
 	"Filter Presets": "filterPresets",
 	"Search Input": "searchInput",
 	"Expression Filter": "expressionFilter",
-	"Untracked Events": "untrackedEvents",
 } as const;
 
 export const TOOLBAR_BUTTON_IDS = Object.values(TOOLBAR_BUTTONS);
@@ -281,5 +270,4 @@ export const DOUBLE_TAP_DELAY_MS = 300;
 export const DRAG_EDGE_THRESHOLD_PX = 50;
 /** Per-animation-frame scroll step (px) when an event drag rests near the time grid's top/bottom edge. */
 export const DRAG_VERTICAL_SCROLL_SPEED_PX = 8;
-export const POINTER_UP_IGNORE_CLICKS_DELAY_MS = 1_500;
 export const MS_PER_DAY = 24 * 60 * 60 * 1000;

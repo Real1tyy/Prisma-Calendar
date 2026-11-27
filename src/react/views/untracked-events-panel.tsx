@@ -22,55 +22,21 @@ import { normalizeFrontmatterForColorEvaluation } from "../../utils/filters/expr
 import { getDisplayProperties } from "../../utils/frontmatter/display";
 
 const REFRESH_DEBOUNCE_MS = 300;
-const DROPDOWN_ITEM_ESTIMATE_PX = 60;
-const SIDEBAR_ITEM_ESTIMATE_PX = 84;
-
-/**
- * Which host the panel is rendered into. Drives row density only — the
- * dropdown keeps its compact single-line properties, the sidebar has the room
- * to stack them un-truncated and show the note's folder.
- */
-export type UntrackedPanelVariant = "dropdown" | "sidebar";
+const ITEM_ESTIMATE_PX = 84;
 
 export interface UntrackedEventsPanelProps {
 	bundle: CalendarBundle;
-	variant: UntrackedPanelVariant;
-	searchQuery: string;
-	onSearchQueryChange: (query: string) => void;
-	searchInputRef?: React.RefObject<HTMLInputElement | null>;
-	/**
-	 * Fires after the store pushes a refresh. The dropdown uses it to suppress
-	 * the synthetic outside-click a drop produces; the sidebar ignores it.
-	 */
-	onEventsRefreshed?: () => void;
-	/**
-	 * Fires when an action inside the panel should dismiss its host — creating
-	 * an event, starting a tracking session, following a property link. The
-	 * sidebar is persistent, so it passes nothing.
-	 */
-	onDismissHost?: () => void;
 }
 
 /**
- * The untracked-events list itself: create button, search, virtualized rows,
- * colour evaluation, display properties, start-tracking, and the FullCalendar
- * `Draggable` registration that makes rows droppable onto the grid.
- *
- * Rendered by both surfaces — the `⋮` toolbar dropdown and the sidebar leaf.
- * Host-specific chrome (the `⋮` button, outside-click close, escape handling,
- * the hide-on-hover-during-drag machine) lives in the dropdown wrapper and
- * must not leak in here. See [[spec-untracked-events-sidebar-panel]].
+ * The untracked-events list: create button, search, virtualized rows, colour
+ * evaluation, display properties, start-tracking, and the FullCalendar
+ * `Draggable` registration that makes rows droppable onto the grid. Rendered
+ * in the calendar's sidebar tab. See [[spec-untracked-events-sidebar-panel]].
  */
-export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({
-	bundle,
-	variant,
-	searchQuery,
-	onSearchQueryChange,
-	searchInputRef,
-	onEventsRefreshed,
-	onDismissHost,
-}: UntrackedEventsPanelProps) {
+export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle }: UntrackedEventsPanelProps) {
 	const app = useApp();
+	const [searchQuery, setSearchQuery] = useState("");
 	const [settings] = useSettingsFields(bundle.settingsStore, [
 		"colorRules",
 		"frontmatterDisplayPropertiesUntracked",
@@ -86,7 +52,6 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({
 		[bundle]
 	);
 	useSubscription(untrackedChanges$, () => {
-		onEventsRefreshed?.();
 		setAllEvents(bundle.untrackedEventStore.getUntrackedEvents());
 	});
 
@@ -115,13 +80,11 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({
 	}, []);
 
 	const handleCreate = useCallback(() => {
-		onDismissHost?.();
 		openCreateUntrackedEventModal(bundle.plugin);
-	}, [bundle, onDismissHost]);
+	}, [bundle]);
 
 	const handleStartStopwatch = useCallback(
 		(event: ParsedEvent) => {
-			onDismissHost?.();
 			MinimizedModalManager.startStopwatchSession(app, bundle, {
 				title: removeZettelId(event.title),
 				start: new Date(),
@@ -129,7 +92,7 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({
 				extendedProps: { filePath: event.ref.filePath },
 			});
 		},
-		[app, bundle, onDismissHost]
+		[app, bundle]
 	);
 
 	const handleDoubleClick = useCallback(
@@ -141,21 +104,19 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({
 		(event: ParsedEvent) => (
 			<UntrackedEventItem
 				event={event}
-				variant={variant}
 				settings={settings}
 				colorEvaluator={colorEvaluator}
 				onStartStopwatch={handleStartStopwatch}
 				onDoubleClick={handleDoubleClick}
-				onDismissHost={onDismissHost}
 			/>
 		),
-		[variant, settings, colorEvaluator, handleStartStopwatch, handleDoubleClick, onDismissHost]
+		[settings, colorEvaluator, handleStartStopwatch, handleDoubleClick]
 	);
 
 	const getKey = useCallback((event: ParsedEvent) => event.ref.filePath, []);
 
 	return (
-		<div ref={panelRef} className={cls("untracked-panel", `untracked-panel-${variant}`)}>
+		<div ref={panelRef} className={cls("untracked-panel")}>
 			<button
 				type="button"
 				className={cls("untracked-panel-create-btn")}
@@ -170,12 +131,11 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({
 
 			<div className={cls("untracked-panel-search")}>
 				<input
-					ref={searchInputRef}
 					type="text"
 					className={cls("untracked-panel-search-input")}
 					placeholder="Search untracked events..."
 					value={searchQuery}
-					onChange={(e) => onSearchQueryChange(e.target.value)}
+					onChange={(e) => setSearchQuery(e.target.value)}
 					onClick={(e) => e.stopPropagation()}
 					data-testid={tid("untracked-search")}
 				/>
@@ -190,7 +150,7 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({
 			) : (
 				<VirtualList
 					items={filteredEvents}
-					estimateSize={variant === "sidebar" ? SIDEBAR_ITEM_ESTIMATE_PX : DROPDOWN_ITEM_ESTIMATE_PX}
+					estimateSize={ITEM_ESTIMATE_PX}
 					renderItem={renderItem}
 					getKey={getKey}
 					className={cls("untracked-panel-list")}
@@ -205,22 +165,18 @@ type UntrackedEventItemSettings = Pick<SingleCalendarConfig, "colorRules" | "fro
 
 interface UntrackedEventItemProps {
 	event: ParsedEvent;
-	variant: UntrackedPanelVariant;
 	settings: UntrackedEventItemSettings;
 	colorEvaluator: ColorEvaluator<SingleCalendarConfig>;
 	onStartStopwatch: (event: ParsedEvent) => void;
 	onDoubleClick: (filePath: string) => void;
-	onDismissHost?: (() => void) | undefined;
 }
 
 const UntrackedEventItem = memo(function UntrackedEventItem({
 	event,
-	variant,
 	settings,
 	colorEvaluator,
 	onStartStopwatch,
 	onDoubleClick,
-	onDismissHost,
 }: UntrackedEventItemProps) {
 	const color = useMemo(() => {
 		const normalized = normalizeFrontmatterForColorEvaluation(
@@ -235,7 +191,7 @@ const UntrackedEventItem = memo(function UntrackedEventItem({
 		[event.meta, settings.frontmatterDisplayPropertiesUntracked]
 	);
 
-	const parentFolder = variant === "sidebar" ? getParentFolder(event.ref.filePath) : "";
+	const parentFolder = getParentFolder(event.ref.filePath);
 
 	return (
 		<div
@@ -267,7 +223,7 @@ const UntrackedEventItem = memo(function UntrackedEventItem({
 								onMouseDown={(e) => e.stopPropagation()}
 								onTouchStart={(e) => e.stopPropagation()}
 							>
-								<PropertyValue value={value} linkClassName={cls("prop-link")} onLinkClick={onDismissHost} />
+								<PropertyValue value={value} linkClassName={cls("prop-link")} />
 							</span>
 						</span>
 					))}

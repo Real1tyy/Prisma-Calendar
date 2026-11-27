@@ -293,8 +293,3 @@
 	display: inline-flex;
 }
 
-// Selecting events has nothing to do with untracked ones, and on a phone the
-// button pushed the date off-centre.
-.prisma-batch-mode .prisma-untracked-dropdown-wrapper {
-	display: none;
-}

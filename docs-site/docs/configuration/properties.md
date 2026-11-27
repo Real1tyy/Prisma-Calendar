@@ -212,7 +212,7 @@ The **Display properties** section at the bottom of the Properties tab shows ext
 
 - **Display properties (timed events)**: comma-separated list of properties to show in timed event chips (e.g., `status, priority, project, tags`). Shown in weekly and daily views, hidden in monthly view.
 - **Display properties (all-day events)**: comma-separated list of properties to show in all-day event chips (can differ from timed events). Shown in weekly and daily views, hidden in monthly view.
-- **Display properties (untracked events)**: comma-separated list of properties to show in the untracked events dropdown (e.g., `status, priority, category`)
+- **Display properties (untracked events)**: comma-separated list of properties to show in the untracked events sidebar panel (e.g., `status, priority, category`)
 - **Display properties (heatmap)**: comma-separated list of properties to show in the heatmap day detail panel when clicking a day
 
 Rendered example inside a chip:
@@ -224,7 +224,7 @@ priority: High
 project: Q4 Planning
 ```
 
-**See Also**: [Untracked Events documentation](../features/events/untracked-events.md) for details on the untracked events dropdown
+**See Also**: [Untracked Events documentation](../features/events/untracked-events.md) for details on the untracked events sidebar panel
 
 ## How Prisma decides event type
 

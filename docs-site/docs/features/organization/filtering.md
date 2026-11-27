@@ -214,9 +214,7 @@ Status !== 'Inbox'
 Priority === 'High'
 ```
 
-These filters apply to every event the calendar shows: notes, virtual events (matched on their properties) and the upcoming occurrences of recurring events (matched on the source note's properties).
-
-When you save a filter change, the calendar re-evaluates indexed events automatically. Matching events appear and excluded events disappear without a manual refresh.
+When filters change, the calendar automatically re-indexes all events to apply the new rules. Expect a brief delay when updating filters.
 
 ### Untracked Event Filtering
 

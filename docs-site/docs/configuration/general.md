@@ -7,6 +7,8 @@
 - **Template path**: optional Templater template used when creating events
 - **Locale**: language and date format for calendar headings, day names, month names, toolbar labels, and date displays. Defaults to English. Supports ~20 languages including French, German, Spanish, Italian, Portuguese, Japanese, Korean, Chinese, Russian, Arabic, and more.
 - **Show ribbon icon**: display calendar icon in the left sidebar to open calendar (enabled by default)
+- **Show untracked events sidebar**: show the [untracked events panel](../features/events/untracked-events.md#the-sidebar-panel) in a sidebar while this calendar is open (enabled by default). Applies immediately.
+- **Untracked events sidebar**: which sidebar the panel appears in — **Left sidebar** or **Right sidebar** (default). Switching moves the open panel immediately.
 - **Enable keyboard navigation**: enable arrow key navigation for calendar intervals. Automatically disabled when search or expression filter inputs are focused (enabled by default)
 - **Auto-assign Zettel ID**: automatically add a Zettel ID timestamp (`-YYYYMMDDHHmmss`) to filenames of events in the calendar directory that don't have one. Three modes: **Disabled** (default), **Calendar events only** (timed and all-day events), or **All events** (including untracked). When active, files are renamed as they are indexed — for example, `My Event.md` becomes `My Event-20260216120000.md`.
 - **Device role**: choose Writer or Reader behavior for automatic file modifications (see [Device Role](#device-role) below)

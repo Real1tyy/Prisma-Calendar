@@ -43,6 +43,7 @@ const INTERFACE_FIELDS = [
 	"locale",
 	"showRibbonIcon",
 	"showFileMenuActions",
+	"showUntrackedSidebar",
 	"untrackedSidebarPlacement",
 	"enableKeyboardNavigation",
 	"autoAssignZettelId",
