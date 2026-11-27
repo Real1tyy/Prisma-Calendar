@@ -14,12 +14,11 @@ import {
 	formatLocaleMonthDay,
 	formatLocaleYearMonth,
 	MountableComponent,
-	parseDateInputValue,
 	perf,
 	roundToNearestHour,
 	toLocalISOString,
 } from "@real1ty/obsidian-plugins";
-import { renderReactInHost, renderReactInline } from "@real1ty/obsidian-plugins-react";
+import { renderReactInline } from "@real1ty/obsidian-plugins-react";
 import { Component, Menu, Notice, Platform, setIcon, TFile, type App, type WorkspaceLeaf } from "obsidian";
 import { createElement } from "react";
 import { BehaviorSubject } from "rxjs";
@@ -39,7 +38,6 @@ import {
 	removeCls,
 	RESTORATION_DELAY_MS,
 	toggleCls,
-	TRACKED_END_SYNC_MS,
 	UPCOMING_EVENT_CHECK_INTERVAL_MS,
 } from "../constants";
 import type { CalendarBundle } from "../core/calendar-bundle";
@@ -95,7 +93,6 @@ import {
 	titleFormatFor,
 } from "../utils/calendar/toolbar-layout";
 import { isTouchContextMenu } from "../utils/calendar/touch";
-import { attachCalendarTouchNavigation } from "../utils/calendar/touch-navigation";
 import { stripZ } from "../utils/dates/iso";
 import { isPointInsideElement, toggleEventHighlight } from "../utils/dom-utils";
 import {
@@ -112,19 +109,13 @@ import { invalidatePropertyExtractionCache } from "../utils/filters/expressions"
 import { getFilePath, getVirtualKind } from "../utils/frontmatter/extended-props";
 import { emitHover, getFileByPathOrThrow } from "../utils/obsidian";
 import { shouldUseMobileLayout } from "../utils/responsive";
-import { applyTrackingColors } from "../utils/tracking-colors";
 import { BatchSelectionManager } from "./batch-selection-manager";
 import {
 	applyEventMountStyling,
 	attachLazyNotePreview,
 	buildColorDotsContainer,
 	getEventTimeAutoRootClass,
-	pickTrackedSlotTime,
-	projectTrackedEnd,
 	renderEventContent,
-	trackedSessionKey,
-	trackedTileClassNames,
-	TRACKING_CLASSES_PROP,
 	type EventRenderContext,
 } from "./calendar-event-renderer";
 import type { CalendarHost } from "./calendar-host";
@@ -139,11 +130,10 @@ import { mountExpressionFilter, mountSearchFilter, type ToolbarFilterHandle } fr
 import { UntrackedEventsDropdown } from "./untracked-events-dropdown";
 import { buildEventOverlapRule, type FindCalendarEvent } from "./views/event-overlap-rule";
 import { applyOverlapLayout, refreshOverlapLayout } from "./views/overlap-layout";
-import { buildDragRevertOptions, toLiveEvent } from "./views/shared-calendar-options";
+import { toLiveEvent } from "./views/shared-calendar-options";
 
 export class CalendarComponent extends MountableComponent(Component, "prisma") implements CalendarHost {
 	calendar: Calendar | null = null;
-	private trackedSessionKey: string | null = null;
 	private readonly findCalendarEvent: FindCalendarEvent = (id) => this.calendar?.getEventById(id) ?? null;
 	private eventContextMenu: EventContextMenu;
 	private colorEvaluator: ColorEvaluator<SingleCalendarConfig>;
@@ -152,6 +142,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private viewType$ = new BehaviorSubject<string>("timeGridWeek");
 	private zoomMountEl: HTMLElement | null = null;
 	private zoomUnmount: (() => void) | null = null;
+	private indexingOverlayUnmount: (() => void) | null = null;
 	private searchFilter: ToolbarFilterHandle | null = null;
 	private expressionFilter: ToolbarFilterHandle | null = null;
 	private filterPresetSelector: FilterPresetSelectorMount | null = null;
@@ -282,10 +273,9 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		});
 
 		// Settings subscription
-		const settingsSubscription = this.bundle.settingsStore.settings$.subscribe((settings: SingleCalendarConfig) => {
-			applyTrackingColors(this.container, settings);
-			this.updateCalendarSettings(settings);
-		});
+		const settingsSubscription = this.bundle.settingsStore.settings$.subscribe((settings: SingleCalendarConfig) =>
+			this.updateCalendarSettings(settings)
+		);
 		this.register(() => settingsSubscription.unsubscribe());
 
 		const caldavSettingsSubscription = this.bundle.settingsStore.mainSettingsStore.settings$.subscribe(
@@ -322,25 +312,10 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		);
 		this.register(() => recurringEventManagerSubscription.unsubscribe());
 
-		// Seeded with the session already running when the view mounts, so only a
-		// session that starts from here on scrolls the calendar.
-		this.trackedSessionKey = trackedSessionKey(MinimizedModalManager.getState());
-		const activeSessionSubscription = MinimizedModalManager.state$.subscribe((session) => {
+		const activeSessionSubscription = MinimizedModalManager.state$.subscribe(() => {
 			this.updateTrackedEventHighlight();
-			const key = trackedSessionKey(session);
-			if (key !== null && key !== this.trackedSessionKey && session?.calendarId === this.bundle.calendarId) {
-				this.revealTrackedSession(session.stopwatch.startTime);
-			}
-			this.trackedSessionKey = key;
 		});
 		this.register(() => activeSessionSubscription.unsubscribe());
-		// Keeps the tracked tile's projected end in step with the clock; a no-op
-		// write-wise (FullCalendar only), and cheap when nothing is tracked.
-		this.registerInterval(
-			window.setInterval(() => {
-				if (MinimizedModalManager.isSessionActive()) this.updateTrackedEventHighlight();
-			}, TRACKED_END_SYNC_MS)
-		);
 	}
 
 	override unmount(): Promise<void> {
@@ -465,7 +440,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			// Positions the drag mirror relative to activeDocument.body instead of calendar container
 			// This ensures the event box follows the cursor correctly for both all-day and timed events
 			fixedMirrorParent: activeDocument.body,
-			...buildDragRevertOptions(),
 
 			eventReceive: (info) => {
 				// External draggable dropped - we handle this in the drop handler instead
@@ -674,7 +648,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 		this.setupMouseTracking(container);
 		this.setupToolbarTitleClick(container);
-		this.setupTouchNavigation(container);
 		this.startUpcomingEventCheck();
 	}
 
@@ -759,14 +732,20 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		// root out of the DOM. rootEl is the bare tab host FullCalendar never owns;
 		// the positioning class makes it the overlay's containing block.
 		this.rootEl.classList.add(cls("calendar-tab-host"));
-		this.register(
-			renderReactInHost(
-				this.rootEl,
-				createElement(IndexingOverlay, { indexingComplete$: this.bundle.fileRepository.indexingComplete$ }),
-				this.app,
-				{ cssPrefix: CSS_PREFIX, hostClass: cls("indexing-overlay-mount") }
-			)
+		const mountEl = this.rootEl.createDiv(cls("indexing-overlay-mount"));
+		this.indexingOverlayUnmount = renderReactInline(
+			mountEl,
+			createElement(IndexingOverlay, {
+				indexingComplete$: this.bundle.fileRepository.indexingComplete$,
+			}),
+			this.app,
+			{ cssPrefix: CSS_PREFIX }
 		);
+		this.register(() => {
+			this.indexingOverlayUnmount?.();
+			this.indexingOverlayUnmount = null;
+			mountEl.remove();
+		});
 	}
 
 	private mountZoomControl(): void {
@@ -831,17 +810,10 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	// ─── Calendar Event Handlers ────────────────────────────────
 
 	private computeEventClassNames(arg: {
-		event: { end: Date | null; start: Date | null; allDay: boolean; extendedProps: Record<string, unknown> };
+		event: { end: Date | null; start: Date | null; allDay: boolean };
 		view: { type: string };
 	}): string[] {
-		// FullCalendar rewrites the whole className whenever this list changes,
-		// wiping classes eventDidMount added — so the base class every tile style
-		// (the tracking ring included) keys on must come from here too.
-		const filePath: unknown = arg.event.extendedProps["filePath"];
-		const classes = [
-			cls("calendar-event"),
-			...trackedTileClassNames(typeof filePath === "string" ? filePath : null, MinimizedModalManager.getState()),
-		];
+		const classes: string[] = [];
 
 		const settings = this.bundle.settingsStore.currentSettings;
 		if (settings.eventTitleSeparatorDisplay === "when-time-hidden") {
@@ -1863,6 +1835,10 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			settings: this.bundle.settingsStore.currentSettings,
 			isMobile: this.isMobileView(),
 			calendarIconCache: this.calendarIconCache,
+			trackedFilePath: MinimizedModalManager.getActiveFilePath(),
+			onStopTrackedEvent: () => {
+				MinimizedModalManager.stopAndSaveCurrentEvent(this.app, this.bundle.plugin.calendarBundles);
+			},
 		};
 	}
 
@@ -1892,56 +1868,56 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		if (filePath && isFileBackedEvent(event)) {
 			attachLazyNotePreview(element, filePath, this.app);
 		}
+
+		this.syncTrackedElementState(element, typeof filePath === "string" ? filePath : null);
 	}
 
-	/**
-	 * FullCalendar re-runs `eventClassNames` only when an event's data changes,
-	 * and a session start / break / stop changes none — so classes toggled on the
-	 * DOM were wiped by the next resize. Stamping the classes as event data makes
-	 * FullCalendar re-render exactly the tiles whose tracking state moved.
-	 */
 	private updateTrackedEventHighlight(): void {
-		if (!this.calendar) return;
-		const session = MinimizedModalManager.getState();
-		const now = Date.now();
-		for (const event of this.calendar.getEvents()) {
-			const filePath: unknown = event.extendedProps["filePath"];
-			const classes = trackedTileClassNames(typeof filePath === "string" ? filePath : null, session);
-			const next = classes.join(" ");
-			const current: unknown = event.extendedProps[TRACKING_CLASSES_PROP] ?? "";
-			if (current !== next) event.setExtendedProp(TRACKING_CLASSES_PROP, next);
-			// The file's End Date lags the clock by up to the session's write
-			// interval; show the tracked tile growing with the clock instead.
-			if (classes.length > 0 && event.start && !event.allDay) {
-				const projected = projectTrackedEnd(event.start, now);
-				if (event.end?.getTime() !== projected.getTime()) event.setEnd(projected);
-			}
+		const activeFilePath = MinimizedModalManager.getActiveFilePath();
+		const elements = this.container.querySelectorAll<HTMLElement>('[data-testid="prisma-cal-event"]');
+		for (let i = 0; i < elements.length; i++) {
+			const el = elements[i];
+			const filePath = el.getAttribute("data-event-file-path");
+			this.syncTrackedElementState(el, filePath, activeFilePath);
 		}
 	}
 
-	/**
-	 * Bring a just-started session into view: move to its date if the current
-	 * range doesn't hold it, then center a time grid on the slot of its start.
-	 * Not `scrollToTime` — FullCalendar's scroller never overflows here; the tab
-	 * content scrolls, so this walks every scroller as `scrollToNow` does. The
-	 * scroll waits a frame for a navigation's re-render to land.
-	 */
-	private revealTrackedSession(startTime: number | null): void {
-		const calendar = this.calendar;
-		if (!calendar || startTime === null) return;
-		const start = new Date(startTime);
-		const { activeStart, activeEnd } = calendar.view;
-		if (start < activeStart || start >= activeEnd) calendar.gotoDate(start);
-		if (!calendar.view.type.startsWith("timeGrid")) return;
-		window.requestAnimationFrame(() => {
-			const slots = Array.from(this.container.querySelectorAll<HTMLElement>("td.fc-timegrid-slot-lane[data-time]"));
-			const time = pickTrackedSlotTime(
-				slots.map((slot) => slot.dataset["time"] ?? ""),
-				start
-			);
-			const slot = slots.find((candidate) => candidate.dataset["time"] === time);
-			if (slot) this.scrollElementToCenter(slot);
-		});
+	private syncTrackedElementState(
+		element: HTMLElement,
+		filePath: string | null,
+		activeFilePath: string | null = MinimizedModalManager.getActiveFilePath()
+	): void {
+		const isTracked = Boolean(filePath && activeFilePath && filePath === activeFilePath);
+		element.classList.toggle(cls("event-tracked"), isTracked);
+
+		const existingBtn = element.querySelector<HTMLButtonElement>(`.${cls("event-stop-tracking-btn")}`);
+		if (isTracked && !existingBtn) {
+			const wrapper = element.querySelector<HTMLElement>(`.${cls("fc-event-content-wrapper")}`) ?? element;
+			const stopBtn = wrapper.createEl("button", {
+				cls: cls("event-stop-tracking-btn"),
+				attr: {
+					type: "button",
+					title: "Stop tracking",
+					"aria-label": "Stop tracking",
+					"data-testid": "prisma-cal-event-stop-tracking",
+				},
+				text: "⏹",
+			});
+			const stopEvent = (e: Event) => {
+				e.preventDefault();
+				e.stopPropagation();
+			};
+			stopBtn.addEventListener("pointerdown", stopEvent);
+			stopBtn.addEventListener("mousedown", stopEvent);
+			stopBtn.addEventListener("touchstart", stopEvent);
+			stopBtn.addEventListener("click", (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				MinimizedModalManager.stopAndSaveCurrentEvent(this.app, this.bundle.plugin.calendarBundles);
+			});
+		} else if (!isTracked && existingBtn) {
+			existingBtn.remove();
+		}
 	}
 
 	private updateColorDots(): void {
@@ -2579,24 +2555,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				this.showGoToDateModal();
 			}
 		});
-	}
-
-	private setupTouchNavigation(container: HTMLElement): void {
-		const detach = attachCalendarTouchNavigation({
-			container,
-			onPrev: () => this.calendar?.prev(),
-			onNext: () => this.calendar?.next(),
-			onOpenDay: (dateStr) => {
-				if (!this.calendar || this.calendar.view.type === "timeGridDay") return;
-				const date = parseDateInputValue(dateStr);
-				if (date) this.navigateToDate(date, "timeGridDay");
-			},
-			isBlocked: () =>
-				this.isDraggingCalendarEvent ||
-				this.dragEdgeScrollListener !== null ||
-				container.querySelector(".fc-event-dragging, .fc-event-resizing, .fc-highlight") !== null,
-		});
-		this.register(detach);
 	}
 
 	// ─── Navigation ──────────────────────────────────────────────

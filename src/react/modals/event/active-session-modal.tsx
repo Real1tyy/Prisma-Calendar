@@ -2,39 +2,33 @@ import {
 	ensureISOSuffix,
 	extractContentAfterFrontmatter,
 	formatMsToHHMMSS,
+	sanitizeForFilename,
 	toLocalISOString,
 } from "@real1ty/obsidian-plugins";
-import {
-	MarkdownNoteInput,
-	ObsidianIcon,
-	showReactModal,
-	useApp,
-	useFocusOnMount,
-	useHandleKeyDown,
-	useObservable,
-} from "@real1ty/obsidian-plugins-react";
+import { ObsidianIcon, showReactModal, useApp, useFocusOnMount, useObservable } from "@real1ty/obsidian-plugins-react";
 import { Notice, TFile, type App } from "obsidian";
 import { memo, useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { cls, CSS_PREFIX, tid } from "../../../constants";
 import type { CalendarBundle } from "../../../core/calendar-bundle";
 import { DeleteEventCommand } from "../../../core/commands";
-import { applyEventTitle } from "../../../core/event-title";
 import { createIntegrationDeletionLifecycle } from "../../../core/integrations/deleted-event-tombstones";
 import { MinimizedModalManager } from "../../../core/minimized-modal-manager";
 import type { Frontmatter } from "../../../types";
+import { generateUniqueEventPath } from "../../../utils/events/file-naming";
 import { validateEventTitle } from "../../../utils/events/title-validation";
+import { extractZettelId, removeZettelId } from "../../../utils/events/zettel-id";
 
 export interface ActiveSessionModalContentProps {
 	bundle: CalendarBundle;
 	onClose: () => void;
-	focusNotesOnOpen?: boolean;
+	focusTitleOnOpen?: boolean;
 }
 
 export const ActiveSessionModalContent = memo(function ActiveSessionModalContent({
 	bundle,
 	onClose,
-	focusNotesOnOpen = false,
+	focusTitleOnOpen = false,
 }: ActiveSessionModalContentProps) {
 	const app = useApp();
 	const session = useObservable(MinimizedModalManager.state$, MinimizedModalManager.getState());
@@ -45,7 +39,6 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 	const [contentDirty, setContentDirty] = useState<boolean>(() => Boolean(session?.contentDirty));
 
 	const titleInputRef = useRef<HTMLInputElement | null>(null);
-	const notesInputRef = useRef<HTMLElement | null>(null);
 	const titleDraftRef = useRef(titleDraft);
 	titleDraftRef.current = titleDraft;
 	const contentDraftRef = useRef(contentDraft);
@@ -53,7 +46,7 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 	const contentDirtyRef = useRef(contentDirty);
 	contentDirtyRef.current = contentDirty;
 
-	useFocusOnMount(notesInputRef, { policy: focusNotesOnOpen ? "always" : "desktop", retryMs: 300 });
+	useFocusOnMount(titleInputRef, { policy: focusTitleOnOpen ? "always" : "desktop", retryMs: 300 });
 
 	// Keep titleDraft and contentDraft synced if external update populates them while user hasn't diverged
 	useEffect(() => {
@@ -146,9 +139,25 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 		} else {
 			const file = app.vault.getAbstractFileByPath(resolvedPath);
 			if (file instanceof TFile) {
-				// Compare against the frontmatter the session loaded, not `current.title`:
-				// every keystroke already mirrors the draft into the session state.
-				resolvedPath = await applyEventTitle(app, bundle, file.path, finalTitle, current.originalFrontmatter);
+				const settings = bundle.settingsStore.currentSettings;
+				if (settings.titleProp) {
+					if (finalTitle !== current.title) {
+						await bundle.fileRepository.writeFrontmatter(file.path, (fm: Frontmatter) => {
+							fm[settings.titleProp!] = finalTitle;
+						});
+					}
+				} else {
+					const cleanNew = sanitizeForFilename(removeZettelId(finalTitle), { style: "preserve" });
+					const cleanOld = removeZettelId(file.basename);
+					if (cleanNew && cleanNew !== cleanOld) {
+						const zettel = extractZettelId(file.basename);
+						const newBasename = zettel ? `${cleanNew}-${zettel}` : cleanNew;
+						const parentPath = file.parent?.path || "";
+						const { fullPath } = generateUniqueEventPath(app, parentPath, newBasename);
+						await app.fileManager.renameFile(file, fullPath);
+						resolvedPath = fullPath;
+					}
+				}
 
 				if (isDirtyContent) {
 					await bundle.fileRepository.replaceBodyByPath(resolvedPath, nextContent);
@@ -176,14 +185,6 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 			}
 		};
 	}, []);
-
-	const handleAssignCategories = useCallback(async () => {
-		const ok = await persistPendingEdits();
-		if (!ok) return;
-		MinimizedModalManager.assignCategories(app, bundle.plugin.calendarBundles, "session");
-	}, [app, bundle, persistPendingEdits]);
-	// Same shortcut as the event form's Assign categories, so the habit carries over.
-	useHandleKeyDown({ key: "c", shift: true, mod: true }, () => void handleAssignCategories());
 
 	if (!session) {
 		return (
@@ -230,10 +231,16 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 		MinimizedModalManager.openFullEditForActiveSession(app, bundle.plugin.calendarBundles);
 	};
 
+	const handleAssignCategories = async () => {
+		const ok = await persistPendingEdits();
+		if (!ok) return;
+		MinimizedModalManager.assignCategories(app, bundle.plugin.calendarBundles);
+	};
+
 	const handleDelete = async () => {
 		skipUnmountPersistRef.current = true;
 		const targetPath = MinimizedModalManager.getState()?.filePath;
-		MinimizedModalManager.clearSession();
+		MinimizedModalManager.clear();
 		onClose();
 		if (targetPath) {
 			try {
@@ -368,22 +375,22 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 				</div>
 
 				<div className={cls("active-session-field")}>
-					<span className={cls("active-session-field-label")}>Note content</span>
-					<div className={cls("active-session-notes")}>
-						<MarkdownNoteInput
-							inputRef={notesInputRef}
-							value={contentDraft}
-							sourcePath={filePath ?? undefined}
-							placeholder="Session notes..."
-							minHeight="0"
-							onChange={(next) => {
-								setContentDirty(true);
-								setContentDraft(next);
-								MinimizedModalManager.updateSessionDetails({ content: next, contentDirty: true });
-							}}
-							testId={tid("event-control-content")}
-						/>
-					</div>
+					<label className={cls("active-session-field-label")} htmlFor="prisma-active-session-content-input">
+						Note content
+					</label>
+					<textarea
+						id="prisma-active-session-content-input"
+						rows={5}
+						placeholder="Session notes..."
+						value={contentDraft}
+						onChange={(e) => {
+							const next = e.target.value;
+							setContentDirty(true);
+							setContentDraft(next);
+							MinimizedModalManager.updateSessionDetails({ content: next, contentDirty: true });
+						}}
+						data-testid={tid("event-control-content")}
+					/>
 				</div>
 			</div>
 
@@ -404,14 +411,14 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 export function openActiveSessionModal(
 	app: App,
 	bundle: CalendarBundle,
-	options: { focusNotesOnOpen?: boolean } = {}
+	options: { focusTitleOnOpen?: boolean } = {}
 ): void {
 	showReactModal({
 		app,
 		cls: "prisma-event-modal prisma-active-session-modal",
 		cssPrefix: CSS_PREFIX,
 		render: (close) => (
-			<ActiveSessionModalContent bundle={bundle} onClose={close} focusNotesOnOpen={options.focusNotesOnOpen ?? false} />
+			<ActiveSessionModalContent bundle={bundle} onClose={close} focusTitleOnOpen={options.focusTitleOnOpen ?? false} />
 		),
 	});
 }
