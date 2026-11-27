@@ -1,7 +1,7 @@
 import { parseFrontmatterRecord, serializeFrontmatterValue, toLocalISOString } from "@real1ty/obsidian-plugins";
 import { useFocusOnMount, useHandleKeyDown, useSettingsFields, useZodForm } from "@real1ty/obsidian-plugins-react";
 import { Notice } from "obsidian";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { memo, useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import { useController, useWatch, type UseFormReturn } from "react-hook-form";
 
 import {
@@ -11,12 +11,12 @@ import {
 	type CustomPropertyEntry,
 	type EventFormState,
 } from "../../components/modals/event/event-form-state";
-import { TitleInputSuggest } from "../../components/title-input-suggest";
 import type { CalendarBundle } from "../../core/calendar-bundle";
 import type { Frontmatter } from "../../types";
 import { isTimedEvent } from "../../types/calendar";
 import { findAdjacentEvent } from "../../utils/events/matching";
 import { validateEventTitle } from "../../utils/events/title-validation";
+import { useTitleInputSuggest } from "../hooks/use-title-input-suggest";
 import { useEventFormCategories } from "./hooks/use-event-form-categories";
 import { useEventFormLifecycle } from "./hooks/use-event-form-lifecycle";
 import { PrismaSettingItem } from "./prisma-setting-item";
@@ -405,32 +405,14 @@ function TitleField({
 	titleInputRef: RefObject<HTMLInputElement | null>;
 }) {
 	const { field } = useController({ control: form.control, name: "title" });
-	const enableSuggest = bundle.settingsStore.currentSettings.titleAutocomplete;
-
-	// Latest field.onChange + onBlur behind a ref so the effect's identity
-	// doesn't depend on either — without this, the suggester would tear down
-	// and rebuild on every keystroke (and lose its `hasUserTyped` flag mid-edit).
 	// Accepting a suggestion writes the chosen title AND runs the same blur
 	// hook the input's onBlur fires (auto-category assignment) — the suggester
 	// itself no longer blurs the input, so without this call the user would
 	// lose auto-categories whenever they accepted via Enter / Tab / click.
-	const acceptTitleRef = useRef<(title: string) => void>(() => {});
-	useEffect(() => {
-		acceptTitleRef.current = (title) => {
-			field.onChange(title);
-			onBlur();
-		};
+	useTitleInputSuggest(bundle, titleInputRef, (title) => {
+		field.onChange(title);
+		onBlur();
 	});
-
-	useEffect(() => {
-		if (!enableSuggest) return;
-		const inputEl = titleInputRef.current;
-		if (!inputEl) return;
-		const suggest = new TitleInputSuggest(bundle.plugin.app, inputEl, bundle, {
-			onAcceptTitle: (title) => acceptTitleRef.current(title),
-		});
-		return () => suggest.destroy();
-	}, [bundle, enableSuggest, titleInputRef]);
 
 	return (
 		<PrismaSettingItem name="Title" testId="prisma-event-field-title">

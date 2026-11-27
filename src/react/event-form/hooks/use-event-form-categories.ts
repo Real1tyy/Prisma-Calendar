@@ -4,9 +4,9 @@ import { useWatch, type UseFormReturn } from "react-hook-form";
 
 import type { EventFormState } from "../../../components/modals/event/event-form-state";
 import { showCategoryEventsModal } from "../../../components/modals/series/bases-view";
+import { autoCategoriesForTitle } from "../../../core/auto-categories";
 import type { CalendarBundle } from "../../../core/calendar-bundle";
 import type { SingleCalendarConfig } from "../../../types/settings";
-import { autoAssignCategories } from "../../../utils/events/matching";
 import { extractCleanDisplayName } from "../../../utils/events/naming";
 import { openCategoryAssignModal, openPrerequisiteAssignModal } from "../../modals";
 
@@ -116,18 +116,11 @@ export function useEventFormCategories({
 
 	const applyAutoCategories = useCallback(() => {
 		if (suppressAutoCategories) return;
-		const title = form.getValues("title").trim();
-		if (!title) return;
-
-		const hasAutoAssign = settings.autoAssignCategoryByName || settings.categoryAssignmentPresets.length > 0;
-		if (!hasAutoAssign) return;
-
-		const availableCategories = bundle.categoryTracker.getCategories();
-		const assigned = autoAssignCategories(title, settings, availableCategories, bundle.plugin.isProEnabled);
+		const assigned = autoCategoriesForTitle(bundle, form.getValues("title"));
 		if (assigned.length > 0) {
 			form.setValue("categories", assigned);
 		}
-	}, [suppressAutoCategories, form, settings, bundle]);
+	}, [suppressAutoCategories, form, bundle]);
 
 	const onTitleBlur = useCallback(() => {
 		applyAutoCategories();

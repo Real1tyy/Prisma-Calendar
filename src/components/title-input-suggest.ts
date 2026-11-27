@@ -67,6 +67,30 @@ export function collectSuggestions(query: string, bundle: CalendarBundle): Title
 	return results.slice(0, SUGGESTION_LIMIT);
 }
 
+export interface GhostMetrics {
+	textAlign: string;
+	clientWidth: number;
+	paddingLeft: number;
+	paddingRight: number;
+	textWidth: number;
+}
+
+// Where the typed text ends, so the ghost completion continues right after it.
+// The event modal centres its title; the active-session name is left-aligned.
+export function ghostLeftOffset({
+	textAlign,
+	clientWidth,
+	paddingLeft,
+	paddingRight,
+	textWidth,
+}: GhostMetrics): number {
+	if (textAlign === "center") {
+		const availableWidth = clientWidth - paddingLeft - paddingRight;
+		return paddingLeft + (availableWidth - textWidth) / 2 + textWidth;
+	}
+	return paddingLeft + textWidth;
+}
+
 // Adds a listener and returns its removal — lets `destroy()` tear every
 // listener down via a single `disposers` array.
 function listen<K extends keyof HTMLElementEventMap>(
@@ -214,13 +238,14 @@ export class TitleInputSuggest extends AbstractInputSuggest<TitleSuggestion> {
 		const style = getComputedStyle(inputEl);
 		ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
 
-		const textWidth = ctx.measureText(inputEl.value).width;
-		const inputWidth = inputEl.clientWidth;
-		const paddingLeft = parseFloat(style.paddingLeft) || 0;
-		const paddingRight = parseFloat(style.paddingRight) || 0;
-		const availableWidth = inputWidth - paddingLeft - paddingRight;
-		const textStart = paddingLeft + (availableWidth - textWidth) / 2;
-		this.ghostEl.style.setProperty("--ghost-left", `${textStart + textWidth}px`);
+		const left = ghostLeftOffset({
+			textAlign: style.textAlign,
+			clientWidth: inputEl.clientWidth,
+			paddingLeft: parseFloat(style.paddingLeft) || 0,
+			paddingRight: parseFloat(style.paddingRight) || 0,
+			textWidth: ctx.measureText(inputEl.value).width,
+		});
+		this.ghostEl.style.setProperty("--ghost-left", `${left}px`);
 	}
 
 	private clearGhost(): void {

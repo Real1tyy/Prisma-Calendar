@@ -22,7 +22,7 @@ Dedicated stopwatch and active-session control for live time tracking, automatic
 
 1. Run **Create new event with stopwatch** from the command palette, or right-click an existing event and choose **Trigger stopwatch** (start now) or **Continue stopwatch** (keep counting from the event's own start).
 2. A live session begins immediately. **Trigger stopwatch** sets the start time to now and the end time to start + 5 minutes; **Continue stopwatch** keeps the event's start time and moves its end time to now if it is already in the past.
-3. For a new stopwatch event, the **Active Session** modal opens with the cursor in **Note content**, so you can start writing straight away. Name the event, then click **Done** (or press `Enter` / `Escape`) while tracking continues in the background.
+3. For a new stopwatch event, the **Active Session** modal opens with the cursor in **Event name**. Type a name — title suggestions appear as you type, just like in the event modal — then click **Done** (or press `Enter`, `Ctrl/Cmd+Enter` or `Escape`) while tracking continues in the background. Reopening the modal later puts the cursor in **Note content**.
 4. Watch the live ticking clock button in the Prisma Calendar header and the ring around the tracked event on the calendar grid.
 5. Click the header session button at any time to open the **Active Session** modal, toggle **⏸ break** / **▶ continue**, edit the event name or note content, assign **Categories** (`Ctrl/Cmd+Shift+C`), open the full **Edit Event** modal, or **Delete** the event.
 6. Click **⏹ stop** inside the **Active Session** modal — or right-click the tracked event and choose **Stop stopwatch** — to finish tracking, update the End Date to the current time, and write accumulated break minutes to the Break property.
@@ -50,8 +50,10 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
   - **▶ continue**: Ends the current break, folds its duration into **Total Break**, and starts a fresh work stretch.
   - **⏹ stop**: Ends the session, writes the current time to End Date, saves accumulated break minutes to the Break property, and clears the active session indicator.
 - **Inline Fields**:
-  - **Event name**: Rename the tracked event in place without stopping the timer.
-  - **Note content**: Edit the Markdown body of the tracked event note directly, in Obsidian's own editor — headings, lists and links render as you type, and your Vim key bindings apply when you have them turned on. Click **Raw** above the field for the plain text; the next time the modal opens it is back on **Markdown**. The modal opens with the cursor here, and the field takes the spare height of the window.
+  - **Event name**: Rename the tracked event in place without stopping the timer. It offers the same title suggestions as the event modal — ghost text you accept with `Tab`, plus a suggestion list — and, when the event has no categories yet, saving assigns the categories its name matches under your [category auto-assignment](../organization/categories.md) settings. It has the cursor when the event has no note yet.
+  - **Note content**: Edit the Markdown body of the tracked event note directly, in Obsidian's own editor — headings, lists and links render as you type, and your Vim key bindings apply when you have them turned on. Click **Raw** above the field for the plain text; the next time the modal opens it is back on **Markdown**. Once the event's note exists, the modal opens with the cursor here, and the field takes the spare height of the window. `Enter` adds a new line; `Ctrl/Cmd+Enter` saves and closes the modal.
+- **Open note in new tab**: The icon beside the **Active Session** title saves your edits, closes the modal and opens the tracked note in a new tab; the session keeps running.
+- **Enlarge**: The button beside the close button, or `Ctrl/Cmd+F`, enlarges the modal to fill most of the window and gives the extra height to **Note content**; press it again to restore the usual size.
 - **Quick Actions**:
   - **Categories** (`Ctrl/Cmd+Shift+C`, the same shortcut as in the event modal): Open the category picker for the tracked event.
   - **Edit Event**: Open the full event editor (dates, recurrence, location, custom properties) while preserving the live session in the background.

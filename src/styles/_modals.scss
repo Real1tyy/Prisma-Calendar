@@ -1564,6 +1564,47 @@
 	padding: 16px;
 }
 
+.prisma-active-session-open-note-btn {
+	color: var(--text-muted);
+}
+
+// Enlarged (Ctrl/Cmd+F): the shared modal shell sizes the window; here the
+// body hands the extra height to what you write — the session notes, or the
+// event form's scrolling fields with a taller note box.
+.prisma-modal-enlarged.prisma-active-session-modal {
+	.modal-content,
+	.prisma-active-session-modal-content {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-height: 0;
+	}
+
+	.prisma-active-session-fields,
+	.prisma-active-session-field:has(.prisma-active-session-notes) {
+		flex: 1;
+		min-height: 0;
+	}
+
+	.prisma-active-session-notes {
+		flex: 1;
+		height: auto;
+		resize: none;
+	}
+}
+
+.prisma-modal-enlarged.prisma-event-modal {
+	.modal-content,
+	.prisma-event-modal-content {
+		max-height: none;
+		height: 100%;
+	}
+
+	.prisma-note-content-section textarea {
+		min-height: 50vh;
+	}
+}
+
 // A phone shows the whole session — clocks, controls, name, notes and Done —
 // without scrolling: the two totals share a row, the controls and quick actions
 // stretch into thumb-sized targets, and the notes take what height is left.

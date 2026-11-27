@@ -9,6 +9,7 @@ import {
 	ObsidianIcon,
 	showReactModal,
 	useApp,
+	useEnterToSubmit,
 	useFocusOnMount,
 	useHandleKeyDown,
 	useObservable,
@@ -17,6 +18,7 @@ import { Notice, TFile, type App } from "obsidian";
 import { memo, useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { cls, CSS_PREFIX, tid } from "../../../constants";
+import { autoCategoriesForTitle, fillEmptyCategories } from "../../../core/auto-categories";
 import type { CalendarBundle } from "../../../core/calendar-bundle";
 import { DeleteEventCommand } from "../../../core/commands";
 import { applyEventTitle } from "../../../core/event-title";
@@ -24,17 +26,18 @@ import { createIntegrationDeletionLifecycle } from "../../../core/integrations/d
 import { MinimizedModalManager } from "../../../core/minimized-modal-manager";
 import type { Frontmatter } from "../../../types";
 import { validateEventTitle } from "../../../utils/events/title-validation";
+import { useTitleInputSuggest } from "../../hooks/use-title-input-suggest";
 
 export interface ActiveSessionModalContentProps {
 	bundle: CalendarBundle;
 	onClose: () => void;
-	focusNotesOnOpen?: boolean;
+	focusOnOpen?: boolean;
 }
 
 export const ActiveSessionModalContent = memo(function ActiveSessionModalContent({
 	bundle,
 	onClose,
-	focusNotesOnOpen = false,
+	focusOnOpen = false,
 }: ActiveSessionModalContentProps) {
 	const app = useApp();
 	const session = useObservable(MinimizedModalManager.state$, MinimizedModalManager.getState());
@@ -53,7 +56,17 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 	const contentDirtyRef = useRef(contentDirty);
 	contentDirtyRef.current = contentDirty;
 
-	useFocusOnMount(notesInputRef, { policy: focusNotesOnOpen ? "always" : "desktop", retryMs: 300 });
+	// An unnamed session (just started) needs a title before anything else;
+	// once its note exists, what you type while tracking is notes.
+	const [focusTitleOnOpen] = useState(() => !session?.filePath);
+	const focusPolicy = focusOnOpen ? "always" : "desktop";
+	useFocusOnMount(titleInputRef, { policy: focusPolicy, retryMs: 300, enabled: focusTitleOnOpen });
+	useFocusOnMount(notesInputRef, { policy: focusPolicy, retryMs: 300, enabled: !focusTitleOnOpen });
+
+	useTitleInputSuggest(bundle, titleInputRef, (title) => {
+		setTitleDraft(title);
+		MinimizedModalManager.updateSessionDetails({ title });
+	});
 
 	// Keep titleDraft and contentDraft synced if external update populates them while user hasn't diverged
 	useEffect(() => {
@@ -129,6 +142,7 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 					...(settings.allDayProp ? { [settings.allDayProp]: false } : {}),
 					...(settings.titleProp ? { [settings.titleProp]: finalTitle } : {}),
 				};
+				fillEmptyCategories(preservedFrontmatter, settings.categoryProp, autoCategoriesForTitle(bundle, finalTitle));
 				const createdPath = await bundle.createEvent({
 					title: finalTitle,
 					start: ensureISOSuffix(startIso),
@@ -146,9 +160,23 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 		} else {
 			const file = app.vault.getAbstractFileByPath(resolvedPath);
 			if (file instanceof TFile) {
+				const { titleProp, categoryProp } = bundle.settingsStore.currentSettings;
 				// Compare against the frontmatter the session loaded, not `current.title`:
 				// every keystroke already mirrors the draft into the session state.
+				// With a title property the title lives in frontmatter; without one a new
+				// title renames the file, so a changed path is the signal.
 				resolvedPath = await applyEventTitle(app, bundle, file.path, finalTitle, current.originalFrontmatter);
+				const titleChanged = titleProp
+					? finalTitle !== current.originalFrontmatter[titleProp]
+					: resolvedPath !== file.path;
+				// A renamed session earns the same categories a renamed event would —
+				// but only into an empty field, never over the user's own pick.
+				const autoCategories = titleChanged ? autoCategoriesForTitle(bundle, finalTitle) : [];
+				if (autoCategories.length > 0) {
+					await bundle.fileRepository.writeFrontmatter(resolvedPath, (fm: Frontmatter) => {
+						fillEmptyCategories(fm, categoryProp, autoCategories);
+					});
+				}
 
 				if (isDirtyContent) {
 					await bundle.fileRepository.replaceBodyByPath(resolvedPath, nextContent);
@@ -184,6 +212,29 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 	}, [app, bundle, persistPendingEdits]);
 	// Same shortcut as the event form's Assign categories, so the habit carries over.
 	useHandleKeyDown({ key: "c", shift: true, mod: true }, () => void handleAssignCategories());
+
+	const handleSaveAndClose = useCallback(async () => {
+		const ok = await persistPendingEdits();
+		if (!ok) return;
+		skipUnmountPersistRef.current = true;
+		onClose();
+	}, [persistPendingEdits, onClose]);
+	// Enter in the name saves; Ctrl/Cmd+Enter saves from the notes too.
+	const handleKeyDown = useEnterToSubmit(() => void handleSaveAndClose());
+
+	const handleOpenNote = useCallback(async () => {
+		const ok = await persistPendingEdits();
+		if (!ok) return;
+		const notePath = MinimizedModalManager.getState()?.filePath;
+		if (!notePath) {
+			new Notice("Name the event first — its note is created when you do.");
+			titleInputRef.current?.focus();
+			return;
+		}
+		skipUnmountPersistRef.current = true;
+		onClose();
+		void app.workspace.openLinkText(notePath, "", "tab");
+	}, [app, persistPendingEdits, onClose]);
 
 	if (!session) {
 		return (
@@ -251,19 +302,26 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 		}
 	};
 
-	const handleSaveAndClose = async () => {
-		const ok = await persistPendingEdits();
-		if (!ok) return;
-		skipUnmountPersistRef.current = true;
-		onClose();
-	};
-
 	return (
-		<div className={cls("active-session-modal-content")} data-testid={tid("active-session-modal")}>
+		<div
+			className={cls("active-session-modal-content")}
+			data-testid={tid("active-session-modal")}
+			onKeyDown={handleKeyDown}
+		>
 			<div className={cls("active-session-header")}>
 				<div className={cls("active-session-title-row")}>
 					<span className={cls("active-session-status-dot", isPaused ? "paused" : "running")} />
 					<h2>{isPaused ? "Session on Break" : "Active Session"}</h2>
+					<button
+						type="button"
+						className={`clickable-icon ${cls("active-session-open-note-btn")}`}
+						onClick={() => void handleOpenNote()}
+						aria-label="Open note in new tab"
+						title="Open note in new tab"
+						data-testid={tid("active-session-btn-open-note")}
+					>
+						<ObsidianIcon icon="external-link" />
+					</button>
 				</div>
 				<div className={cls("active-session-quick-actions")}>
 					<button
@@ -347,24 +405,20 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 					<label className={cls("active-session-field-label")} htmlFor="prisma-active-session-title-input">
 						Event name
 					</label>
-					<input
-						ref={titleInputRef}
-						id="prisma-active-session-title-input"
-						type="text"
-						placeholder="Event title..."
-						value={titleDraft}
-						onChange={(e) => {
-							setTitleDraft(e.target.value);
-							MinimizedModalManager.updateSessionDetails({ title: e.target.value });
-						}}
-						onKeyDown={(e) => {
-							if (e.key === "Enter") {
-								e.preventDefault();
-								void handleSaveAndClose();
-							}
-						}}
-						data-testid={tid("event-control-title")}
-					/>
+					<div className={cls("title-input-wrapper")}>
+						<input
+							ref={titleInputRef}
+							id="prisma-active-session-title-input"
+							type="text"
+							placeholder="Event title..."
+							value={titleDraft}
+							onChange={(e) => {
+								setTitleDraft(e.target.value);
+								MinimizedModalManager.updateSessionDetails({ title: e.target.value });
+							}}
+							data-testid={tid("event-control-title")}
+						/>
+					</div>
 				</div>
 
 				<div className={cls("active-session-field")}>
@@ -404,14 +458,15 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 export function openActiveSessionModal(
 	app: App,
 	bundle: CalendarBundle,
-	options: { focusNotesOnOpen?: boolean } = {}
+	options: { focusOnOpen?: boolean } = {}
 ): void {
 	showReactModal({
 		app,
 		cls: "prisma-event-modal prisma-active-session-modal",
+		enlargeable: true,
 		cssPrefix: CSS_PREFIX,
 		render: (close) => (
-			<ActiveSessionModalContent bundle={bundle} onClose={close} focusNotesOnOpen={options.focusNotesOnOpen ?? false} />
+			<ActiveSessionModalContent bundle={bundle} onClose={close} focusOnOpen={options.focusOnOpen ?? false} />
 		),
 	});
 }
