@@ -128,11 +128,13 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef }: Reflecti
 		},
 		[setScope, loaded, cursor.day, current]
 	);
-	const dayLabel = DateTime.fromISO(cursor.day).toLocaleString({
-		weekday: "long",
-		month: "long",
+	const day = DateTime.fromISO(cursor.day);
+	const dayLabel = day.toLocaleString({ weekday: "long", month: "long", day: "numeric", year: "numeric" });
+	const shortDayLabel = day.toLocaleString({
+		weekday: "short",
+		month: "short",
 		day: "numeric",
-		year: "numeric",
+		...(day.year === DateTime.now().year ? {} : { year: "numeric" }),
 	});
 	const isToday = cursor.day === todayIso();
 
@@ -146,6 +148,32 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef }: Reflecti
 						testId={tid("reflection-prev-day")}
 						onClick={() => goToDay(shiftDay(cursor.day, -1))}
 					/>
+					{/* On a phone the picker lies invisibly over the short label, so tapping the
+					    day opens the system date picker — see the phone block in _reflection.scss. */}
+					<div className={cls("reflection-day")}>
+						<span className={cls("reflection-day-label")} data-testid={tid("reflection-day-label")}>
+							{dayLabel}
+						</span>
+						<span className={cls("reflection-day-label-short")} aria-hidden="true">
+							{shortDayLabel}
+							<ObsidianIcon icon="calendar" />
+						</span>
+						<input
+							type="date"
+							className={cls("reflection-date-picker")}
+							value={cursor.day}
+							// Clearing the field yields "" — there is no day to jump to.
+							onChange={(e) => e.target.value && goToDay(e.target.value)}
+							aria-label="Go to day"
+							data-testid={tid("reflection-date-picker")}
+						/>
+					</div>
+					<IconButton
+						icon="chevrons-right"
+						label="Next day"
+						testId={tid("reflection-next-day")}
+						onClick={() => goToDay(shiftDay(cursor.day, 1))}
+					/>
 					<button
 						type="button"
 						className={cls("reflection-today")}
@@ -155,24 +183,6 @@ export const ReflectionTab = memo(function ReflectionTab({ handleRef }: Reflecti
 					>
 						Today
 					</button>
-					<IconButton
-						icon="chevrons-right"
-						label="Next day"
-						testId={tid("reflection-next-day")}
-						onClick={() => goToDay(shiftDay(cursor.day, 1))}
-					/>
-					<span className={cls("reflection-day-label")} data-testid={tid("reflection-day-label")}>
-						{dayLabel}
-					</span>
-					<input
-						type="date"
-						className={cls("reflection-date-picker")}
-						value={cursor.day}
-						// Clearing the field yields "" — there is no day to jump to.
-						onChange={(e) => e.target.value && goToDay(e.target.value)}
-						aria-label="Go to day"
-						data-testid={tid("reflection-date-picker")}
-					/>
 				</div>
 				<div className={cls("reflection-scope")} role="group" aria-label="Events to include">
 					{ReflectionScopeSchema.options.map((option) => (

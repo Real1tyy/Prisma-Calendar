@@ -3446,6 +3446,7 @@ button[class*=prisma-]:focus-visible {
   display: flex;
   gap: 8px;
   justify-content: flex-end;
+  flex-wrap: wrap;
   align-items: center;
   position: sticky;
   bottom: 0;
@@ -4268,7 +4269,7 @@ button[class*=prisma-]:focus-visible {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: clamp(8rem, 100dvh - 560px, 8rem + 100px);
+  height: clamp(8rem, 100dvh - 640px, 8rem + 100px);
 }
 .prisma-active-session-notes .prisma-markdown-note-input {
   flex: 1 1 auto;
@@ -7111,6 +7112,8 @@ body .modal.prisma-weekly-stats-modal {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.75rem;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .prisma-assign-categories-button {
@@ -7138,7 +7141,7 @@ body .modal.prisma-weekly-stats-modal {
 
 .prisma-participant-input {
   flex: 1;
-  min-width: 120px;
+  min-width: 0;
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--background-modifier-border);
   border-radius: 4px;
@@ -9212,11 +9215,20 @@ div.vis-tooltip {
   gap: var(--size-4-1);
   min-width: 0;
 }
+.prisma-reflection-day {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  min-width: 0;
+  margin: 0 var(--size-4-2);
+}
 .prisma-reflection-date-picker {
   width: auto;
 }
+.prisma-reflection-day-label-short {
+  display: none;
+}
 .prisma-reflection-day-label {
-  margin-left: var(--size-4-2);
   font-weight: var(--font-semibold);
   white-space: nowrap;
   overflow: hidden;
@@ -9275,11 +9287,21 @@ div.vis-tooltip {
   gap: var(--size-4-1);
   min-width: 0;
 }
-.prisma-reflection-title-input {
+.prisma-reflection-title-row > .prisma-reflection-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.prisma-reflection-title-action {
+  flex: none;
+}
+.prisma-reflection .prisma-reflection-title-input {
   flex: 1 1 auto;
   min-width: 0;
+  height: auto;
+  padding: 0 var(--size-4-1);
   font-size: var(--h2-size);
   font-weight: var(--h2-weight, var(--font-bold));
+  line-height: 1.25;
 }
 .prisma-reflection-time {
   color: var(--text-muted);
@@ -9342,11 +9364,61 @@ div.vis-tooltip {
     flex-direction: column;
     align-items: stretch;
   }
+  .prisma-reflection-day-nav {
+    flex-wrap: nowrap;
+  }
+  .prisma-reflection-nav-button {
+    min-width: 44px;
+  }
+  .prisma-reflection-day {
+    position: relative;
+    flex: 1 1 auto;
+    justify-content: center;
+    margin-left: 0;
+    min-height: 44px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-m);
+    background: var(--background-secondary);
+  }
+  .prisma-reflection-day-label {
+    display: none;
+  }
+  .prisma-reflection-day-label-short {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--size-4-2);
+    font-weight: var(--font-semibold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .prisma-reflection-day-label-short .svg-icon {
+    color: var(--text-muted);
+  }
+  .prisma-reflection .prisma-reflection-date-picker {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
   .prisma-reflection-scope {
     align-self: stretch;
   }
   .prisma-reflection-scope-option {
     flex: 1 1 0;
+  }
+  .prisma-reflection-title {
+    font-size: var(--h3-size);
+  }
+  .prisma-reflection .prisma-reflection-title-input {
+    font-size: var(--h3-size);
+  }
+  .prisma-reflection-title-action {
+    min-width: 44px;
+    min-height: 44px;
   }
   .prisma-reflection-nav-button, .prisma-reflection-today, .prisma-reflection-scope-option, .prisma-reflection-step {
     min-height: 44px;
