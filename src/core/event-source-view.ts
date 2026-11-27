@@ -182,12 +182,8 @@ export class EventSourceView extends VaultTableView<Frontmatter> {
 	private scheduleReparse(): void {
 		if (this.reparsePending) return;
 		this.reparsePending = true;
-		// BehaviorSubject.next() notifies subscribers synchronously in registration
-		// order, and consumers (Parser, FilterEvaluator) subscribe after this view.
-		// Deferring to a microtask guarantees the entire synchronous broadcast
-		// finishes updating every consumer before reparse() replays rows, while
-		// still running before the next macrotask or render (assuming consumers
-		// update their state synchronously in subscribe()).
+		// Consumers subscribe after the view. Let their parsers and evaluators
+		// receive the same settings before replaying rows through them.
 		queueMicrotask(() => {
 			this.reparsePending = false;
 			if (!this.destroyed) this.reparse();
