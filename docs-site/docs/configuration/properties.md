@@ -190,7 +190,7 @@ These property names control per-event notification overrides. The notification 
 - **RRule specification property**: weekdays for weekly/bi-weekly (e.g., `monday, wednesday, friday`)
 - **RRule until property**: inclusive final occurrence day for the recurring series (e.g., `2026-05-22`)
 - **RRule ID property**: unique identifier for recurrence
-- **Source property**: link to the source recurring event
+- **Source property**: wikilink to the source recurring event (plain text values are ignored)
 - **Ignore recurring property**: when set to `true`, excludes the event from future instance generation count (useful for duplicated recurring events)
 
 Example:
