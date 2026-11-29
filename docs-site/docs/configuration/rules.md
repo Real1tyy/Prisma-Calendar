@@ -51,10 +51,10 @@ Assign event icons dynamically from frontmatter properties without stamping an `
 Examples:
 
 ```text
-Origin === 'plaud_api'        → 🎙️
+Status === 'Done'             → ✅
 Category.includes('Meeting')  → 📅
 Priority === 'High'           → 🔥
-Status === 'Done'             → ✅
+Project === 'Work'            → 💼
 ```
 
 See [Event Icons](../features/events/event-icons) for the full icon precedence order across per-note properties, rules, recurring markers, and integrations.
