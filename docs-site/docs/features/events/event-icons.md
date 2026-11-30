@@ -43,7 +43,7 @@ The icon can also be set via the **Icon** field in the Create/Edit Event modal, 
 Configure ordered icon rules under **Settings → Rules → Event icons** to assign an icon automatically based on any frontmatter expression whenever a note has no explicit `Icon` property. Rules evaluate top-to-bottom using the same expression engine as [Color Rules](../organization/color-rules):
 
 ```text
-Origin === 'plaud_api'        → 🎙️
+Status === 'Done'             → ✅
 Category.includes('Meeting')  → 📅
 ```
 
