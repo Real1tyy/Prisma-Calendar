@@ -1,6 +1,12 @@
 import type { Calendar, CalendarApi, CalendarOptions, EventContentArg } from "@fullcalendar/core";
 import allLocales from "@fullcalendar/core/locales-all";
-import { calculateDuration, formatDuration, toLocalISOString, type ColorEvaluator } from "@real1ty/obsidian-plugins";
+import {
+	calculateDuration,
+	formatDuration,
+	toLocalISOString,
+	type ColorEvaluator,
+	type IconEvaluator,
+} from "@real1ty/obsidian-plugins";
 import { Platform, type App } from "obsidian";
 
 import { cls, tid, toggleCls } from "../../constants";
@@ -49,6 +55,7 @@ export interface ModalContext {
 export interface SharedCalendarDeps extends ModalContext {
 	container: HTMLElement;
 	colorEvaluator: ColorEvaluator<SingleCalendarConfig>;
+	iconEvaluator: IconEvaluator<SingleCalendarConfig>;
 	calendarHost: CalendarHost;
 	getCalendarIconCache: () => Map<string, string | undefined>;
 }
@@ -171,7 +178,7 @@ export function buildSharedEventContent(
 		const calendarIconCache = deps.getCalendarIconCache();
 
 		const container = createDiv({ cls: cls("fc-event-content-wrapper") });
-		renderEventMarker(container, event, displayData, settings, calendarIconCache);
+		renderEventMarker(container, event, displayData, settings, calendarIconCache, deps.iconEvaluator);
 
 		const headerEl = container.createDiv({ cls: cls("fc-event-header") });
 
