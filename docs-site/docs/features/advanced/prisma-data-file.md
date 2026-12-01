@@ -4,6 +4,7 @@ Each planning folder has a `Prisma.md` file that serves as its dedicated data st
 
 - `prisma-virtual-events`: Stores manual virtual events. When you open `Prisma.md` in Obsidian, Prisma renders an interactive table of all virtual events in that planning folder. See [Virtual Events](../events/virtual-events.md).
 - `prisma-deleted-events`: Stores [integration deletion history](./integrations.md#removing-a-synced-event-locally) so deleted CalDAV and ICS events stay deleted across future syncs.
+- `prisma-active-session`: Holds the running [time-tracking session](../management/time-tracker.md#sessions-across-devices), so your other devices can continue it.
 
 ## Opening the File
 
@@ -44,6 +45,16 @@ When you open `Prisma.md` in Obsidian, Prisma renders these records as a table i
 - **Event UID**: the remote event's UID
 
 Click **Restore** on a row to delete that record. The next sync of its account or subscription imports the event again. With no records, the block shows *No deleted events*.
+
+### `prisma-active-session`
+
+Holds the time-tracking session running in this planning system — at most one record per planning system. Each record stores:
+- `calendarId`: The planning system the session belongs to
+- `filePath`: The tracked event note
+- `stopwatch`: The session's clock — state (running or on a break), start time and accumulated break time
+- `ownerDeviceId`: The device that changed the session last; only that device updates the event's End Date while the session runs
+
+Prisma writes the record when you start, pause, continue, rename or stop a session, and removes it when the session stops. When you open `Prisma.md`, the block renders as a table: the tracked event, **Running** or **On a break**, the start time, and **This device** or **Another device**. With nothing running it shows *No time-tracking session running*.
 
 ## Shared Planning Folders
 

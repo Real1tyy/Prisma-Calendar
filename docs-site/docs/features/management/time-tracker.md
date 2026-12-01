@@ -95,8 +95,22 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
   - **Create new event with stopwatch**: Starts a new session and opens the Active Session modal.
   - **Trigger current event stopwatch**: Starts tracking the note open in the editor.
   - **Restore time-tracking session**: Opens the Active Session modal while a session is running.
+  - **Stop time-tracking session**: Stops the running session and saves the event without opening a modal — available only while a session runs, and worth a hotkey.
   - **Assign categories to minimized event**: Opens the category picker for a minimized Create/Edit Event draft (the Active Session modal has its own **Categories** action).
 - **Drafts and Sessions Are Separate**: A minimized Create/Edit Event draft and a running session never replace each other — minimize a draft while you track and both stay available, through **Restore event modal** and **Restore time-tracking session** respectively.
+
+## Sessions Across Devices
+
+The running session is kept in your planning folder's [`Prisma.md`](../advanced/prisma-data-file.md), in a `prisma-active-session` block. Whatever syncs your vault (Obsidian Sync, Syncthing, iCloud, LiveSync) carries it to your other devices.
+
+- **Start on one device, continue on another.** Once `Prisma.md` has synced, the session runs on the other device too: the header indicator and the ring appear, **Restore time-tracking session** opens the Active Session modal at the same elapsed time, and **⏹ stop** works there.
+- **Whoever touches it last owns it.** Taking a break, continuing, renaming or stopping on any device updates the block, and the other devices follow. Once synced, only the device that made the last change advances the event's End Date every 5 minutes. Offline devices can temporarily both consider themselves the owner; concurrent changes depend on your sync tool's conflict handling.
+- **Stopping ends it everywhere.** The device that stops saves the event and removes the session from the block; the others drop their copy with a notice instead of saving a second time.
+- **Survives restarts.** A running session is picked up again from `Prisma.md` when Obsidian starts.
+- **Needs a saved note.** A session for a new event that has no note yet stays on its device until the note is created.
+- **Visible in `Prisma.md`.** Open the file and the block shows the tracked event, whether it is running or on a break, when it started, and whether this device or another one changed it last.
+
+Each device counts elapsed time with its own clock, so devices whose clocks disagree show slightly different totals. To keep sessions on one device only, turn off **Sync running time tracker across devices**.
 
 ## Integration
 
@@ -110,6 +124,7 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
 - **Tracking color**: Settings → [Calendar] → General → Time tracker → "Tracking color" — the header indicator and the tracked event's ring while you work.
 - **Break color**: Settings → [Calendar] → General → Time tracker → "Break color" — the same two surfaces while you are on a break.
 - **Break Property**: Settings → [Calendar] → Properties → "Break property" (default: `Break`).
+- **Session sync**: Settings → General → Time tracker sessions → "Sync running time tracker across devices" (on by default).
 
 ## Related Features
 

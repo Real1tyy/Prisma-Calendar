@@ -25,6 +25,8 @@ import { findBundleById } from "./api/bundle-resolver";
 import type { CalendarBundle } from "./calendar-bundle";
 import { assignCategories } from "./commands/frontmatter-update-command";
 import type { EventSourceEvent } from "./event-source-view";
+import type { SyncedSession } from "./time-tracker-session/session-record";
+import type { TimeTrackerSync } from "./time-tracker-session/time-tracker-sync";
 
 /**
  * Base form data shared between presets and modal state.
@@ -100,6 +102,7 @@ class MinimizedModalManagerClass {
 	private indexerSubscription: Subscription | null = null;
 	private app: App | null = null;
 	private bundle: CalendarBundle | null = null;
+	private sessionSync: TimeTrackerSync | null = null;
 
 	// ─── State Management ─────────────────────────────────────────
 
@@ -111,15 +114,34 @@ class MinimizedModalManagerClass {
 		this.stateSubject.next(this.savedState);
 	}
 
+	/** Mirror session gestures into the cross-device session file; `null` detaches. */
+	setSessionSync(sync: TimeTrackerSync | null): void {
+		this.sessionSync = sync;
+	}
+
+	/** Share the session with the other devices — a gesture on this one. */
+	publishCurrent(): void {
+		const state = this.savedState;
+		if (!state?.filePath || !this.sessionSync || !isActiveSessionState(state)) return;
+		void this.sessionSync.publish(state.calendarId, state.filePath, state.stopwatch);
+	}
+
 	/**
 	 * Store a state in its slot: a live stopwatch is the session (periodic End
-	 * sync, indexer follow, `state$`); anything else is a minimized draft.
+	 * sync, indexer follow, `state$`); anything else is a minimized draft. A
+	 * session with a note is published to the other devices.
 	 */
 	saveState(state: MinimizedModalState, bundle: CalendarBundle): void {
 		if (!isActiveSessionState(state)) {
 			this.draftState = state;
 			return;
 		}
+		this.applySession(state, bundle);
+		this.publishCurrent();
+	}
+
+	/** Install a session without publishing it — adoption must not write back. */
+	private applySession(state: MinimizedModalState, bundle: CalendarBundle): void {
 		// Replace without emitting an intermediate null.
 		this.stopInternalTracking();
 		this.unsubscribeFromFileChanges();
@@ -238,6 +260,7 @@ class MinimizedModalManagerClass {
 				breakMinutes,
 			},
 		}));
+		this.publishCurrent();
 
 		if (deltaMs > 0 && this.savedState.filePath && this.bundle) {
 			const settings = this.bundle.settingsStore.currentSettings;
@@ -279,6 +302,7 @@ class MinimizedModalManagerClass {
 	 */
 	updateSessionDetails(patch: { title?: string; content?: string; contentDirty?: boolean; filePath?: string }): void {
 		if (!this.savedState) return;
+		const previousPath = this.savedState.filePath;
 		this.patchState((prev) => ({
 			...(patch.title !== undefined ? { title: patch.title } : {}),
 			...(patch.filePath !== undefined ? { filePath: patch.filePath } : {}),
@@ -289,6 +313,8 @@ class MinimizedModalManagerClass {
 				...(patch.content !== undefined ? { content: patch.content } : {}),
 			},
 		}));
+		// A save that renamed the note moves the shared session with it.
+		if (patch.filePath !== undefined && patch.filePath !== previousPath) this.publishCurrent();
 	}
 
 	/**
@@ -322,6 +348,84 @@ class MinimizedModalManagerClass {
 			...(frontmatter ? { originalFrontmatter: { ...frontmatter } } : {}),
 			...(formState ? { title: formState.title, formState: { ...prev.formState, ...formState } } : {}),
 		}));
+		// The session only becomes shareable once it has a note to point at.
+		this.publishCurrent();
+	}
+
+	// ─── Cross-Device Sessions ────────────────────────────────────
+
+	/**
+	 * Take over a session another device published (or this device published
+	 * before a reload) without writing anything back: the Active Session modal,
+	 * stop-and-save and assign-categories then work as if it had started here.
+	 */
+	adoptSyncedSession(app: App, calendarBundles: CalendarBundle[], session: SyncedSession): void {
+		const bundle = findBundleById(calendarBundles, session.calendarId);
+		if (!bundle) return;
+
+		const current = this.savedState;
+		if (current && current.calendarId === session.calendarId && current.filePath === session.filePath) {
+			this.applySession({ ...current, stopwatch: { ...session.stopwatch } }, bundle);
+			return;
+		}
+
+		const file = app.vault.getFileByPath(session.filePath);
+		if (!file) return;
+
+		// A different session arriving supersedes a local one exactly as a local
+		// start would; the stop only removes a session file naming its own note.
+		if (current) this.stopAndSaveCurrentEvent(app, calendarBundles);
+
+		const settings = bundle.settingsStore.currentSettings;
+		const frontmatter: Frontmatter = app.metadataCache.getFileCache(file)?.frontmatter ?? {};
+		const title = getEventName(settings.titleProp, frontmatter, file.path, settings.calendarTitleProp) ?? file.basename;
+		const start = new Date(session.stopwatch.startTime ?? Date.now());
+		const now = new Date();
+		const derived = deriveEditFormState(app, bundle, {
+			title,
+			start: toLocalISOString(start),
+			end: toLocalISOString(now),
+			allDay: false,
+			extendedProps: { filePath: file.path },
+		});
+		const formState: EventFormState = {
+			...derived.initialState,
+			allDay: false,
+			startDate: formatDateTimeForInput(start),
+			endDate: formatDateTimeForInput(now),
+			startDay: "",
+		};
+
+		this.applySession(
+			{
+				formState,
+				stopwatch: { ...session.stopwatch },
+				modalType: "edit",
+				filePath: file.path,
+				originalFrontmatter: derived.originalFrontmatter,
+				calendarId: bundle.calendarId,
+				title: formState.title,
+				allDay: false,
+				categories: formState.categories.join(", "),
+				location: formState.location,
+				participants: formState.participants.join(", "),
+				startDate: toLocalISOString(start),
+				endDate: toLocalISOString(now),
+			},
+			bundle
+		);
+	}
+
+	/**
+	 * Another device ended the session this device was following. Its note is
+	 * already saved there, so the local copy is dropped — saving it here would
+	 * overwrite that save with stale times.
+	 */
+	releaseSyncedSession(calendarId: string, filePath: string): void {
+		const state = this.savedState;
+		if (!state || state.calendarId !== calendarId || state.filePath !== filePath) return;
+		this.clearSession();
+		new Notice("Time tracker stopped on another device");
 	}
 
 	// ─── Internal Time Tracking ───────────────────────────────────
@@ -341,6 +445,9 @@ class MinimizedModalManagerClass {
 	private async persistEndTime(): Promise<void> {
 		if (!this.savedState?.filePath || !this.app || !this.bundle) return;
 		if (this.savedState.stopwatch.state !== "running") return;
+		// A synced session is followed on several devices; only the one that made
+		// the last gesture stamps End, or every device would conflict on the note.
+		if (this.sessionSync && !this.sessionSync.isOwner(this.savedState.calendarId)) return;
 
 		const settings = this.bundle.settingsStore.currentSettings;
 
@@ -400,7 +507,9 @@ class MinimizedModalManagerClass {
 
 			if (event.type === "source-removed") {
 				if (!event.isRename) {
+					const { calendarId, filePath } = this.savedState;
 					this.clearSession();
+					void this.sessionSync?.end(calendarId, filePath);
 					new Notice("Minimized event was deleted");
 				}
 				return;
@@ -446,6 +555,11 @@ class MinimizedModalManagerClass {
 					},
 				};
 			});
+
+			// Point the shared session at the renamed note. Only the owner rewrites
+			// it: every device sees the rename, and one write is enough.
+			const renamed = oldPath !== undefined && oldPath !== event.filePath;
+			if (renamed && this.sessionSync?.isOwner(this.savedState.calendarId)) this.publishCurrent();
 		});
 	}
 
@@ -753,6 +867,7 @@ class MinimizedModalManagerClass {
 		);
 
 		this.clearSession();
+		if (filePath) void this.sessionSync?.end(state.calendarId, filePath);
 
 		if (modalType === "edit" && filePath) {
 			const updateData: UpdateEventData = { ...saveData, filePath };

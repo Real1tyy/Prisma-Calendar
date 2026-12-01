@@ -22,6 +22,7 @@ import { Notice, Plugin, TFile, type View, type WorkspaceLeaf } from "obsidian";
 import CHANGELOG_CONTENT from "../../docs-site/docs/changelog.md";
 import { registerPrismaCalendarCommands } from "./commands";
 import { CustomCalendarSettingsTab } from "./components";
+import { activeSessionCodeBlock } from "./components/active-session-block";
 import { AI_CHAT_VIEW_TYPE, AIChatView } from "./components/ai-chat-view";
 import type { CalendarComponent } from "./components/calendar-view";
 import { deletedEventsCodeBlock } from "./components/deleted-events-block";
@@ -47,6 +48,7 @@ import { createLicenseManager, type LicenseManager } from "./core/license";
 import { createPrismaLogging, log, type PrismaLogging } from "./core/logging";
 import { registerPrismaLogsView, type PrismaLogsView } from "./core/logs-view";
 import { installPrismaPerfBridge } from "./core/perf-bridge";
+import { createTimeTrackerSync, type TimeTrackerSync } from "./core/time-tracker-session";
 import { transformLegacyVirtualEventsFiles } from "./core/virtual-event-migration";
 import { buildWhatsNewConfig } from "./core/whats-new-config";
 import { openCalendarSelectModal, openDeviceRoleModal, openFirstLaunchModal, openICSImportModal } from "./react/modals";
@@ -62,6 +64,7 @@ export default class CustomCalendarPlugin extends Plugin {
 	readonly changelogContent: string = CHANGELOG_CONTENT;
 	settingsStore!: PrismaCalendarSettingsStore;
 	deviceRoleStore!: DeviceRoleStore;
+	timeTrackerSync!: TimeTrackerSync;
 	calendarBundles: CalendarBundle[] = [];
 	sidebarTabs!: SidebarTabRegistry;
 	apiManager!: PrismaCalendarApiManager;
@@ -128,6 +131,7 @@ export default class CustomCalendarPlugin extends Plugin {
 
 		const registry = IndexerRegistry.getInstance(this.app);
 		registry.setDeviceRoleStore(this.deviceRoleStore);
+		this.timeTrackerSync = createTimeTrackerSync(this);
 
 		await this.ensureMinimumCalendars();
 
@@ -240,6 +244,7 @@ export default class CustomCalendarPlugin extends Plugin {
 	private registerDataFileCodeFences(): void {
 		registerReactCodeBlock(this, virtualEventsCodeBlock(this));
 		registerReactCodeBlock(this, deletedEventsCodeBlock(this));
+		registerReactCodeBlock(this, activeSessionCodeBlock(this.timeTrackerSync.deviceId));
 	}
 
 	private registerAIChatView(): void {
@@ -282,6 +287,8 @@ export default class CustomCalendarPlugin extends Plugin {
 		for (const bundle of this.calendarBundles) {
 			await bundle.initialize();
 		}
+		// After the bundles: adopting a session reads the event note it points at.
+		await this.timeTrackerSync.start(this.calendarBundles.map((bundle) => bundle.calendarId));
 	}
 
 	private async ensureMinimumCalendars(): Promise<void> {

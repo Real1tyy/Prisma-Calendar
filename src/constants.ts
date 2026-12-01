@@ -100,6 +100,7 @@ export const COMMAND_KEYS = [
 	"TOGGLE_PREREQUISITE_CONNECTIONS",
 	"TRIGGER_CURRENT_EVENT_STOPWATCH",
 	"RESTORE_TIME_TRACKING_SESSION",
+	"STOP_TIME_TRACKING_SESSION",
 	"OPEN_PRISMA_DATA_FILE",
 	"NORMALIZE_PROPERTY_ORDER",
 	"START_TUTORIAL",
@@ -168,6 +169,7 @@ export const CONNECTION_PATH_ATTR = "data-conn-event-path";
 export const DEFAULT_EXPORT_FOLDER = "Prisma-Exports";
 export const VIRTUAL_EVENTS_CODE_FENCE = "prisma-virtual-events";
 export const DELETED_EVENTS_CODE_FENCE = "prisma-deleted-events";
+export const ACTIVE_SESSION_CODE_FENCE = "prisma-active-session";
 export const BASE_NAME = "calendar";
 
 export const INTERNAL_FRONTMATTER_PROPERTIES = [

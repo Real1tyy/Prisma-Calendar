@@ -350,6 +350,18 @@ export function registerPrismaCalendarCommands(plugin: CustomCalendarPlugin): vo
 		MinimizedModalManager.assignCategories(plugin.app, plugin.calendarBundles, "draft")
 	);
 
+	plugin.addCommand({
+		id: COMMAND_IDS.STOP_TIME_TRACKING_SESSION,
+		name: "Stop time-tracking session",
+		checkCallback: (checking: boolean) => {
+			if (!MinimizedModalManager.isSessionActive()) return false;
+			if (checking) return true;
+			MinimizedModalManager.stopAndSaveCurrentEvent(plugin.app, plugin.calendarBundles);
+			new Notice("Time tracker stopped");
+			return true;
+		},
+	});
+
 	// Reachable without opening Settings, so a user who just hit the bug can bind
 	// a hotkey and report it while the broken state is still on screen.
 	registerFeedbackCommands(plugin);

@@ -35,8 +35,8 @@ See [Free vs Pro](../features/free-vs-pro.md) for details on what Pro includes a
 
 ## Time Tracker
 
-- **Show time tracker in event modal**: display a stopwatch in the event creation/edit modal for precise time tracking. Start fills the start date, stop fills the end date, and break time is tracked automatically (enabled by default)
-- **Show 'continue' button**: display a continue button that resumes time tracking from the existing start date. The timer calculates elapsed time based on the event's start time and continues from there, perfect for resuming work on existing events (disabled by default)
+- **Tracking color** and **Break color**: set the active session indicator and tracked event's ring colors in the calendar's General → Time tracker section.
+- **Sync running time tracker across devices**: enabled by default in General → Time tracker sessions. Keeps the running session in the planning folder's Prisma.md so it survives restarts and follows your vault to other devices. See [Sessions Across Devices](../features/management/time-tracker.md#sessions-across-devices).
 
 ## Statistics
 

@@ -153,6 +153,7 @@ export const GeneralSettingsReact = memo(function GeneralSettingsReact({
 			{mainSection("Updates", ["checkForReleaseUpdates"])}
 			{calendarSection("Event defaults", EVENT_DEFAULTS_FIELDS)}
 			{calendarSection("Time tracker", ["stopwatchColor", "stopwatchBreakColor"])}
+			{mainSection("Time tracker sessions", ["syncTimeTracker"])}
 			{calendarSection("Statistics", ["showDecimalHours", "defaultAggregationMode"])}
 			<EventPresetsSection settingsStore={settingsStore} plugin={plugin} />
 		</GeneralSection>
