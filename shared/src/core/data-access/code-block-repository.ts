@@ -42,8 +42,13 @@ export class CodeBlockRepository<T> extends ReadableTableMixin<T, DataRow<T>> {
 	private sortedRows: DataRow<T>[] = [];
 	private sortedDirty = false;
 	private boundFile: { app: App; file: TFile } | null = null;
-	// Incremented before our own writes, decremented in the vault listener to skip self-triggered reloads.
-	private pendingSelfWrites = 0;
+	/**
+	 * Blocks this repository wrote whose modify echo has not come back yet, oldest
+	 * first. Echoes are recognised by content, not counted: a lost or coalesced
+	 * event, or a failed write, would leave a counter stuck and silently swallow
+	 * the next change another device syncs in.
+	 */
+	private unechoedWrites: string[] = [];
 
 	private readonly eventsSubject = new Subject<VaultTableEvent<T, DataRow<T>>>();
 	public readonly events$: Observable<VaultTableEvent<T, DataRow<T>>> = this.eventsSubject.asObservable();
@@ -131,22 +136,12 @@ export class CodeBlockRepository<T> extends ReadableTableMixin<T, DataRow<T>> {
 		}
 
 		const vaultRef = app.vault.on("modify", (modified) => {
-			if (modified.path !== filePath) return;
-			if (this.pendingSelfWrites > 0) {
-				this.pendingSelfWrites--;
-				return;
-			}
-			const current = this.file.resolveFile(app, filePath);
-			if (current) {
-				void this.load(app, current).then(() => onChange?.());
-			}
+			if (modified.path === filePath) void this.reloadIfChanged(app, filePath, onChange);
 		});
 
 		// A synced file can arrive after the repository starts on a reader device.
 		const createRef = app.vault.on("create", (created) => {
-			if (created.path !== filePath) return;
-			const current = this.file.resolveFile(app, filePath);
-			if (current) void this.load(app, current).then(() => onChange?.());
+			if (created.path === filePath) void this.reloadIfChanged(app, filePath, onChange);
 		});
 
 		let detached = false;
@@ -387,13 +382,49 @@ export class CodeBlockRepository<T> extends ReadableTableMixin<T, DataRow<T>> {
 		if (!this.boundFile) {
 			throw new Error("Cannot persist: no file bound. Call load() or loadFromRaw() first");
 		}
-		await this.file.write(
-			this.boundFile.app,
-			this.boundFile.file,
-			this.getRows().map((r) => r.data),
-			() => {
-				this.pendingSelfWrites++;
-			}
-		);
+		const raw = this.file.serialize(this.getRows().map((r) => r.data));
+		try {
+			await this.file.writeRaw(this.boundFile.app, this.boundFile.file, raw, () => {
+				this.unechoedWrites.push(raw);
+			});
+		} catch (error) {
+			this.unechoedWrites = this.unechoedWrites.filter((pending) => pending !== raw);
+			throw error;
+		}
 	}
+
+	/**
+	 * Applies the block on disk when it differs from what this repository holds.
+	 * Our own echo, or an edit elsewhere in the file (another block in a shared
+	 * data file), changes nothing and does not call `onChange`.
+	 */
+	private async reloadIfChanged(app: App, filePath: string, onChange?: () => void): Promise<void> {
+		const file = this.file.resolveFile(app, filePath);
+		if (!file) return;
+		const extracted = await this.file.extractRaw(app.vault, file);
+		const raw = normalizeBlock(extracted ?? "[]");
+
+		const echo = this.unechoedWrites.indexOf(raw);
+		if (echo >= 0) {
+			this.unechoedWrites.splice(0, echo + 1);
+			return;
+		}
+		this.unechoedWrites = [];
+
+		const items = this.file.parse(raw);
+		this.boundFile = { app, file };
+		if (
+			deepEqualJsonLike(
+				items,
+				this.getRows().map((r) => r.data)
+			)
+		)
+			return;
+		this.populateIndex(items);
+		onChange?.();
+	}
+}
+
+function normalizeBlock(raw: string): string {
+	return raw.replace(/\r\n/g, "\n").trim();
 }

@@ -135,6 +135,8 @@ export class CodeBlockFile<T> {
 			? content.replace(regex, `\`\`\`${this.codeFence}\n${raw}\n\`\`\``)
 			: `${content.trimEnd()}\n\n\`\`\`${this.codeFence}\n${raw}\n\`\`\`\n`;
 
+		if (updatedContent === content) return;
+
 		onBeforeWrite?.();
 		await app.vault.modify(file, updatedContent);
 
