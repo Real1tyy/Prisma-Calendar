@@ -1,4 +1,4 @@
-import { UNRELEASED_KEY } from "../../docs-site/changelog-sections";
+import { sectionKeyFromHeading, UNRELEASED_KEY } from "../../docs-site/changelog-sections";
 import { isE2E } from "../../utils/e2e";
 import { withDocsUtm } from "../../utils/string/changelog-parser";
 import { defaultReleaseInfoTransport, type ReleaseInfoTransport } from "./release-video";
@@ -107,6 +107,71 @@ export async function fetchUnreleasedChangelog(
 		const html = extractUnreleasedHtml(response.body, url, documentationUrl);
 		if (html === null) return { status: "error", message: UNREADABLE_MESSAGE };
 		return html === "" ? { status: "empty" } : { status: "ok", html };
+	} catch {
+		return { status: "error", message: OFFLINE_MESSAGE };
+	}
+}
+
+export interface ArchivedVersionSection {
+	readonly version: string;
+	readonly html: string;
+}
+
+export type ArchivedChangelog =
+	| { readonly status: "ok"; readonly sections: readonly ArchivedVersionSection[] }
+	| { readonly status: "error"; readonly message: string };
+
+/**
+ * Extract every released `## X.Y.Z` section from the rendered changelog page,
+ * preserving document order (newest first). Returns `null` when the page has
+ * no `h2` headings at all.
+ */
+export function extractArchivedSectionsHtml(
+	pageHtml: string,
+	pageUrl: string,
+	documentationUrl: string
+): ArchivedVersionSection[] | null {
+	const doc = new DOMParser().parseFromString(pageHtml, "text/html");
+	const headings = Array.from(doc.querySelectorAll("h2"));
+	if (headings.length === 0) return null;
+
+	const rawSections: Array<{ version: string; nodes: Element[] }> = [];
+	for (const heading of headings) {
+		const key = sectionKeyFromHeading(heading.textContent);
+		if (key === null || key === UNRELEASED_KEY) continue;
+		const nodes: Element[] = [];
+		for (let node = heading.nextElementSibling; node !== null; node = node.nextElementSibling) {
+			if (node.tagName === "H2" || node.tagName === "H1") break;
+			nodes.push(node);
+		}
+		rawSections.push({ version: key, nodes });
+	}
+
+	const container = doc.body;
+	return rawSections.map(({ version, nodes }) => {
+		container.replaceChildren(...nodes);
+		for (const hashLink of Array.from(container.querySelectorAll("a.hash-link"))) hashLink.remove();
+		while (container.lastElementChild?.tagName === "HR") container.lastElementChild.remove();
+		resolveLinks(container, pageUrl, documentationUrl);
+		return { version, html: container.innerHTML };
+	});
+}
+
+export async function fetchArchivedChangelog(
+	pageUrl: string,
+	documentationUrl: string,
+	options: UnreleasedChangelogOptions = {}
+): Promise<ArchivedChangelog> {
+	const transport = options.transport ?? defaultReleaseInfoTransport;
+	const url = resolveChangelogPageUrl(pageUrl);
+	try {
+		const response = await transport(url);
+		if (response.status < 200 || response.status >= 300 || response.body === undefined) {
+			return { status: "error", message: OFFLINE_MESSAGE };
+		}
+		const sections = extractArchivedSectionsHtml(response.body, url, documentationUrl);
+		if (sections === null) return { status: "error", message: UNREADABLE_MESSAGE };
+		return { status: "ok", sections };
 	} catch {
 		return { status: "error", message: OFFLINE_MESSAGE };
 	}

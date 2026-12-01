@@ -8,6 +8,7 @@ import { sanitizeHTMLToDom, type App } from "obsidian";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 
 import { useScopedStyles } from "../hooks/styles/use-styles";
+import { LoadingStatus } from "../primitives/atoms/loading-status";
 import { showReactModal } from "../show-react-modal";
 import { makeExternalLinksClickable } from "../utils/external-links";
 import { openExternal } from "../utils/open-external";
@@ -68,9 +69,11 @@ export const UnreleasedChangelogContent = memo(function UnreleasedChangelogConte
 			</p>
 			<div className={cls("content")}>
 				{state.status === "loading" && (
-					<p className={cls("status")} data-testid={tid("unreleased-loading")}>
-						Loading the latest changelog…
-					</p>
+					<LoadingStatus
+						label="Loading the latest changelog…"
+						className={cls("status")}
+						testId={tid("unreleased-loading")}
+					/>
 				)}
 				{state.status === "empty" && (
 					<p className={cls("status")} data-testid={tid("unreleased-empty")}>

@@ -161,7 +161,7 @@ export function initialVersionIndex(sectionCount: number, fromVersion: string): 
 }
 
 /** Versions whose number contains the typed query; a leading `v` is ignored. */
-export function filterVersions(sections: readonly VersionSection[], query: string): VersionSection[] {
+export function filterVersions<T extends { version: string }>(sections: readonly T[], query: string): T[] {
 	const needle = query.trim().replace(/^v/i, "");
 	if (needle === "") return [...sections];
 	return sections.filter((section) => section.version.includes(needle));

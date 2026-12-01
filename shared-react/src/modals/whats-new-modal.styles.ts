@@ -5,6 +5,9 @@ export function buildWhatsNewStyles(p: string): string {
 	width: 92%;
 	height: 88vh;
 }
+.${p}whats-new-modal .modal-header {
+	margin-bottom: 0.5rem;
+}
 .${p}whats-new-modal .modal-title {
 	text-align: center;
 	width: 100%;
@@ -340,6 +343,21 @@ export function buildWhatsNewStyles(p: string): string {
 	text-align: center;
 	color: var(--text-muted);
 	padding: 2rem 1rem;
+}
+.${p}whats-new-older-history {
+	margin: 1.25rem 0 0.25rem;
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--background-modifier-border);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	text-align: center;
+}
+.${p}whats-new-older-history-actions {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+	margin-top: 0.5rem;
 }
 .${p}whats-new-sticky-footer {
 	flex-shrink: 0;

@@ -1,11 +1,11 @@
-import { filterVersions, type VersionSection } from "@real1ty/obsidian-plugins";
+import { filterVersions } from "@real1ty/obsidian-plugins";
 import { memo, useCallback, useMemo, useState, type ChangeEvent, type KeyboardEvent } from "react";
 
 import { useScoped } from "../contexts/theme-context";
 
 interface VersionNavigatorProps {
 	/** Newest first, as the changelog lists them. */
-	sections: readonly VersionSection[];
+	sections: readonly { readonly version: string }[];
 	index: number;
 	onSelect: (index: number) => void;
 }

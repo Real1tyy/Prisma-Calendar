@@ -1,8 +1,17 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { builtinModules, createRequire } from "node:module";
 import path from "node:path";
 
 import type { Plugin, UserConfig } from "vite";
+
+import {
+	describeBudget,
+	evaluateBundleBudget,
+	formatBytes,
+	MODULE_SIZES_PATH,
+	readPluginBundleBudget,
+	shortModuleId,
+} from "./bundle-budget.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -45,6 +54,8 @@ interface ObsidianPluginConfigInput {
 	entry?: string;
 	extraExternals?: string[];
 	resolveAliases?: Record<string, string>;
+	/** Number of recent `## X.Y.Z` releases to keep when inlining `docs-site/docs/changelog.md`. */
+	bundledChangelogReleases?: number;
 	reactCompiler?:
 		| false
 		| {
@@ -177,13 +188,107 @@ export function assertNoNodeBuiltinImports(pluginDir: string): Plugin {
 	};
 }
 
-function obsidianAssets(pluginDir: string): Plugin[] {
+export const DEFAULT_BUNDLED_CHANGELOG_RELEASES = 10;
+
+const CHANGELOG_SUFFIX = "/docs-site/docs/changelog.md";
+const RELEASE_HEADING_RE = /^##\s+\d+\.\d+\.\d+/;
+
+/**
+ * Keep only the latest `maxReleases` `## X.Y.Z` release sections so `main.js`
+ * stays bounded regardless of total changelog length. Preamble and
+ * `## Unreleased` are dropped (Unreleased is fetched live from the docs site).
+ */
+export function sliceChangelog(markdown: string, maxReleases = DEFAULT_BUNDLED_CHANGELOG_RELEASES): string {
+	if (markdown === "" || maxReleases <= 0) return "";
+
+	const lines = markdown.split(/\r?\n/);
+	const kept: string[] = [];
+	let releaseCount = 0;
+
+	for (const line of lines) {
+		if (RELEASE_HEADING_RE.test(line)) {
+			releaseCount += 1;
+			if (releaseCount > maxReleases) break;
+		}
+		if (releaseCount > 0) {
+			kept.push(line);
+		}
+	}
+
+	while (kept.length > 0 && kept[kept.length - 1]?.trim() === "") {
+		kept.pop();
+	}
+	if (releaseCount > maxReleases && kept.length > 0 && kept[kept.length - 1]?.trim() === "---") {
+		kept.pop();
+		while (kept.length > 0 && kept[kept.length - 1]?.trim() === "") {
+			kept.pop();
+		}
+	}
+
+	return kept.length === 0 ? "" : `${kept.join("\n")}\n`;
+}
+
+// Sourcemap builds also record Rolldown's per-module rendered (pre-minify) lengths
+// for `bundle:analyze`. A sourcemap cannot name a module that never received a map:
+// Vite 8's native JSON plugin emits none, so e.g. moment-timezone's 700 KiB
+// `latest.json` would otherwise sit inside "unmapped" with no name attached.
+function writeModuleSizes(pluginDir: string): Plugin {
+	return {
+		name: "obsidian-bundle-module-sizes",
+		writeBundle(_options, bundle) {
+			const main = bundle["main.js"];
+			if (main?.type !== "chunk") return;
+			const modules = Object.entries(main.modules).map(([id, info]) => ({ id, renderedLength: info.renderedLength }));
+			const target = path.join(pluginDir, MODULE_SIZES_PATH);
+			mkdirSync(path.dirname(target), { recursive: true });
+			writeFileSync(target, JSON.stringify({ modules }));
+		},
+	};
+}
+
+// Build-time budget gate: every production build of a plugin — turbo `build`, the
+// e2e prepare step, the release sanity build, and the mirror's GitHub release
+// workflow — measures the `main.js` it just wrote and warns or aborts against the
+// budget in ./bundle-budget.mjs. Measured from disk in `writeBundle` so the number
+// is the exact shipped byte count (banner + minification included), not an
+// intermediate chunk string. Contributors use Rolldown's pre-minify rendered
+// lengths: a ranking hint, not exact bytes — `mise run bundle:analyze <plugin>`
+// gives the exact sourcemap attribution.
+const TOP_CONTRIBUTORS = 10;
+function enforceBundleBudget(pluginDir: string): Plugin {
+	const budget = readPluginBundleBudget(pluginDir);
+	return {
+		name: "obsidian-bundle-size-budget",
+		writeBundle(options, bundle) {
+			const main = bundle["main.js"];
+			if (main?.type !== "chunk") return;
+			const bytes = statSync(path.resolve(options.dir ?? pluginDir, "main.js")).size;
+			const level = evaluateBundleBudget(bytes, budget);
+			if (level === "pass") return;
+
+			const contributors = Object.entries(main.modules)
+				.map(([id, info]) => ({ id: shortModuleId(id, pluginDir), size: info.renderedLength }))
+				.sort((a, b) => b.size - a.size)
+				.slice(0, TOP_CONTRIBUTORS)
+				.map(({ id, size }) => `  - ${formatBytes(size)}  ${id}`);
+			const message =
+				`main.js is ${formatBytes(bytes)} (${describeBudget(budget)}).\n` +
+				`Largest modules (pre-minify):\n${contributors.join("\n")}\n` +
+				"Exact per-package breakdown: mise run bundle:analyze " +
+				path.basename(pluginDir);
+			if (level === "fail") this.error(`Bundle over budget — ${message}`);
+			this.warn(`Bundle approaching budget — ${message}`);
+		},
+	};
+}
+
+function obsidianAssets(pluginDir: string, bundledChangelogReleases: number): Plugin[] {
 	return [
 		{
 			name: "obsidian-resolve-plugin-changelog",
 			enforce: "pre",
 			resolveId(source) {
-				if (source.endsWith("/docs-site/docs/changelog.md")) {
+				if (source.endsWith(CHANGELOG_SUFFIX)) {
 					return path.resolve(pluginDir, "docs-site/docs/changelog.md");
 				}
 				return null;
@@ -195,7 +300,10 @@ function obsidianAssets(pluginDir: string): Plugin[] {
 			transform(_code, id) {
 				if (!id.endsWith(".md")) return null;
 				const raw = readFileSync(id, "utf-8");
-				return { code: `export default ${JSON.stringify(raw)};`, map: null };
+				const content = id.replaceAll("\\", "/").endsWith(CHANGELOG_SUFFIX)
+					? sliceChangelog(raw, bundledChangelogReleases)
+					: raw;
+				return { code: `export default ${JSON.stringify(content)};`, map: null };
 			},
 		},
 	];
@@ -207,6 +315,7 @@ export function obsidianPluginConfig(input: ObsidianPluginConfigInput): (env: { 
 		entry = path.resolve(pluginDir, "src/main.ts"),
 		extraExternals = [],
 		resolveAliases = {},
+		bundledChangelogReleases = DEFAULT_BUNDLED_CHANGELOG_RELEASES,
 		reactCompiler = { compilationMode: "annotation", panicThreshold: "none" },
 	} = input;
 
@@ -224,6 +333,7 @@ export function obsidianPluginConfig(input: ObsidianPluginConfigInput): (env: { 
 
 	return ({ mode }) => {
 		const isDev = mode === "development";
+		const externalSourcemap = process.env["OBSIDIAN_SOURCEMAP"] === "1";
 		const babelPlugins: Array<unknown> = [];
 		if (reactCompiler !== false) {
 			babelPlugins.push(["babel-plugin-react-compiler", reactCompiler]);
@@ -247,7 +357,11 @@ export function obsidianPluginConfig(input: ObsidianPluginConfigInput): (env: { 
 			stripReactScriptInjection(),
 			assertNoReactScriptInjection(),
 			assertNoNodeBuiltinImports(pluginDir),
-			...obsidianAssets(pluginDir),
+			...obsidianAssets(pluginDir, bundledChangelogReleases),
+			// Dev builds carry an inline sourcemap and no minification, so their size
+			// says nothing about what ships.
+			...(isDev ? [] : [enforceBundleBudget(pluginDir)]),
+			...(isDev || !externalSourcemap ? [] : [writeModuleSizes(pluginDir)]),
 		];
 
 		return {
@@ -275,7 +389,7 @@ export function obsidianPluginConfig(input: ObsidianPluginConfigInput): (env: { 
 				// `main.js.map` ("hidden": file emitted, no `sourceMappingURL` comment
 				// appended, so the shipped bundle is unchanged) that the CPU-profile
 				// digest reads to name minified plugin frames. See the stress real-load spec.
-				sourcemap: isDev ? "inline" : process.env["OBSIDIAN_SOURCEMAP"] === "1" ? "hidden" : false,
+				sourcemap: isDev ? "inline" : externalSourcemap ? "hidden" : false,
 				minify: !isDev,
 				assetsInlineLimit: Number.POSITIVE_INFINITY,
 				lib: {

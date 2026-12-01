@@ -1,16 +1,21 @@
 import {
 	changelogSectionUrl,
+	compareVersions,
 	createReleaseVideoLookup,
+	fetchArchivedChangelog,
 	formatChangelogBody,
 	FULL_CHANGELOG_FROM_VERSION,
 	getChangelogSince,
 	initialVersionIndex,
 	resolveRelativeDocLinks,
+	type ArchivedChangelog,
+	type ArchivedVersionSection,
 	type PluginSlug,
 	type ReleaseVideo,
 	type ReleaseVideoLookup,
+	type VersionSection,
 } from "@real1ty/obsidian-plugins";
-import { Component, MarkdownRenderer, type App, type Plugin } from "obsidian";
+import { Component, MarkdownRenderer, sanitizeHTMLToDom, type App, type Plugin } from "obsidian";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 
 import { useApp } from "../contexts/app-context";
@@ -60,6 +65,8 @@ interface WhatsNewContentProps {
 	close: () => void;
 	/** Test seam; production builds one per modal from `config.slug`. */
 	releaseVideoLookup?: ReleaseVideoLookup;
+	/** Test seam; production reads older releases from the published changelog page. */
+	loadArchivedChangelog?: () => Promise<ArchivedChangelog>;
 }
 
 function stopPropagation(e: MouseEvent): void {
@@ -115,6 +122,16 @@ interface LoadedVideo {
 	video: ReleaseVideo | null;
 }
 
+type ArchiveState =
+	| { status: "idle" }
+	| { status: "loading" }
+	| { status: "loaded"; sections: readonly ArchivedVersionSection[] }
+	| { status: "error"; message: string };
+
+type DisplaySection =
+	| { readonly kind: "markdown"; readonly version: string; readonly section: VersionSection }
+	| { readonly kind: "html"; readonly version: string; readonly html: string };
+
 function FooterButton({ label, href }: { label: string; href: string }) {
 	const handleClick = useCallback(() => openExternal(href), [href]);
 	return (
@@ -130,6 +147,7 @@ export const WhatsNewContent = memo(function WhatsNewContent({
 	toVersion,
 	close: _close,
 	releaseVideoLookup,
+	loadArchivedChangelog,
 }: WhatsNewContentProps) {
 	const app = useApp();
 	const contentRef = useRef<HTMLDivElement>(null);
@@ -161,16 +179,64 @@ export const WhatsNewContent = memo(function WhatsNewContent({
 	}, []);
 
 	const isFullChangelog = fromVersion === FULL_CHANGELOG_FROM_VERSION;
-	const changelogSections = useMemo(
+	const bundledSections = useMemo(
 		() => getChangelogSince(config.changelogContent, fromVersion, toVersion),
 		[config.changelogContent, fromVersion, toVersion]
 	);
-	const [versionIndex, setVersionIndex] = useState(() => initialVersionIndex(changelogSections.length, fromVersion));
+	const [archiveState, setArchiveState] = useState<ArchiveState>({ status: "idle" });
+	const [archiveAttempt, setArchiveAttempt] = useState(0);
+
+	const changelogSections: readonly DisplaySection[] = useMemo(() => {
+		const base: DisplaySection[] = bundledSections.map((section) => ({
+			kind: "markdown",
+			version: section.version,
+			section,
+		}));
+		if (archiveState.status !== "loaded") return base;
+		const bundledVersions = new Set(bundledSections.map((s) => s.version));
+		const older = archiveState.sections
+			.filter(
+				(s) =>
+					!bundledVersions.has(s.version) &&
+					compareVersions(s.version, fromVersion) > 0 &&
+					compareVersions(s.version, toVersion) <= 0
+			)
+			.map((s): DisplaySection => ({ kind: "html", version: s.version, html: s.html }));
+		return [...base, ...older];
+	}, [bundledSections, archiveState, fromVersion, toVersion]);
+
+	const [versionIndex, setVersionIndex] = useState(() => initialVersionIndex(bundledSections.length, fromVersion));
 	// Empty when the update range holds no versions.
 	const currentSection = changelogSections.at(versionIndex);
 	const currentVersion = currentSection?.version;
 	const toolsUrl = config.links.tools ?? DEFAULT_WHATS_NEW_LINKS.TOOLS;
 	const youtubeUrl = config.links.youtube ?? DEFAULT_WHATS_NEW_LINKS.YOUTUBE;
+
+	const atOldestBundled = bundledSections.length > 0 && versionIndex === bundledSections.length - 1;
+	const startedArchiveAttemptRef = useRef(-1);
+	useEffect(() => {
+		if (!atOldestBundled || startedArchiveAttemptRef.current === archiveAttempt) return;
+		startedArchiveAttemptRef.current = archiveAttempt;
+		let live = true;
+		setArchiveState({ status: "loading" });
+		const load =
+			loadArchivedChangelog ?? (() => fetchArchivedChangelog(config.links.changelog, config.links.documentation));
+		void load().then((result) => {
+			if (!live) return;
+			if (result.status === "ok") {
+				setArchiveState({ status: "loaded", sections: result.sections });
+			} else {
+				setArchiveState({ status: "error", message: result.message });
+			}
+		});
+		return () => {
+			live = false;
+		};
+	}, [atOldestBundled, archiveAttempt, loadArchivedChangelog, config.links.changelog, config.links.documentation]);
+
+	const retryArchive = useCallback(() => {
+		setArchiveAttempt((n) => n + 1);
+	}, []);
 
 	const lookupVideo = useMemo(
 		() => releaseVideoLookup ?? createReleaseVideoLookup(config.slug),
@@ -199,11 +265,18 @@ export const WhatsNewContent = memo(function WhatsNewContent({
 		parent.addChild(child);
 		el.empty();
 		const target = el.createDiv();
-		const markdown = resolveRelativeDocLinks(formatChangelogBody(currentSection), config.links.documentation);
-		void MarkdownRenderer.render(app, markdown, target, "/", child).then(() => {
+		if (currentSection.kind === "html") {
+			// Fetched from the published docs site, so sanitize before mounting.
+			target.append(sanitizeHTMLToDom(currentSection.html));
 			makeExternalLinksClickable(target);
 			markTldr(target, tldrClass);
-		});
+		} else {
+			const markdown = resolveRelativeDocLinks(formatChangelogBody(currentSection.section), config.links.documentation);
+			void MarkdownRenderer.render(app, markdown, target, "/", child).then(() => {
+				makeExternalLinksClickable(target);
+				markTldr(target, tldrClass);
+			});
+		}
 		if (contentRef.current) contentRef.current.scrollTop = 0;
 		return () => {
 			parent.removeChild(child);
@@ -300,7 +373,14 @@ export const WhatsNewContent = memo(function WhatsNewContent({
 			</div>
 
 			{changelogSections.length === 0 ? (
-				<p className={cls("empty")}>No significant changes found in this update.</p>
+				<div className={cls("empty")}>
+					<p>No significant changes found in this update.</p>
+					<p className={cls("older-history")} data-testid={tid("older-history")}>
+						<OutboundLink href={config.links.changelog} testId={tid("older-history-link")}>
+							View full history on the docs site
+						</OutboundLink>
+					</p>
+				</div>
 			) : (
 				<>
 					<div className={cls("version-header")}>
@@ -338,6 +418,24 @@ export const WhatsNewContent = memo(function WhatsNewContent({
 							/>
 						)}
 						<div ref={changelogRef} data-testid={tid("version-body")} />
+						{atOldestBundled && archiveState.status === "loading" && (
+							<p className={cls("older-history")} data-testid={tid("older-history-loading")}>
+								Loading older releases…
+							</p>
+						)}
+						{atOldestBundled && archiveState.status === "error" && (
+							<div className={cls("older-history")} data-testid={tid("older-history-error")}>
+								<p>{archiveState.message}</p>
+								<p className={cls("older-history-actions")}>
+									<button type="button" onClick={retryArchive} data-testid={tid("older-history-retry")}>
+										Try again
+									</button>
+									<OutboundLink href={config.links.changelog} testId={tid("older-history-link")}>
+										View full history on the docs site
+									</OutboundLink>
+								</p>
+							</div>
+						)}
 					</div>
 				</>
 			)}

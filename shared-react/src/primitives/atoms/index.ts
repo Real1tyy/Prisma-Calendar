@@ -8,6 +8,8 @@ export type { CopyableProps } from "./copyable";
 export { Copyable } from "./copyable";
 export type { EmptyHintProps } from "./empty-hint";
 export { EmptyHint } from "./empty-hint";
+export type { LoadingStatusProps } from "./loading-status";
+export { LoadingStatus } from "./loading-status";
 export type { ModalDescriptionProps } from "./modal-description";
 export { ModalDescription } from "./modal-description";
 export { ObsidianIcon } from "./obsidian-icon";
