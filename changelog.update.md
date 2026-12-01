@@ -1,3 +1,2 @@
-### Fixed
-
-- **Event tile styling**: Virtual events and holidays keep their faded, italic appearance and read-only cursor through hover, resizing and zooming. Navigating to an event keeps its highlight visible for the full flash. See [Virtual Events](/docs/features/events/virtual-events).
+### Added
+- Rule-based event icons under **Settings → Rules → Event icons**, letting you map frontmatter expressions (such as `Origin === 'plaud_api'` → `🎙️` or `Category.includes('Meeting')` → `📅`) to event markers across calendar views whenever a note has no explicit `Icon` property.
