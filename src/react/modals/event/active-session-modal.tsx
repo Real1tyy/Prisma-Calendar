@@ -15,7 +15,7 @@ import {
 	useObservable,
 } from "@real1ty/obsidian-plugins-react";
 import { Notice, TFile, type App } from "obsidian";
-import { memo, useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { cls, CSS_PREFIX, tid } from "../../../constants";
 import { autoCategoriesForTitle, fillEmptyCategories } from "../../../core/auto-categories";
@@ -41,6 +41,8 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 }: ActiveSessionModalContentProps) {
 	const app = useApp();
 	const session = useObservable(MinimizedModalManager.state$, MinimizedModalManager.getState());
+	const ownership$ = useMemo(() => MinimizedModalManager.sessionOwnership$, []);
+	const ownsSession = useObservable(ownership$, true);
 	const [, forceTick] = useReducer((n: number) => n + 1, 0);
 
 	const [titleDraft, setTitleDraft] = useState<string>(() => session?.formState.title || session?.title || "");
@@ -351,6 +353,19 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 					</button>
 				</div>
 			</div>
+
+			{!ownsSession && (
+				<div className={cls("active-session-owner-notice")} data-testid={tid("active-session-owner-notice")}>
+					<span>Another device is updating this event's End Date.</span>
+					<button
+						type="button"
+						onClick={() => MinimizedModalManager.takeOwnership(session.calendarId)}
+						data-testid={tid("active-session-btn-take-over")}
+					>
+						Take over
+					</button>
+				</div>
+			)}
 
 			<div className={cls("stopwatch-container")}>
 				<div className={cls("stopwatch-display-section")}>

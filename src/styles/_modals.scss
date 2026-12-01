@@ -1475,6 +1475,19 @@
 		flex-wrap: wrap;
 	}
 
+	&-owner-notice {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		flex-wrap: wrap;
+		padding: 6px 10px;
+		border-radius: var(--radius-s);
+		background-color: var(--background-modifier-hover);
+		color: var(--text-muted);
+		font-size: var(--font-ui-small);
+	}
+
 	&-action-btn {
 		display: inline-flex;
 		align-items: center;
