@@ -5,7 +5,6 @@ import {
 	extractContentAfterFrontmatter,
 	getNotePreviewLines,
 	hexToRgb,
-	type IconEvaluator,
 } from "@real1ty/obsidian-plugins";
 import { TFile, type App } from "obsidian";
 
@@ -15,7 +14,6 @@ import type { SingleCalendarConfig } from "../types/settings";
 import { hasPhysicalRecurringSourceLink, isHolidayEvent } from "../utils/events/classification";
 import { resolveTextColor } from "../utils/events/color";
 import { cleanupTitle } from "../utils/events/naming";
-import { normalizeFrontmatterForRuleEvaluation } from "../utils/filters/expressions";
 import { buildEventTooltip } from "../utils/format";
 import { getDisplayProperties, renderPropertyValue } from "../utils/frontmatter/display";
 import { getFilePath } from "../utils/frontmatter/extended-props";
@@ -25,7 +23,6 @@ export interface EventRenderContext {
 	settings: SingleCalendarConfig;
 	isMobile: boolean;
 	calendarIconCache: Map<string, string | undefined>;
-	iconEvaluator?: IconEvaluator<SingleCalendarConfig> | undefined;
 }
 
 export interface TrackedTileState {
@@ -190,7 +187,7 @@ export function renderEventTime(
 
 export function renderEventContent(arg: EventContentArg, context: EventRenderContext): { domNodes: HTMLElement[] } {
 	const event = arg.event;
-	const { settings, isMobile, calendarIconCache, iconEvaluator } = context;
+	const { settings, isMobile, calendarIconCache } = context;
 	const isMonthView = arg.view.type === "dayGridMonth" || arg.view.type === "multiMonthYear";
 
 	const contentClasses = ["fc-event-content-wrapper"];
@@ -208,7 +205,7 @@ export function renderEventContent(arg: EventContentArg, context: EventRenderCon
 	if (filePath) container.setAttribute(CONNECTION_PATH_ATTR, filePath);
 
 	const displayData = event.extendedProps["frontmatterDisplayData"] as Record<string, unknown> | undefined;
-	renderEventMarker(container, event, displayData, settings, calendarIconCache, iconEvaluator);
+	renderEventMarker(container, event, displayData, settings, calendarIconCache);
 
 	const headerEl = container.createDiv({ cls: cls("fc-event-header") });
 
@@ -289,6 +286,7 @@ export function applyEventMountStyling(
 
 	const textColor = resolveTextColor(eventColor, settings);
 	if (textColor) element.style.setProperty("--event-text-color", textColor);
+	element.classList.add(cls("calendar-event"));
 
 	// Past event opacity
 	const now = new Date();
@@ -311,7 +309,7 @@ export function applyEventMountStyling(
 		element.style.setProperty("--past-event-opacity", opacity.toString());
 	}
 
-	const tooltip = isHolidayEvent(event) ? "Holiday (read-only)" : buildEventTooltip(event, settings);
+	const tooltip = buildEventTooltip(event, settings);
 	element.setAttribute("title", tooltip);
 }
 
@@ -411,14 +409,13 @@ export function renderEventMarker(
 	event: CalendarEventData,
 	displayData: Record<string, unknown> | undefined,
 	settings: SingleCalendarConfig,
-	calendarIconCache: Map<string, string | undefined>,
-	iconEvaluator?: IconEvaluator<SingleCalendarConfig>
+	calendarIconCache: Map<string, string | undefined>
 ): void {
 	const isSourceRecurring = displayData?.[settings.rruleProp];
 	const isPhysicalRecurring = hasPhysicalRecurringSourceLink(displayData, settings);
 	const holiday = isHolidayEvent(event);
 
-	const { userIcon, integrationIcon } = getEventIcon(event, settings, calendarIconCache, iconEvaluator);
+	const { userIcon, integrationIcon } = getEventIcon(event, settings, calendarIconCache);
 
 	const hasRecurringMarker =
 		(Boolean(isSourceRecurring) && settings.showSourceRecurringMarker) ||
@@ -446,19 +443,15 @@ export function renderEventMarker(
 export function getEventIcon(
 	event: CalendarEventData,
 	settings: SingleCalendarConfig,
-	calendarIconCache: Map<string, string | undefined>,
-	iconEvaluator?: IconEvaluator<SingleCalendarConfig>
+	calendarIconCache: Map<string, string | undefined>
 ): { userIcon: string | undefined; integrationIcon: string | undefined } {
 	const displayData = event.extendedProps.frontmatterDisplayData;
 	let userIcon: string | undefined;
 	let integrationIcon: string | undefined;
 
-	const iconValue = settings.iconProp ? displayData?.[settings.iconProp] : undefined;
+	const iconValue = displayData?.[settings.iconProp];
 	if (typeof iconValue === "string" && iconValue.trim()) {
 		userIcon = iconValue.trim();
-	} else if (iconEvaluator) {
-		const normalized = normalizeFrontmatterForRuleEvaluation(displayData ?? {}, settings.iconRules);
-		userIcon = iconEvaluator.evaluateIcon(normalized);
 	}
 
 	const caldavMetadata = displayData?.[settings.caldavProp] as { accountId?: string } | undefined;
