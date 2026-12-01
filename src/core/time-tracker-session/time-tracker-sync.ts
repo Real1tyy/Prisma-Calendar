@@ -1,5 +1,5 @@
 import { CodeBlockRepository, deepEqualJsonLike, type CodeBlockBinding } from "@real1ty/obsidian-plugins";
-import type { App } from "obsidian";
+import type { App, EventRef } from "obsidian";
 
 import { ACTIVE_SESSION_CODE_FENCE } from "../../constants";
 import type { StopwatchSnapshot } from "../minimized-modal-manager";
@@ -7,7 +7,8 @@ import { buildSyncedSession, isActiveSnapshot, SyncedSessionSchema, type SyncedS
 
 /** What this device does when another device's session arrives or ends. */
 export interface TimeTrackerSessionTarget {
-	adopt: (session: SyncedSession) => void;
+	/** Returns `false` when the note/bundle is not in the vault yet so sync can retry once it lands. */
+	adopt: (session: SyncedSession) => boolean | void;
 	release: (calendarId: string, filePath: string) => void;
 }
 
@@ -18,6 +19,7 @@ export interface TimeTrackerSyncOptions {
 	/** The Prisma.md that holds the calendar's session — the same file as its virtual events. */
 	dataFilePath: (calendarId: string) => string;
 	target: TimeTrackerSessionTarget;
+	onLog?: (level: "info" | "debug", message: string, data?: Record<string, unknown>) => void;
 	onError?: (message: string, error: unknown) => void;
 }
 
@@ -43,6 +45,8 @@ export class TimeTrackerSync {
 	private readonly slots = new Map<string, DataFileSlot>();
 	/** Last session this device wrote or applied, per calendar — echo filter, ownership, and which note an ending names. */
 	private readonly known = new Map<string, SyncedSession>();
+	/** Pending file-creation listeners when `Prisma.md` arrives before the event note it points at. */
+	private readonly pendingNoteListeners = new Map<string, EventRef>();
 
 	constructor(private readonly options: TimeTrackerSyncOptions) {}
 
@@ -56,7 +60,10 @@ export class TimeTrackerSync {
 	async start(calendarIds: readonly string[]): Promise<void> {
 		this.destroy();
 		this.known.clear();
-		if (!this.options.isEnabled()) return;
+		if (!this.options.isEnabled()) {
+			this.options.onLog?.("debug", "Time tracker sync disabled; not binding");
+			return;
+		}
 
 		for (const calendarId of calendarIds) {
 			const path = this.options.dataFilePath(calendarId);
@@ -70,11 +77,17 @@ export class TimeTrackerSync {
 				this.options.onError?.("Time tracker session bind failed", error);
 			}
 		}
+		this.options.onLog?.("info", "Time tracker sync started", {
+			deviceId: this.options.deviceId,
+			slots: this.slots.size,
+		});
 	}
 
 	destroy(): void {
 		for (const slot of this.slots.values()) slot.binding?.unsubscribe();
 		this.slots.clear();
+		for (const ref of this.pendingNoteListeners.values()) this.options.app.vault.offref(ref);
+		this.pendingNoteListeners.clear();
 	}
 
 	// ─── Queries ──────────────────────────────────────────────────
@@ -94,6 +107,7 @@ export class TimeTrackerSync {
 	publish(calendarId: string, filePath: string, stopwatch: StopwatchSnapshot): Promise<void> {
 		const slot = this.slotFor(calendarId);
 		if (!slot || !isActiveSnapshot(stopwatch)) return Promise.resolve();
+		this.clearPendingNoteListener(calendarId);
 		const session = buildSyncedSession(calendarId, filePath, stopwatch, this.options.deviceId);
 		this.known.set(calendarId, session);
 		return this.enqueue(slot, async () => {
@@ -102,6 +116,7 @@ export class TimeTrackerSync {
 			await this.ensureBound(slot);
 			if (slot.repo.get(calendarId)) await slot.repo.update(calendarId, session);
 			else await slot.repo.create(session);
+			this.options.onLog?.("info", "Published synced session", { calendarId, state: stopwatch.state });
 		});
 	}
 
@@ -113,12 +128,20 @@ export class TimeTrackerSync {
 	end(calendarId: string, filePath?: string): Promise<void> {
 		const slot = this.slotFor(calendarId);
 		if (!slot) return Promise.resolve();
+		this.clearPendingNoteListener(calendarId);
 		return this.enqueue(slot, async () => {
 			const existing = slot.repo.get(calendarId)?.data;
-			if (!existing) return;
-			if (filePath !== undefined && existing.filePath !== filePath) return;
+			if (!existing) {
+				this.options.onLog?.("debug", "End skipped; no synced session on disk", { calendarId });
+				return;
+			}
+			if (filePath !== undefined && existing.filePath !== filePath) {
+				this.options.onLog?.("debug", "End skipped; synced session belongs to another note", { calendarId });
+				return;
+			}
 			this.known.delete(calendarId);
 			await slot.repo.delete(calendarId);
+			this.options.onLog?.("info", "Ended synced session", { calendarId });
 		});
 	}
 
@@ -130,20 +153,56 @@ export class TimeTrackerSync {
 			const previous = this.known.get(calendarId);
 
 			if (!session) {
+				this.clearPendingNoteListener(calendarId);
 				if (!previous) continue;
 				this.known.delete(calendarId);
+				this.options.onLog?.("info", "Released synced session (removed on disk)", { calendarId });
 				this.options.target.release(calendarId, previous.filePath);
 				continue;
 			}
 			if (previous && deepEqualJsonLike(previous, session)) continue;
 
-			this.known.set(calendarId, session);
 			if (previous && previous.filePath !== session.filePath) {
 				this.options.target.release(calendarId, previous.filePath);
 			}
-			if (isActiveSnapshot(session.stopwatch)) this.options.target.adopt(session);
-			else this.options.target.release(calendarId, session.filePath);
+			if (isActiveSnapshot(session.stopwatch)) {
+				const adopted = this.options.target.adopt(session);
+				if (adopted === false) {
+					this.options.onLog?.("debug", "Deferred synced session adoption until note lands", { calendarId });
+					this.waitForNoteCreation(calendarId, session.filePath, slot);
+					continue;
+				}
+				this.clearPendingNoteListener(calendarId);
+				this.known.set(calendarId, session);
+				this.options.onLog?.("info", "Adopted synced session", {
+					calendarId,
+					ownerDeviceId: session.ownerDeviceId,
+					state: session.stopwatch.state,
+				});
+			} else {
+				this.clearPendingNoteListener(calendarId);
+				this.known.set(calendarId, session);
+				this.options.onLog?.("info", "Released synced session (inactive snapshot)", { calendarId });
+				this.options.target.release(calendarId, session.filePath);
+			}
 		}
+	}
+
+	private waitForNoteCreation(calendarId: string, filePath: string, slot: DataFileSlot): void {
+		this.clearPendingNoteListener(calendarId);
+		const ref = this.options.app.vault.on("create", (created) => {
+			if (created.path !== filePath) return;
+			this.clearPendingNoteListener(calendarId);
+			this.applyFromDisk(slot);
+		});
+		this.pendingNoteListeners.set(calendarId, ref);
+	}
+
+	private clearPendingNoteListener(calendarId: string): void {
+		const ref = this.pendingNoteListeners.get(calendarId);
+		if (!ref) return;
+		this.options.app.vault.offref(ref);
+		this.pendingNoteListeners.delete(calendarId);
 	}
 
 	// ─── Plumbing ─────────────────────────────────────────────────
