@@ -9,8 +9,7 @@ export interface ActiveSessionRow {
 	eventLabel: string;
 	stateLabel: string;
 	sinceLabel: string;
-	/** Whether this device advances the event's End Date. */
-	ownedHere: boolean;
+	deviceLabel: string;
 }
 
 function formatSince(startTime: number | null): string {
@@ -27,17 +26,11 @@ export function buildActiveSessionRows(sessions: readonly SyncedSession[], devic
 		eventLabel: session.filePath.split("/").pop()?.replace(/\.md$/, "") ?? session.filePath,
 		stateLabel: session.stopwatch.state === "paused" ? "On a break" : "Running",
 		sinceLabel: formatSince(session.stopwatch.startTime),
-		ownedHere: session.ownerDeviceId === deviceId,
+		deviceLabel: session.ownerDeviceId === deviceId ? "This device" : "Another device",
 	}));
 }
 
-interface ActiveSessionBlockProps {
-	rows: readonly ActiveSessionRow[];
-	/** Make this device the owner of the row's session. */
-	onTakeOver: (calendarId: string) => void;
-}
-
-export const ActiveSessionBlock = memo(function ActiveSessionBlock({ rows, onTakeOver }: ActiveSessionBlockProps) {
+export const ActiveSessionBlock = memo(function ActiveSessionBlock({ rows }: { rows: readonly ActiveSessionRow[] }) {
 	return (
 		<CollectionBoundary
 			items={rows}
@@ -52,7 +45,7 @@ export const ActiveSessionBlock = memo(function ActiveSessionBlock({ rows, onTak
 							<th>Event</th>
 							<th>State</th>
 							<th>Since</th>
-							<th>End Date updated by</th>
+							<th>Last changed on</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -61,22 +54,7 @@ export const ActiveSessionBlock = memo(function ActiveSessionBlock({ rows, onTak
 								<td>{row.eventLabel}</td>
 								<td>{row.stateLabel}</td>
 								<td>{row.sinceLabel}</td>
-								<td>
-									{row.ownedHere ? (
-										"This device"
-									) : (
-										<span className={cls("active-session-block-owner")}>
-											Another device
-											<button
-												type="button"
-												onClick={() => onTakeOver(row.key)}
-												data-testid={tid("active-session-block-take-over")}
-											>
-												Take over
-											</button>
-										</span>
-									)}
-								</td>
+								<td>{row.deviceLabel}</td>
 							</tr>
 						))}
 					</tbody>
