@@ -9,7 +9,8 @@ export interface ActiveSessionRow {
 	eventLabel: string;
 	stateLabel: string;
 	sinceLabel: string;
-	deviceLabel: string;
+	/** Whether this device advances the event's End Date. */
+	ownedHere: boolean;
 }
 
 function formatSince(startTime: number | null): string {
@@ -26,11 +27,17 @@ export function buildActiveSessionRows(sessions: readonly SyncedSession[], devic
 		eventLabel: session.filePath.split("/").pop()?.replace(/\.md$/, "") ?? session.filePath,
 		stateLabel: session.stopwatch.state === "paused" ? "On a break" : "Running",
 		sinceLabel: formatSince(session.stopwatch.startTime),
-		deviceLabel: session.ownerDeviceId === deviceId ? "This device" : "Another device",
+		ownedHere: session.ownerDeviceId === deviceId,
 	}));
 }
 
-export const ActiveSessionBlock = memo(function ActiveSessionBlock({ rows }: { rows: readonly ActiveSessionRow[] }) {
+interface ActiveSessionBlockProps {
+	rows: readonly ActiveSessionRow[];
+	/** Make this device the owner of the row's session. */
+	onTakeOver: (calendarId: string) => void;
+}
+
+export const ActiveSessionBlock = memo(function ActiveSessionBlock({ rows, onTakeOver }: ActiveSessionBlockProps) {
 	return (
 		<CollectionBoundary
 			items={rows}
@@ -45,7 +52,7 @@ export const ActiveSessionBlock = memo(function ActiveSessionBlock({ rows }: { r
 							<th>Event</th>
 							<th>State</th>
 							<th>Since</th>
-							<th>Last changed on</th>
+							<th>End Date updated by</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -54,7 +61,22 @@ export const ActiveSessionBlock = memo(function ActiveSessionBlock({ rows }: { r
 								<td>{row.eventLabel}</td>
 								<td>{row.stateLabel}</td>
 								<td>{row.sinceLabel}</td>
-								<td>{row.deviceLabel}</td>
+								<td>
+									{row.ownedHere ? (
+										"This device"
+									) : (
+										<span className={cls("active-session-block-owner")}>
+											Another device
+											<button
+												type="button"
+												onClick={() => onTakeOver(row.key)}
+												data-testid={tid("active-session-block-take-over")}
+											>
+												Take over
+											</button>
+										</span>
+									)}
+								</td>
 							</tr>
 						))}
 					</tbody>
