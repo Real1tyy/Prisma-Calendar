@@ -113,9 +113,9 @@ export class CodeBlockFile<T> {
 
 	/**
 	 * Writes serialized entries to the bound code block.
-	 * @param onBeforeWrite callback fired right before vault.modify — use it to
-	 *   increment a self-write counter so external modify listeners can skip
-	 *   reloads triggered by our own writes.
+	 * @param onBeforeWrite fired just before the file changes (not when the block is
+	 *   already identical) — the repository records the block so it can recognise
+	 *   the modify event as its own echo.
 	 */
 	async write(app: App, file: TFile, entries: T[], onBeforeWrite?: () => void): Promise<void> {
 		const newContent = this.serialize(entries);
@@ -129,16 +129,15 @@ export class CodeBlockFile<T> {
 		const cursor = shouldPreserveEditorState ? activeView.editor.getCursor() : null;
 		const scrollInfo = shouldPreserveEditorState ? activeView.editor.getScrollInfo() : null;
 
-		const content = await app.vault.read(file);
 		const regex = new RegExp(`\`\`\`${this.codeFence}[^\\S\\r\\n]*\\r?\\n[\\s\\S]*?\`\`\``, "");
-		const updatedContent = regex.test(content)
-			? content.replace(regex, `\`\`\`${this.codeFence}\n${raw}\n\`\`\``)
-			: `${content.trimEnd()}\n\n\`\`\`${this.codeFence}\n${raw}\n\`\`\`\n`;
-
-		if (updatedContent === content) return;
-
-		onBeforeWrite?.();
-		await app.vault.modify(file, updatedContent);
+		const block = `\`\`\`${this.codeFence}\n${raw}\n\`\`\``;
+		// One atomic read-modify-write: another fence in the same data file can be written
+		// between a separate read and modify, and this write would then restore its stale copy.
+		await app.vault.process(file, (content) => {
+			const updated = regex.test(content) ? content.replace(regex, () => block) : `${content.trimEnd()}\n\n${block}\n`;
+			if (updated !== content) onBeforeWrite?.();
+			return updated;
+		});
 
 		if (shouldPreserveEditorState && cursor && scrollInfo) {
 			await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
