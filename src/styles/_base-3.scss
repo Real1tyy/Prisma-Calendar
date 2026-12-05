@@ -107,13 +107,6 @@
 .prisma-deleted-events-block,
 .prisma-active-session-block {
 	padding: 8px 0;
-
-	.prisma-active-session-block-owner {
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-		flex-wrap: wrap;
-	}
 }
 
 // The empty paragraph `CollectionBoundary` derives from each block's class.
