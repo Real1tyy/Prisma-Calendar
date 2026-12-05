@@ -358,19 +358,20 @@ class MinimizedModalManagerClass {
 	 * Take over a session another device published (or this device published
 	 * before a reload) without writing anything back: the Active Session modal,
 	 * stop-and-save and assign-categories then work as if it had started here.
+	 * Returns `false` when the target bundle or note is not available yet.
 	 */
-	adoptSyncedSession(app: App, calendarBundles: CalendarBundle[], session: SyncedSession): void {
+	adoptSyncedSession(app: App, calendarBundles: CalendarBundle[], session: SyncedSession): boolean {
 		const bundle = findBundleById(calendarBundles, session.calendarId);
-		if (!bundle) return;
+		if (!bundle) return false;
 
 		const current = this.savedState;
 		if (current && current.calendarId === session.calendarId && current.filePath === session.filePath) {
 			this.applySession({ ...current, stopwatch: { ...session.stopwatch } }, bundle);
-			return;
+			return true;
 		}
 
 		const file = app.vault.getFileByPath(session.filePath);
-		if (!file) return;
+		if (!file) return false;
 
 		// A different session arriving supersedes a local one exactly as a local
 		// start would; the stop only removes a session file naming its own note.
@@ -414,6 +415,7 @@ class MinimizedModalManagerClass {
 			},
 			bundle
 		);
+		return true;
 	}
 
 	/**
