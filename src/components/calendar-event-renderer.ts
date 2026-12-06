@@ -289,7 +289,6 @@ export function applyEventMountStyling(
 
 	const textColor = resolveTextColor(eventColor, settings);
 	if (textColor) element.style.setProperty("--event-text-color", textColor);
-	element.classList.add(cls("calendar-event"));
 
 	// Past event opacity
 	const now = new Date();
@@ -312,7 +311,7 @@ export function applyEventMountStyling(
 		element.style.setProperty("--past-event-opacity", opacity.toString());
 	}
 
-	const tooltip = buildEventTooltip(event, settings);
+	const tooltip = isHolidayEvent(event) ? "Holiday (read-only)" : buildEventTooltip(event, settings);
 	element.setAttribute("title", tooltip);
 }
 
