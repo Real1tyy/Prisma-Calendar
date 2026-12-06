@@ -104,11 +104,12 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
 The running session is kept in your planning folder's [`Prisma.md`](../advanced/prisma-data-file.md), in a `prisma-active-session` block. Whatever syncs your vault (Obsidian Sync, Syncthing, iCloud, LiveSync) carries it to your other devices.
 
 - **Start on one device, continue on another.** Once `Prisma.md` has synced, the session runs on the other device too: the header indicator and the ring appear, **Restore time-tracking session** opens the Active Session modal at the same elapsed time, and **⏹ stop** works there.
-- **Whoever touches it last owns it.** Taking a break, continuing, renaming or stopping on any device updates the block, and the other devices follow. Once synced, only the device that made the last change advances the event's End Date every 5 minutes. Offline devices can temporarily both consider themselves the owner; concurrent changes depend on your sync tool's conflict handling.
+- **One device owns it.** The owner is the device where you last started, paused, continued or renamed the session; the block records it, and only the owner advances the event's End Date every 5 minutes. Opening the session on another device does not change the owner. Offline devices can temporarily both consider themselves the owner; concurrent changes depend on your sync tool's conflict handling.
+- **Take over.** While another device owns the session, the Active Session modal says *Another device is updating this event's End Date* and offers **Take over**, and the block in `Prisma.md` offers the same button. Use it when you continue on your phone after closing Obsidian on the desktop, so the End Date keeps moving.
 - **Stopping ends it everywhere.** The device that stops saves the event and removes the session from the block; the others drop their copy with a notice instead of saving a second time.
 - **Survives restarts.** A running session is picked up again from `Prisma.md` when Obsidian starts.
-- **Needs a saved note.** A session for a new event that has no note yet stays on its device until the note is created.
-- **Visible in `Prisma.md`.** Open the file and the block shows the tracked event, whether it is running or on a break, when it started, and whether this device or another one changed it last.
+- **Needs a saved note.** A session for a new event that has no note yet stays on its device until the note is created. When `Prisma.md` reaches a device before the event's note, that device waits up to 2 minutes for the note to sync in; if it never arrives, the session is not picked up there.
+- **Visible in `Prisma.md`.** Open the file and the block shows the tracked event, whether it is running or on a break, when it started, and which device updates its End Date.
 
 Each device counts elapsed time with its own clock, so devices whose clocks disagree show slightly different totals. To keep sessions on one device only, turn off **Sync running time tracker across devices**.
 
