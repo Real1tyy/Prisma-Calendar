@@ -8,7 +8,7 @@ import { buildSyncedSession, isActiveSnapshot, SyncedSessionSchema, type SyncedS
 /** What this device does when another device's session arrives or ends. */
 export interface TimeTrackerSessionTarget {
 	/** Returns `false` when the note/bundle is not in the vault yet so sync can retry once it lands. */
-	adopt: (session: SyncedSession) => boolean | void;
+	adopt: (session: SyncedSession) => boolean;
 	release: (calendarId: string, filePath: string) => void;
 }
 
@@ -166,8 +166,7 @@ export class TimeTrackerSync {
 				this.options.target.release(calendarId, previous.filePath);
 			}
 			if (isActiveSnapshot(session.stopwatch)) {
-				const adopted = this.options.target.adopt(session);
-				if (adopted === false) {
+				if (!this.options.target.adopt(session)) {
 					this.options.onLog?.("debug", "Deferred synced session adoption until note lands", { calendarId });
 					this.waitForNoteCreation(calendarId, session.filePath, slot);
 					continue;
