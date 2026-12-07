@@ -52,9 +52,9 @@ Holds the time-tracking session running in this planning system — at most one 
 - `calendarId`: The planning system the session belongs to
 - `filePath`: The tracked event note
 - `stopwatch`: The session's clock — state (running or on a break), start time and accumulated break time
-- `ownerDeviceId`: The device where you last started, paused, continued, renamed or took over the session; only that device updates the event's End Date while the session runs
+- `ownerDeviceId`: The device that changed the session last; only that device updates the event's End Date while the session runs
 
-Prisma writes the record when you start, pause, continue, rename or stop a session, and removes it when the session stops. When you open `Prisma.md`, the block renders as a table: the tracked event, **Running** or **On a break**, the start time, and whether **This device** or **Another device** updates its End Date — with a **Take over** button on a session another device owns. With nothing running it shows *No time-tracking session running*.
+Prisma writes the record when you start, pause, continue, rename or stop a session, and removes it when the session stops. When you open `Prisma.md`, the block renders as a table: the tracked event, **Running** or **On a break**, the start time, and **This device** or **Another device**. With nothing running it shows *No time-tracking session running*.
 
 ## Shared Planning Folders
 
