@@ -1,12 +1,6 @@
 import type { Calendar, CalendarApi, CalendarOptions, EventContentArg } from "@fullcalendar/core";
 import allLocales from "@fullcalendar/core/locales-all";
-import {
-	calculateDuration,
-	formatDuration,
-	toLocalISOString,
-	type ColorEvaluator,
-	type IconEvaluator,
-} from "@real1ty/obsidian-plugins";
+import { calculateDuration, formatDuration, toLocalISOString, type ColorEvaluator } from "@real1ty/obsidian-plugins";
 import { Platform, type App } from "obsidian";
 
 import { cls, tid, toggleCls } from "../../constants";
@@ -43,7 +37,6 @@ import {
 import type { CalendarHost } from "../calendar-host";
 import { handleMoreLinkClick } from "../calendar-more-popover";
 import type { EventContextMenu } from "../event-context-menu";
-import { eventTileClassNames } from "../event-tile-classes";
 import { showEventPreviewModal } from "../modals";
 import { buildEventOverlapRule, type FindCalendarEvent } from "./event-overlap-rule";
 import { applyOverlapLayout } from "./overlap-layout";
@@ -56,7 +49,6 @@ export interface ModalContext {
 export interface SharedCalendarDeps extends ModalContext {
 	container: HTMLElement;
 	colorEvaluator: ColorEvaluator<SingleCalendarConfig>;
-	iconEvaluator: IconEvaluator<SingleCalendarConfig>;
 	calendarHost: CalendarHost;
 	getCalendarIconCache: () => Map<string, string | undefined>;
 }
@@ -179,7 +171,7 @@ export function buildSharedEventContent(
 		const calendarIconCache = deps.getCalendarIconCache();
 
 		const container = createDiv({ cls: cls("fc-event-content-wrapper") });
-		renderEventMarker(container, event, displayData, settings, calendarIconCache, deps.iconEvaluator);
+		renderEventMarker(container, event, displayData, settings, calendarIconCache);
 
 		const headerEl = container.createDiv({ cls: cls("fc-event-header") });
 
@@ -248,7 +240,6 @@ export function buildSharedEventDidMount(
 	getBatchSelectionManager: () => BatchSelectionManager | null
 ): (info: SharedEventMountInfo) => void {
 	return (info) => {
-		// FullCalendar rewrites tile className on redraw; styling classes belong in eventClassNames.
 		const { el, event } = info;
 
 		const ep = parseFCExtendedProps(event);
@@ -257,7 +248,9 @@ export function buildSharedEventDidMount(
 		const computedColors = ep.computedColors ?? [];
 
 		if (isAnyVirtual(virtualKind)) {
+			el.classList.add(cls("virtual-event-opacity"), cls("virtual-event-cursor"), cls("virtual-event-italic"));
 			if (virtualKind === "holiday") {
+				el.classList.add(cls("holiday-event"));
 				el.title = "Holiday (read-only)";
 			} else if (virtualKind === "manual") {
 				el.title = "Virtual event (no backing file)";
@@ -306,7 +299,7 @@ export function buildSharedEventClassNames(
 ): (arg: { event: CalendarEventData; view: { type: string } }) => string[] {
 	return (arg) => {
 		const settings = deps.bundle.settingsStore.currentSettings;
-		const classes = eventTileClassNames(arg.event);
+		const classes: string[] = [];
 
 		const autoRootClass = getEventTimeAutoRootClass(settings, {
 			allDay: arg.event.allDay,
@@ -350,6 +343,9 @@ export function mapEventToPrismaInput(
 	const end = event.end ? stripZ(event.end) : undefined;
 
 	const classNames = ["regular-event"];
+	if (isAnyVirtual(event.virtualKind)) {
+		classNames.push(cls("virtual-event"));
+	}
 
 	const folder = event.meta["folder"];
 	const folderStr = typeof folder === "string" ? folder : "";
