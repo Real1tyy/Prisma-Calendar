@@ -6,7 +6,15 @@ import {
 	toLocalISOString,
 } from "@real1ty/obsidian-plugins";
 import { Notice, TFile, type App } from "obsidian";
-import { BehaviorSubject, type Observable, type Subscription } from "rxjs";
+import {
+	BehaviorSubject,
+	combineLatest,
+	distinctUntilChanged,
+	of,
+	switchMap,
+	type Observable,
+	type Subscription,
+} from "rxjs";
 
 import type { EventFormState } from "../components/modals/event/event-form-state";
 import { buildEventSaveData } from "../react/event-form/build-event-save-data";
@@ -102,7 +110,7 @@ class MinimizedModalManagerClass {
 	private indexerSubscription: Subscription | null = null;
 	private app: App | null = null;
 	private bundle: CalendarBundle | null = null;
-	private sessionSync: TimeTrackerSync | null = null;
+	private readonly sessionSyncSubject = new BehaviorSubject<TimeTrackerSync | null>(null);
 
 	// ─── State Management ─────────────────────────────────────────
 
@@ -116,7 +124,11 @@ class MinimizedModalManagerClass {
 
 	/** Mirror session gestures into the cross-device session file; `null` detaches. */
 	setSessionSync(sync: TimeTrackerSync | null): void {
-		this.sessionSync = sync;
+		this.sessionSyncSubject.next(sync);
+	}
+
+	private get sessionSync(): TimeTrackerSync | null {
+		return this.sessionSyncSubject.value;
 	}
 
 	/** Share the session with the other devices — a gesture on this one. */
@@ -124,6 +136,31 @@ class MinimizedModalManagerClass {
 		const state = this.savedState;
 		if (!state?.filePath || !this.sessionSync || !isActiveSessionState(state)) return;
 		void this.sessionSync.publish(state.calendarId, state.filePath, state.stopwatch);
+	}
+
+	/**
+	 * Whether this device advances the running session's End Date. `false` only
+	 * while sync is on and another device made the last session gesture.
+	 */
+	get sessionOwnership$(): Observable<boolean> {
+		return combineLatest([this.stateSubject, this.sessionSyncSubject]).pipe(
+			switchMap(([state, sync]) =>
+				sync && state && isActiveSessionState(state) ? sync.isOwner$(state.calendarId) : of(true)
+			),
+			distinctUntilChanged()
+		);
+	}
+
+	/**
+	 * Make this device the session's owner — for a session continued here while
+	 * the device that last touched it is off, so nobody else advances End Date.
+	 * Returns `false` when this device holds no running session for `calendarId`.
+	 */
+	takeOwnership(calendarId: string): boolean {
+		const state = this.savedState;
+		if (!state || state.calendarId !== calendarId || !isActiveSessionState(state)) return false;
+		this.publishCurrent();
+		return true;
 	}
 
 	/**
