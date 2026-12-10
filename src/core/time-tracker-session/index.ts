@@ -21,10 +21,6 @@ export function createTimeTrackerSync(plugin: CustomCalendarPlugin): TimeTracker
 			adopt: (session) => MinimizedModalManager.adoptSyncedSession(plugin.app, plugin.calendarBundles, session),
 			release: (calendarId, filePath) => MinimizedModalManager.releaseSyncedSession(calendarId, filePath),
 		},
-		onLog: (level, message, data) => {
-			if (level === "debug") log.debug("time-tracker", message, data);
-			else log.info("time-tracker", message, data);
-		},
 		onError: (message, error) => log.error("time-tracker", message, { error }),
 	});
 	MinimizedModalManager.setSessionSync(sync);
