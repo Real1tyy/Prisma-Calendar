@@ -142,7 +142,6 @@ import type { CalendarHost } from "./calendar-host";
 import { handleMoreLinkClick } from "./calendar-more-popover";
 import { ConnectionRenderer } from "./connection-renderer";
 import { EventContextMenu } from "./event-context-menu";
-import { eventTileClassNames, TILE_HIGHLIGHT_PROP } from "./event-tile-classes";
 import { mountFilterPresetSelector, type FilterPresetSelectorMount } from "./filter-preset-selector-mount";
 import { showEventPreviewModal, showIntervalEventsModal, type PreviewEventData } from "./modals";
 import { PrerequisiteSelectionManager } from "./prerequisite-selection-manager";
@@ -869,7 +868,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		// (the tracking ring included) keys on must come from here too.
 		const filePath: unknown = arg.event.extendedProps["filePath"];
 		const classes = [
-			...eventTileClassNames(arg.event),
+			cls("calendar-event"),
 			...trackedTileClassNames(typeof filePath === "string" ? filePath : null, MinimizedModalManager.getState()),
 		];
 
@@ -936,14 +935,15 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	}
 
 	private handleEventDidMount(info: EventMountArg): void {
-		// FullCalendar rewrites tile className on redraw; styling classes belong in eventClassNames.
 		info.el.setAttribute("data-testid", "prisma-cal-event");
 		info.el.setAttribute("data-event-title", info.event.title);
 		const filePathForTestId = getFilePath(info.event);
 		if (filePathForTestId) info.el.setAttribute("data-event-file-path", filePathForTestId);
 		const vk = getVirtualKind(info.event);
 		if (isAnyVirtual(vk)) {
+			info.el.classList.add(cls("virtual-event-opacity"), cls("virtual-event-cursor"));
 			if (vk === "holiday") {
+				info.el.classList.add(cls("holiday-event"));
 				info.el.title = "Holiday (read-only)";
 			} else if (vk === "manual") {
 				info.el.title = "Virtual event (no backing file)";
@@ -1716,6 +1716,9 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 		return visibleEvents.map((event) => {
 			const classNames = ["regular-event"];
+			if (isAnyVirtual(event.virtualKind)) {
+				classNames.push(cls("virtual-event"));
+			}
 			const allColors = this.getAllEventColors(event);
 			const primaryColor = allColors[0] ?? settings.defaultNodeColor;
 			const displayColor = settings.colorMode === "off" ? settings.defaultNodeColor : primaryColor;
@@ -1882,7 +1885,10 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	}
 
 	private handleEventMount(info: EventMountInfo): void {
-		// FullCalendar rewrites tile className on redraw; styling classes belong in eventClassNames.
+		if (isAnyVirtual(getVirtualKind(info.event))) {
+			info.el.classList.add(cls("virtual-event-italic"));
+		}
+
 		const element = info.el;
 		const event = info.event;
 		const settings = this.bundle.settingsStore.currentSettings;
@@ -2849,17 +2855,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	// ─── Highlighting ─────────────────────────────────────────────
 
 	highlightEventById(eventId: string, durationMs = EVENT_HIGHLIGHT_DURATION_MS): void {
-		const event = this.calendar?.getEventById(eventId);
-		if (!event) return;
-		const token = {};
-		event.setExtendedProp(TILE_HIGHLIGHT_PROP, token);
-		window.setTimeout(() => {
-			const current = this.calendar?.getEventById(eventId);
-			// A second navigation owns its duration; an earlier timer cannot clear it.
-			if (current?.extendedProps[TILE_HIGHLIGHT_PROP] === token) {
-				current.setExtendedProp(TILE_HIGHLIGHT_PROP, null);
-			}
-		}, durationMs);
+		this.highlightElements(this.container.querySelectorAll<HTMLElement>(`[data-event-id="${eventId}"]`), durationMs);
 	}
 
 	highlightEventByPath(filePath: string, durationMs = EVENT_HIGHLIGHT_DURATION_MS): void {
@@ -2871,6 +2867,14 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 		for (const id of matchingIds) {
 			this.highlightEventById(id, durationMs);
+		}
+	}
+
+	private highlightElements(elements: NodeListOf<HTMLElement>, durationMs: number): void {
+		for (let i = 0; i < elements.length; i++) {
+			const element = elements[i];
+			element.classList.add(cls("event-highlighted"));
+			window.setTimeout(() => element.classList.remove(cls("event-highlighted")), durationMs);
 		}
 	}
 

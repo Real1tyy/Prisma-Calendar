@@ -1129,13 +1129,6 @@ export const CustomCalendarSettingsSchema = z
 			.describe(
 				"Quietly check GitHub once per day for new Prisma Calendar releases. When a newer version is published, an 'Update available' badge appears in settings next to the current version. No telemetry is sent — only a single anonymous HTTPS request to the GitHub releases API."
 			),
-		syncTimeTracker: z
-			.boolean()
-			.catch(true)
-			.describe(
-				"Keep the running time tracker in each planning system's Prisma.md, so every device that syncs the vault can see, continue, pause and stop the same session. The session also survives restarting Obsidian."
-			)
-			.meta({ title: "Sync running time tracker across devices" }),
 		calendars: z
 			.array(SingleCalendarConfigSchema)
 			.min(1)
