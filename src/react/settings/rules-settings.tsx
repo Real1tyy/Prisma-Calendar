@@ -307,10 +307,10 @@ interface IconRulesSectionProps {
 }
 
 const ICON_RULE_EXAMPLES: ExampleItem[] = [
-	{ expression: "Origin === 'plaud_api'", icon: "🎙️", description: "Plaud recordings" },
+	{ expression: "Status === 'Done'", icon: "✅", description: "Completed events" },
 	{ expression: "Category.includes('Meeting')", icon: "📅", description: "Meeting events" },
 	{ expression: "Priority === 'High'", icon: "🔥", description: "High priority events" },
-	{ expression: "Status === 'Done'", icon: "✅", description: "Completed events" },
+	{ expression: "Project === 'Work'", icon: "💼", description: "Work projects" },
 ];
 
 const IconRulesSection = memo(function IconRulesSection({ settingsStore }: IconRulesSectionProps) {
@@ -416,7 +416,7 @@ const IconRuleItem = memo(function IconRuleItem({ rule, index, total, onUpdate, 
 			rule={rule}
 			index={index}
 			total={total}
-			expressionPlaceholder="Origin === 'plaud_api'"
+			expressionPlaceholder="Status === 'Done'"
 			expressionTestId={tid("rules-icon-expression", index)}
 			enabledTestId={tid("rules-icon-enabled", index)}
 			moveUpTestId={tid("rules-icon-move-up", index)}
@@ -429,7 +429,7 @@ const IconRuleItem = memo(function IconRuleItem({ rule, index, total, onUpdate, 
 				<input
 					type="text"
 					value={localIcon}
-					placeholder="🎙️"
+					placeholder="✅"
 					className={cls("icon-rule-value-input")}
 					onChange={(e) => setLocalIcon(e.target.value)}
 					onBlur={commitIcon}
