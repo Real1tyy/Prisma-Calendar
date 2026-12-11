@@ -1703,12 +1703,14 @@ button[class*=prisma-]:focus-visible {
 }
 
 .prisma-virtual-events-block,
-.prisma-deleted-events-block {
+.prisma-deleted-events-block,
+.prisma-active-session-block {
   padding: 8px 0;
 }
 
 .prisma-virtual-events-block-empty,
-.prisma-deleted-events-block-empty {
+.prisma-deleted-events-block-empty,
+.prisma-active-session-block-empty {
   color: var(--text-muted);
   font-style: italic;
 }
