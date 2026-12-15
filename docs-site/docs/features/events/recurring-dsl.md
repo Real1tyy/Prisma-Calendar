@@ -264,7 +264,7 @@ Duplicate copies the event's frontmatter and body into a new standalone, one-off
 
 ### Editing Physical Recurring Events
 
-Editing a physical instance via the edit modal preserves the instance date in the filename. The filename format `[Title] [YYYY-MM-DD]-[hash].md` is maintained even when the title is changed — for example, renaming "Team Meeting" to "Weekly Standup" produces `Weekly Standup 2025-02-03-00001125853328.md`, keeping the original instance date intact.
+Saving a physical instance — from the edit modal or by stopping the [time tracker](../management/time-tracker.md) — keeps its filename unless you changed its title. The filename format `[Title] [YYYY-MM-DD]-[hash].md` is maintained even when the title is changed — for example, renaming "Team Meeting" to "Weekly Standup" produces `Weekly Standup 2025-02-03-00001125853328.md`, keeping the original instance date intact.
 
 ### Moving Physical Recurring Events
 

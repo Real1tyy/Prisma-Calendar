@@ -57,6 +57,13 @@ import { log } from "./logging";
 const DATE_FORMAT = "yyyy-MM-dd";
 
 /**
+ * How long a duplicate physical instance is left alone before it is trashed.
+ * A rename on another device reaches this one as "new path created, old path
+ * deleted", a batch the sync tool can take a minute to deliver at startup.
+ */
+export const DUPLICATE_TRASH_SETTLE_MS = 60 * 1000;
+
+/**
  * The calendar day a DateTime falls on, for comparing an occurrence against the
  * device's today. Occurrence dates are anchored on the wall clock so their
  * digits converge across devices, while `DateTime.now()` is anchored locally —
@@ -127,8 +134,11 @@ export class RecurringEventManager extends DebouncedNotifier {
 	private subscriptions: Subscription[] = [];
 	/** Mirrors the recurring-sources view's `ready$` — nothing may be generated or trashed before it. */
 	private ready = false;
-	/** Duplicate physical instances seen before the view was ready — see trashDuplicateInstance. */
-	private readonly pendingDuplicateInstanceTrash = new Map<string, { rruleId: string; dateKey: string }>();
+	/** Duplicate physical instances waiting to be trashed — see trashDuplicateInstance. */
+	private readonly pendingDuplicateInstanceTrash = new Map<
+		string,
+		{ rruleId: string; dateKey: string; timer: number | null }
+	>();
 	private creationLocks: Map<string, Promise<string | null>> = new Map();
 	private sourceFileToRRuleId: Map<string, string> = new Map();
 	private instanceFileToRRuleId: Map<string, string> = new Map();
@@ -166,7 +176,7 @@ export class RecurringEventManager extends DebouncedNotifier {
 			eventSource.recurringSources.ready$.subscribe((isReady: boolean) => {
 				this.ready = isReady;
 				if (isReady) {
-					this.flushPendingDuplicateInstanceTrash();
+					this.armPendingDuplicateTrash();
 					void this.processAllRecurringEvents();
 				}
 			}),
@@ -189,6 +199,7 @@ export class RecurringEventManager extends DebouncedNotifier {
 		for (const subscription of this.subscriptions) subscription.unsubscribe();
 		this.subscriptions = [];
 		this.propagationDebouncer.destroy();
+		for (const filePath of [...this.pendingDuplicateInstanceTrash.keys()]) this.cancelPendingDuplicateTrash(filePath);
 		super.destroy();
 		this.recurringEventsMap.clear();
 		this.creationLocks.clear();
@@ -522,6 +533,8 @@ export class RecurringEventManager extends DebouncedNotifier {
 	}
 
 	private handleFileDeleted(event: { filePath: string; isRename?: boolean }): void {
+		// A twin that left by itself (the sync tool delivered its delete) needs no trashing.
+		this.cancelPendingDuplicateTrash(event.filePath);
 		const sourceFileRruleId = this.sourceFileToRRuleId.get(event.filePath);
 
 		if (sourceFileRruleId) {
@@ -571,30 +584,45 @@ export class RecurringEventManager extends DebouncedNotifier {
 	/**
 	 * Trashing a duplicate physical instance is a write, and no write may land
 	 * on a partial index: while the scan is still running the "newcomer" might
-	 * be the original arriving late. Held until indexing completes, then
-	 * re-checked against the map before it is trashed.
+	 * be the original arriving late. Held until indexing completes, then for
+	 * DUPLICATE_TRASH_SETTLE_MS so a sync tool still delivering the other
+	 * device's delete gets there first — trashing it here as well turned every
+	 * such twin into a sync conflict. Re-checked against the map before it goes.
 	 */
 	private trashDuplicateInstance(filePath: string, rruleId: string, dateKey: string): void {
 		// An automatic write: a read-only device leaves the twin for a writing device.
 		if (this.deviceRoleStore?.data.readOnly) return;
-		if (!this.ready) {
-			this.pendingDuplicateInstanceTrash.set(filePath, { rruleId, dateKey });
-			return;
+		this.cancelPendingDuplicateTrash(filePath);
+		this.pendingDuplicateInstanceTrash.set(filePath, { rruleId, dateKey, timer: null });
+		log.debug("recurring", "Holding duplicate recurring instance until sync settles", { rruleId, dateKey, filePath });
+		if (this.ready) this.armPendingDuplicateTrash();
+	}
+
+	private armPendingDuplicateTrash(): void {
+		for (const [filePath, pending] of this.pendingDuplicateInstanceTrash) {
+			if (pending.timer !== null) continue;
+			pending.timer = window.setTimeout(() => this.settleDuplicateInstance(filePath), DUPLICATE_TRASH_SETTLE_MS);
 		}
+	}
+
+	private settleDuplicateInstance(filePath: string): void {
+		const pending = this.pendingDuplicateInstanceTrash.get(filePath);
+		if (!pending) return;
+		this.pendingDuplicateInstanceTrash.delete(filePath);
+		const { rruleId, dateKey } = pending;
+		const winner = this.recurringEventsMap.get(rruleId)?.physicalInstances.get(dateKey);
+		if (!winner || winner.filePath === filePath) return;
 		log.warn("recurring", "Self-healing: trashing duplicate recurring instance", { rruleId, dateKey, filePath });
 		void this.eventSource.trashByPath(filePath).catch((error: unknown) => {
 			log.error("recurring", "Failed to trash duplicate instance", { filePath, rruleId, error });
 		});
 	}
 
-	private flushPendingDuplicateInstanceTrash(): void {
-		const pending = Array.from(this.pendingDuplicateInstanceTrash.entries());
-		this.pendingDuplicateInstanceTrash.clear();
-		for (const [filePath, { rruleId, dateKey }] of pending) {
-			const winner = this.recurringEventsMap.get(rruleId)?.physicalInstances.get(dateKey);
-			if (!winner || winner.filePath === filePath) continue;
-			this.trashDuplicateInstance(filePath, rruleId, dateKey);
-		}
+	private cancelPendingDuplicateTrash(filePath: string): void {
+		const pending = this.pendingDuplicateInstanceTrash.get(filePath);
+		if (!pending) return;
+		if (pending.timer !== null) window.clearTimeout(pending.timer);
+		this.pendingDuplicateInstanceTrash.delete(filePath);
 	}
 
 	private async processAllRecurringEvents(): Promise<void> {

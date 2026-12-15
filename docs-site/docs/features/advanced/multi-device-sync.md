@@ -14,8 +14,7 @@ These are the automatic writes — the ones that happen without you clicking any
 | **Sort Date** | Computed from the event's own start and end strings, never from the device clock or timezone. An all-day event's date is the same on every device. |
 | **Calendar Title** | Computed from the file path. |
 | **CalDAV and ICS event notes** | The file name is derived from the remote event UID, so every device names the note the same way and sync never sees two copies. |
-| **Duplicate cleanup** | When two notes hold the same recurring instance or the same synced CalDAV/ICS event (UID), every device keeps the same survivor — the canonical name: the shortest path, then the alphabetically first — and trashes the other. |
-| **Property order** | Prisma's own properties are written in the order configured under [Properties](../../configuration/properties.md#property-order), so files converge to identical bytes. |
+| **Duplicate cleanup** | When two notes hold the same recurring instance or the same synced CalDAV/ICS event (UID), every device keeps the same survivor — the canonical name: the shortest path, then the alphabetically first — and trashes the other. A second note for a recurring instance is left alone for a minute first, so when it is the old name of a note renamed on another device, the sync tool's own delete removes it and nothing conflicts. || **Property order** | Prisma's own properties are written in the order configured under [Properties](../../configuration/properties.md#property-order), so files converge to identical bytes. |
 
 Anything you do yourself — editing a note on two devices at once — is the sync tool's job to merge, exactly as with any other note.
 

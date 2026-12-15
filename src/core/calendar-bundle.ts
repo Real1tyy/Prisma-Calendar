@@ -1,7 +1,6 @@
 import {
 	activateView,
 	intoDate,
-	sanitizeForFilename,
 	TemplaterService,
 	type Command,
 	type HistoryStack,
@@ -17,8 +16,8 @@ import { registerUntrackedSidebarTab } from "../react/views/untracked-events-sid
 import type { PrismaCalendarSettingsStore } from "../types";
 import type { CreateEventData, UpdateEventData } from "../types/event-boundaries";
 import { isPathInCalendarDirectory } from "../utils/calendar/directory";
-import { generateUniqueEventPath } from "../utils/events/file-naming";
-import { extractZettelId, removeZettelId } from "../utils/events/zettel-id";
+import { basenameForRetitle, generateUniqueEventPath } from "../utils/events/file-naming";
+import { removeZettelId } from "../utils/events/zettel-id";
 import { CalendarViewStateManager } from "./calendar-view-state-manager";
 import type { CategoryTracker } from "./category-tracker";
 import {
@@ -753,11 +752,7 @@ export class CalendarBundle {
 		return { file, path: filePath, command };
 	}
 
-	/**
-	 * Handles file renaming when titleProp is undefined/empty (title lives in the filename).
-	 * Compares only the title portion (without zettel ID) to detect actual title changes,
-	 * then rebuilds the filename preserving any existing zettel ID suffix.
-	 */
+	/** Renames the note when its title lives in the filename (no titleProp) and the save changed it. */
 	private async renameFileForTitle(
 		file: TFile,
 		currentPath: string,
@@ -768,16 +763,11 @@ export class CalendarBundle {
 			return { newPath: null, oldPath: null };
 		}
 
-		const newTitlePart = removeZettelId(eventData.title);
-		const sanitizedTitle = sanitizeForFilename(newTitlePart, { style: "preserve" });
-		const currentTitlePart = removeZettelId(file.basename);
-
-		if (!sanitizedTitle || sanitizedTitle === currentTitlePart) {
+		const newBasename = basenameForRetitle(file.basename, eventData.title);
+		if (!newBasename) {
 			return { newPath: null, oldPath: null };
 		}
 
-		const currentZettelId = extractZettelId(file.basename);
-		const newBasename = currentZettelId ? `${sanitizedTitle}-${currentZettelId}` : sanitizedTitle;
 		const parentPath = file.parent?.path || "";
 		const { fullPath } = generateUniqueEventPath(this.app, parentPath, newBasename);
 		await this.app.fileManager.renameFile(file, fullPath);

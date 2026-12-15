@@ -1,9 +1,15 @@
-import { generateZettelId, getUniqueFilePathFromFull, isFolderNote } from "@real1ty/obsidian-plugins";
+import {
+	generateZettelId,
+	getUniqueFilePathFromFull,
+	isFolderNote,
+	sanitizeForFilename,
+} from "@real1ty/obsidian-plugins";
 import type { App, TFile } from "obsidian";
 
 import type { Frontmatter } from "../../types";
 import type { CalendarEventSource } from "../../types/event-source";
 import type { SingleCalendarConfig } from "../../types/settings";
+import { cleanupTitle, removeInstanceDate } from "./naming";
 import {
 	extractZettelId,
 	hasTimestamp,
@@ -74,6 +80,25 @@ export const generateUniqueEventPath = (
 	const fullPath = `${basePath}${filename}.md`;
 
 	return { filename, fullPath, zettelId };
+};
+
+/**
+ * The basename a note takes when its title is edited, or `null` when the save
+ * keeps its name. The title the user sees hides the recurring-instance date, so
+ * that date is compared away and carried over: dropping it renamed every
+ * instance on its first save, and a device still holding the old name then
+ * saw two copies of one instance.
+ */
+export const basenameForRetitle = (currentBasename: string, newTitle: string): string | null => {
+	const sanitizedTitle = sanitizeForFilename(removeZettelId(newTitle), { style: "preserve" });
+	const currentName = removeZettelId(currentBasename);
+	if (!sanitizedTitle || sanitizedTitle === currentName || sanitizedTitle === cleanupTitle(currentBasename)) {
+		return null;
+	}
+	const instanceDate = currentName.slice(removeInstanceDate(currentName).length);
+	const zettelId = extractZettelId(currentBasename);
+	const basename = `${sanitizedTitle}${instanceDate}`;
+	return zettelId ? `${basename}-${zettelId}` : basename;
 };
 
 /**
