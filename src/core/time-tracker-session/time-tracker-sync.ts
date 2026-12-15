@@ -143,6 +143,10 @@ export class TimeTrackerSync {
 		const slot = this.slotFor(calendarId);
 		if (!slot) return Promise.resolve();
 		this.clearPendingNoteListener(calendarId);
+		// Starting a session over a running one calls `publish` before this queued
+		// task runs. Forgetting whatever is known by then would drop the new session,
+		// and this device would keep tracking it after another one ends it.
+		const ending = this.known.get(calendarId);
 		return this.enqueue(slot, async () => {
 			const existing = slot.repo.get(calendarId)?.data;
 			if (!existing) {
@@ -153,7 +157,7 @@ export class TimeTrackerSync {
 				this.options.onLog?.("debug", "End skipped; synced session belongs to another note", { calendarId });
 				return;
 			}
-			this.forget(calendarId);
+			if (this.known.get(calendarId) === ending) this.forget(calendarId);
 			await slot.repo.delete(calendarId);
 			this.options.onLog?.("info", "Ended synced session", { calendarId });
 		});
