@@ -410,9 +410,11 @@ class MinimizedModalManagerClass {
 		const file = app.vault.getFileByPath(session.filePath);
 		if (!file) return false;
 
-		// A different session arriving supersedes a local one exactly as a local
-		// start would; the stop only removes a session file naming its own note.
-		if (current) this.stopAndSaveCurrentEvent(app, calendarBundles);
+		// The other device's start already ended the local session there, so the
+		// local copy is dropped, never saved: a device that wakes up hours later
+		// would otherwise stamp its stale session's End to now and rename its note,
+		// conflicting with the save the other device made.
+		if (current) this.clearSession();
 
 		const settings = bundle.settingsStore.currentSettings;
 		const frontmatter: Frontmatter = app.metadataCache.getFileCache(file)?.frontmatter ?? {};
