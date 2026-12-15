@@ -137,7 +137,7 @@ export class RecurringEventManager extends DebouncedNotifier {
 	/** Duplicate physical instances waiting to be trashed — see trashDuplicateInstance. */
 	private readonly pendingDuplicateInstanceTrash = new Map<
 		string,
-		{ rruleId: string; dateKey: string; timer: number | null }
+		{ rruleId: string; dateKey: string; instanceDate: DateTime; timer: number | null }
 	>();
 	private creationLocks: Map<string, Promise<string | null>> = new Map();
 	private sourceFileToRRuleId: Map<string, string> = new Map();
@@ -493,7 +493,7 @@ export class RecurringEventManager extends DebouncedNotifier {
 						// trashes replicated into no instance at all.
 						const loser =
 							pickCanonicalDuplicate([existing.filePath, filePath]) === filePath ? existing.filePath : filePath;
-						this.trashDuplicateInstance(loser, rruleId, dateKey);
+						this.trashDuplicateInstance(loser, rruleId, parsedInstanceDate, dateKey);
 						// A losing newcomer was never registered, so there is nothing to
 						// unregister; a losing incumbent gives up its slot to the newcomer.
 						if (loser === filePath) return;
@@ -566,6 +566,7 @@ export class RecurringEventManager extends DebouncedNotifier {
 				for (const [dateKey, instance] of data.physicalInstances.entries()) {
 					if (instance.filePath === event.filePath) {
 						data.physicalInstances.delete(dateKey);
+						this.promotePendingTwin(instanceRRuleId, dateKey, data);
 						break;
 					}
 				}
@@ -589,13 +590,22 @@ export class RecurringEventManager extends DebouncedNotifier {
 	 * device's delete gets there first — trashing it here as well turned every
 	 * such twin into a sync conflict. Re-checked against the map before it goes.
 	 */
-	private trashDuplicateInstance(filePath: string, rruleId: string, dateKey: string): void {
-		// An automatic write: a read-only device leaves the twin for a writing device.
-		if (this.deviceRoleStore?.data.readOnly) return;
+	private trashDuplicateInstance(filePath: string, rruleId: string, instanceDate: DateTime, dateKey: string): void {
 		this.cancelPendingDuplicateTrash(filePath);
-		this.pendingDuplicateInstanceTrash.set(filePath, { rruleId, dateKey, timer: null });
+		this.pendingDuplicateInstanceTrash.set(filePath, { rruleId, dateKey, instanceDate, timer: null });
 		log.debug("recurring", "Holding duplicate recurring instance until sync settles", { rruleId, dateKey, filePath });
 		if (this.ready) this.armPendingDuplicateTrash();
+	}
+
+	/** The survivor left (often the sync tool deleting it), so the twin held for trashing is the instance now. */
+	private promotePendingTwin(rruleId: string, dateKey: string, data: RecurringEventData): void {
+		for (const [filePath, pending] of this.pendingDuplicateInstanceTrash) {
+			if (pending.rruleId !== rruleId || pending.dateKey !== dateKey) continue;
+			this.cancelPendingDuplicateTrash(filePath);
+			data.physicalInstances.set(dateKey, { filePath, instanceDate: pending.instanceDate });
+			this.instanceFileToRRuleId.set(filePath, rruleId);
+			return;
+		}
 	}
 
 	private armPendingDuplicateTrash(): void {
@@ -612,6 +622,8 @@ export class RecurringEventManager extends DebouncedNotifier {
 		const { rruleId, dateKey } = pending;
 		const winner = this.recurringEventsMap.get(rruleId)?.physicalInstances.get(dateKey);
 		if (!winner || winner.filePath === filePath) return;
+		// An automatic write: a read-only device leaves the twin for a writing device.
+		if (this.deviceRoleStore?.data.readOnly) return;
 		log.warn("recurring", "Self-healing: trashing duplicate recurring instance", { rruleId, dateKey, filePath });
 		void this.eventSource.trashByPath(filePath).catch((error: unknown) => {
 			log.error("recurring", "Failed to trash duplicate instance", { filePath, rruleId, error });

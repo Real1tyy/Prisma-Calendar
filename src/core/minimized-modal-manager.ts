@@ -410,11 +410,13 @@ class MinimizedModalManagerClass {
 		const file = app.vault.getFileByPath(session.filePath);
 		if (!file) return false;
 
-		// The other device's start already ended the local session there, so the
+		// A shared session was already saved by the other device's start, so the
 		// local copy is dropped, never saved: a device that wakes up hours later
-		// would otherwise stamp its stale session's End to now and rename its note,
-		// conflicting with the save the other device made.
-		if (current) this.clearSession();
+		// would otherwise stamp its stale End to now and conflict with that save.
+		// A session with no note was never shared, and saving it is the only way
+		// its tracked time survives.
+		if (current?.filePath) this.clearSession();
+		else if (current) this.stopAndSaveCurrentEvent(app, calendarBundles);
 
 		const settings = bundle.settingsStore.currentSettings;
 		const frontmatter: Frontmatter = app.metadataCache.getFileCache(file)?.frontmatter ?? {};
