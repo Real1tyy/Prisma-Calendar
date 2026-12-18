@@ -1,6 +1,5 @@
 import { CodeBlockRepository, deepEqualJsonLike, type CodeBlockBinding } from "@real1ty/obsidian-plugins";
 import type { App, EventRef } from "obsidian";
-import { BehaviorSubject, distinctUntilChanged, map, type Observable } from "rxjs";
 
 import { ACTIVE_SESSION_CODE_FENCE } from "../../constants";
 import type { StopwatchSnapshot } from "../minimized-modal-manager";
@@ -41,18 +40,19 @@ interface DataFileSlot {
  * vault sees it, and follows that block when another device changes it.
  *
  * Writes happen only on a user gesture on this device (start, break, rename,
- * stop), so two devices never race an automatic write here — the last gesture
- * wins, which is what a person carrying the session from desktop to phone means.
+ * stop, delete), so two devices never race an automatic write here — the last
+ * gesture wins, which is what a person carrying the session from desktop to
+ * phone means.
  * See [[spec-sync-the-running-time-tracker-across-devices-with-session-notes-and-a-stop-time-reflection]].
  */
 export class TimeTrackerSync {
 	private readonly slots = new Map<string, DataFileSlot>();
-	/** Last session this device wrote or applied, per calendar — echo filter, ownership, and which note an ending names. */
+	/** Last session this device wrote or applied, per calendar — echo filter, and which note an ending names. */
 	private readonly known = new Map<string, SyncedSession>();
 	/** Pending file-creation listeners when `Prisma.md` arrives before the event note it points at. */
 	private readonly pendingNoteListeners = new Map<string, { ref: EventRef; timer: number }>();
-	/** Bumped whenever `known` changes; `isOwner$` re-derives from it. */
-	private readonly ownershipRevision = new BehaviorSubject(0);
+	/** While set, what Prisma.md holds is read but not followed; see {@link start}. */
+	private hold: Promise<void> | null = null;
 
 	constructor(private readonly options: TimeTrackerSyncOptions) {}
 
@@ -60,18 +60,30 @@ export class TimeTrackerSync {
 		return this.options.deviceId;
 	}
 
+	/** Whether sessions are shared through Prisma.md at all. */
+	get enabled(): boolean {
+		return this.options.isEnabled();
+	}
+
 	// ─── Lifecycle ────────────────────────────────────────────────
 
-	/** Bind each calendar's Prisma.md, adopt what it holds, and follow its changes. */
-	async start(calendarIds: readonly string[]): Promise<void> {
+	/**
+	 * Bind each calendar's Prisma.md, adopt what it holds, and follow its changes.
+	 *
+	 * With `followAfter`, nothing is adopted or released before it resolves: at
+	 * startup the block is this device's old copy, and a session that has since
+	 * ended elsewhere must not come back as running. Gestures made meanwhile are
+	 * written as usual.
+	 */
+	async start(calendarIds: readonly string[], followAfter?: Promise<void>): Promise<void> {
 		this.destroy();
 		this.known.clear();
-		this.ownershipRevision.next(this.ownershipRevision.value + 1);
-		if (!this.options.isEnabled()) {
+		if (!this.enabled) {
 			this.options.onLog?.("debug", "Time tracker sync disabled; not binding");
 			return;
 		}
 
+		if (followAfter) this.holdUntil(followAfter);
 		for (const calendarId of calendarIds) {
 			const path = this.options.dataFilePath(calendarId);
 			const slot = this.slots.get(path) ?? this.createSlot(path);
@@ -91,28 +103,35 @@ export class TimeTrackerSync {
 	}
 
 	destroy(): void {
+		this.hold = null;
 		for (const slot of this.slots.values()) slot.binding?.unsubscribe();
 		this.slots.clear();
 		for (const calendarId of [...this.pendingNoteListeners.keys()]) this.clearPendingNoteListener(calendarId);
 	}
 
-	// ─── Queries ──────────────────────────────────────────────────
-
-	/**
-	 * Whether this device runs the periodic end-time write for the calendar's
-	 * session. One device writes; the others would only produce sync conflicts.
-	 */
-	isOwner(calendarId: string): boolean {
-		if (!this.options.isEnabled()) return true;
-		const session = this.known.get(calendarId);
-		return !session || session.ownerDeviceId === this.options.deviceId;
+	private holdUntil(followAfter: Promise<void>): void {
+		this.hold = followAfter;
+		void followAfter.then(() => {
+			// Restarted or destroyed meanwhile: that start owns the slots now.
+			if (this.hold !== followAfter) return;
+			this.hold = null;
+			for (const slot of this.slots.values()) this.applyFromDisk(slot);
+		});
 	}
 
-	/** `isOwner` as a stream, so the UI can offer "Take over" the moment another device owns the session. */
-	isOwner$(calendarId: string): Observable<boolean> {
-		return this.ownershipRevision.pipe(
-			map(() => this.isOwner(calendarId)),
-			distinctUntilChanged()
+	// ─── Queries ──────────────────────────────────────────────────
+
+	/** Whether Prisma.md names this note as a running session, followed here or not. */
+	holdsNote(filePath: string): boolean {
+		return this.recordsFor(filePath).some(({ session }) => isActiveSnapshot(session.stopwatch));
+	}
+
+	private recordsFor(filePath: string): Array<{ calendarId: string; session: SyncedSession }> {
+		return [...this.slots.values()].flatMap((slot) =>
+			slot.calendarIds.flatMap((calendarId) => {
+				const session = slot.repo.get(calendarId)?.data;
+				return session?.filePath === filePath ? [{ calendarId, session }] : [];
+			})
 		);
 	}
 
@@ -123,7 +142,7 @@ export class TimeTrackerSync {
 		if (!slot || !isActiveSnapshot(stopwatch)) return Promise.resolve();
 		this.clearPendingNoteListener(calendarId);
 		const session = buildSyncedSession(calendarId, filePath, stopwatch, this.options.deviceId);
-		this.setKnown(calendarId, session);
+		this.known.set(calendarId, session);
 		return this.enqueue(slot, async () => {
 			const existing = slot.repo.get(calendarId)?.data;
 			if (existing && deepEqualJsonLike(existing, session)) return;
@@ -157,15 +176,21 @@ export class TimeTrackerSync {
 				this.options.onLog?.("debug", "End skipped; synced session belongs to another note", { calendarId });
 				return;
 			}
-			if (this.known.get(calendarId) === ending) this.forget(calendarId);
+			if (this.known.get(calendarId) === ending) this.known.delete(calendarId);
 			await slot.repo.delete(calendarId);
 			this.options.onLog?.("info", "Ended synced session", { calendarId });
 		});
 	}
 
+	/** End whichever sessions name this note — the user deleted it. */
+	async endForNote(filePath: string): Promise<void> {
+		await Promise.all(this.recordsFor(filePath).map(({ calendarId }) => this.end(calendarId, filePath)));
+	}
+
 	// ─── Following the block ──────────────────────────────────────
 
 	private applyFromDisk(slot: DataFileSlot): void {
+		if (this.hold) return;
 		for (const calendarId of slot.calendarIds) {
 			const session = slot.repo.get(calendarId)?.data ?? null;
 			const previous = this.known.get(calendarId);
@@ -173,7 +198,7 @@ export class TimeTrackerSync {
 			if (!session) {
 				this.clearPendingNoteListener(calendarId);
 				if (!previous) continue;
-				this.forget(calendarId);
+				this.known.delete(calendarId);
 				this.options.onLog?.("info", "Released synced session (removed on disk)", { calendarId });
 				this.options.target.release(calendarId, previous.filePath);
 				continue;
@@ -190,7 +215,7 @@ export class TimeTrackerSync {
 					continue;
 				}
 				this.clearPendingNoteListener(calendarId);
-				this.setKnown(calendarId, session);
+				this.known.set(calendarId, session);
 				this.options.onLog?.("info", "Adopted synced session", {
 					calendarId,
 					ownerDeviceId: session.ownerDeviceId,
@@ -198,7 +223,7 @@ export class TimeTrackerSync {
 				});
 			} else {
 				this.clearPendingNoteListener(calendarId);
-				this.setKnown(calendarId, session);
+				this.known.set(calendarId, session);
 				this.options.onLog?.("info", "Released synced session (inactive snapshot)", { calendarId });
 				this.options.target.release(calendarId, session.filePath);
 			}
@@ -232,16 +257,6 @@ export class TimeTrackerSync {
 		this.pendingNoteListeners.delete(calendarId);
 	}
 
-	private setKnown(calendarId: string, session: SyncedSession): void {
-		this.known.set(calendarId, session);
-		this.ownershipRevision.next(this.ownershipRevision.value + 1);
-	}
-
-	private forget(calendarId: string): void {
-		if (!this.known.delete(calendarId)) return;
-		this.ownershipRevision.next(this.ownershipRevision.value + 1);
-	}
-
 	// ─── Plumbing ─────────────────────────────────────────────────
 
 	private createSlot(path: string): DataFileSlot {
@@ -260,7 +275,7 @@ export class TimeTrackerSync {
 	}
 
 	private slotFor(calendarId: string): DataFileSlot | null {
-		if (!this.options.isEnabled()) return null;
+		if (!this.enabled) return null;
 		return this.slots.get(this.options.dataFilePath(calendarId)) ?? null;
 	}
 

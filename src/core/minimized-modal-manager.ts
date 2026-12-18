@@ -6,15 +6,7 @@ import {
 	toLocalISOString,
 } from "@real1ty/obsidian-plugins";
 import { Notice, TFile, type App } from "obsidian";
-import {
-	BehaviorSubject,
-	combineLatest,
-	distinctUntilChanged,
-	of,
-	switchMap,
-	type Observable,
-	type Subscription,
-} from "rxjs";
+import { BehaviorSubject, type Observable, type Subscription } from "rxjs";
 
 import type { EventFormState } from "../components/modals/event/event-form-state";
 import { buildEventSaveData } from "../react/event-form/build-event-save-data";
@@ -110,7 +102,7 @@ class MinimizedModalManagerClass {
 	private indexerSubscription: Subscription | null = null;
 	private app: App | null = null;
 	private bundle: CalendarBundle | null = null;
-	private readonly sessionSyncSubject = new BehaviorSubject<TimeTrackerSync | null>(null);
+	private sessionSync: TimeTrackerSync | null = null;
 
 	// ─── State Management ─────────────────────────────────────────
 
@@ -124,11 +116,7 @@ class MinimizedModalManagerClass {
 
 	/** Mirror session gestures into the cross-device session file; `null` detaches. */
 	setSessionSync(sync: TimeTrackerSync | null): void {
-		this.sessionSyncSubject.next(sync);
-	}
-
-	private get sessionSync(): TimeTrackerSync | null {
-		return this.sessionSyncSubject.value;
+		this.sessionSync = sync;
 	}
 
 	/** Share the session with the other devices — a gesture on this one. */
@@ -138,29 +126,10 @@ class MinimizedModalManagerClass {
 		void this.sessionSync.publish(state.calendarId, state.filePath, state.stopwatch);
 	}
 
-	/**
-	 * Whether this device advances the running session's End Date. `false` only
-	 * while sync is on and another device made the last session gesture.
-	 */
-	get sessionOwnership$(): Observable<boolean> {
-		return combineLatest([this.stateSubject, this.sessionSyncSubject]).pipe(
-			switchMap(([state, sync]) =>
-				sync && state && isActiveSessionState(state) ? sync.isOwner$(state.calendarId) : of(true)
-			),
-			distinctUntilChanged()
-		);
-	}
-
-	/**
-	 * Make this device the session's owner — for a session continued here while
-	 * the device that last touched it is off, so nobody else advances End Date.
-	 * Returns `false` when this device holds no running session for `calendarId`.
-	 */
-	takeOwnership(calendarId: string): boolean {
-		const state = this.savedState;
-		if (!state || state.calendarId !== calendarId || !isActiveSessionState(state)) return false;
-		this.publishCurrent();
-		return true;
+	/** The user deleted the note in Prisma, so its session ends on every device. */
+	endSessionForDeletedNote(filePath: string): void {
+		if (this.isTrackingFile(filePath)) this.clearSession();
+		void this.sessionSync?.endForNote(filePath);
 	}
 
 	/**
@@ -483,21 +452,19 @@ class MinimizedModalManagerClass {
 	}
 
 	/**
-	 * Write the current time as the event's end time to the file frontmatter.
+	 * Write the current time as the event's end time to the file frontmatter, so
+	 * a session that lives only in this device's memory survives a crash.
+	 *
+	 * Never for a shared session: Prisma.md already preserves it, and no device
+	 * can tell that another one ended it while this one was asleep or offline.
+	 * Such a device stamped its wake-up time over the End the other had saved.
 	 */
 	private async persistEndTime(): Promise<void> {
 		if (!this.savedState?.filePath || !this.app || !this.bundle) return;
 		if (this.savedState.stopwatch.state !== "running") return;
-		// A synced session is followed on several devices; only the one that made
-		// the last gesture stamps End, or every device would conflict on the note.
-		if (this.sessionSync && !this.sessionSync.isOwner(this.savedState.calendarId)) return;
+		if (this.sessionSync?.enabled) return;
 
 		const settings = this.bundle.settingsStore.currentSettings;
-
-		// Inherently non-convergent: the value *is* the write moment on this device.
-		// A running stopwatch is one device's activity; the queue keeps it gated,
-		// serialized and off read-only devices. See the stopwatch spec for the
-		// cross-device design.
 		const now = new Date();
 		const nowIso = ensureISOSuffix(toLocalISOString(now));
 		await this.bundle.fileRepository.automaticWriteFrontmatter(this.savedState.filePath, (fm: Frontmatter) => {
@@ -549,11 +516,13 @@ class MinimizedModalManagerClass {
 			}
 
 			if (event.type === "source-removed") {
+				// The sync tool delivers another device's rename as a delete, usually
+				// before the Prisma.md that names the new note. Ending the shared
+				// session here emptied that block under the other device. A deletion
+				// made in Prisma ends it through `endSessionForDeletedNote`.
 				if (!event.isRename) {
-					const { calendarId, filePath } = this.savedState;
 					this.clearSession();
-					void this.sessionSync?.end(calendarId, filePath);
-					new Notice("Minimized event was deleted");
+					new Notice("The tracked event's note was removed, so tracking stopped on this device");
 				}
 				return;
 			}
@@ -599,10 +568,9 @@ class MinimizedModalManagerClass {
 				};
 			});
 
-			// Point the shared session at the renamed note. Only the owner rewrites
-			// it: every device sees the rename, and one write is enough.
-			const renamed = oldPath !== undefined && oldPath !== event.filePath;
-			if (renamed && this.sessionSync?.isOwner(this.savedState.calendarId)) this.publishCurrent();
+			// Point the shared session at the renamed note. Only the device that renamed
+			// it sees an `oldPath`; a synced rename arrives as a delete and a create.
+			if (oldPath !== undefined && oldPath !== event.filePath) this.publishCurrent();
 		});
 	}
 

@@ -22,7 +22,7 @@ Anything you do yourself — editing a note on two devices at once — is the sy
 
 - **Your notes** — of course.
 - **Prisma.md data files** (`{calendar-folder}/Prisma.md`). Stores manual virtual events and integration deletion history. Because it is a normal Markdown note in your vault, any vault sync tool (including Obsidian Sync) synchronizes it automatically without extra configuration. See [The Prisma.md Data File](./prisma-data-file.md).
-- **The running time-tracking session**, which lives in `Prisma.md` (see [Sessions Across Devices](../management/time-tracker.md#sessions-across-devices)). It is written only when you start, pause, continue, rename or stop a session, and only the device that made the last change updates the tracked event's End Date.
+- **The running time-tracking session**, which lives in `Prisma.md` (see [Sessions Across Devices](../management/time-tracker.md#sessions-across-devices)). It is written only when you start, pause, continue, rename or stop a session, or delete the tracked event — and the event's End Date only when you stop.
 - **Prisma's settings** (`.obsidian/plugins/prisma-calendar/data.json`). The property order, the done value, the recurring-instance count and the property names are inputs to every automatic write; devices with different settings produce different files. Most sync tools sync plugin settings by default; LiveSync needs *Sync hidden files* / plugin settings sync turned on.
 - Do **not** sync per-device state. Prisma keeps CalDAV sync tokens and the Writer/Reader choice in the browser's local storage, where each device can differ safely.
 

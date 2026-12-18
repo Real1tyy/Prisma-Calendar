@@ -66,7 +66,7 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
 - **Ring**: The tracked event card has a ring in the **Tracking color**. While you are on a break, the ring switches to the **Break color**, matching the header indicator. The ring stays visible at any zoom level and window size, even on an event too short to show its title.
 - **Tracking Ring**: The ring stays still throughout tracking and changes to your break color while you are on a break.
 - **Brought Into View**: When a session starts, the calendar moves to its day if you are looking at another week or month, and a week or day view scrolls to center its start time. Breaks, renames and reopening the session never move the calendar.
-- **Grows With the Clock**: On the calendar, the tracked event is drawn at least 5 minutes long and, after that, to one minute past the current time — so it grows as you work and the red current-time line always sits just inside it. This is display only: the note's End Date is written on its own schedule (see [Periodic End Time Sync](#background-sync--auto-updates)) and when you stop.
+- **Grows With the Clock**: On the calendar, the tracked event is drawn at least 5 minutes long and, after that, to one minute past the current time — so it grows as you work and the red current-time line always sits just inside it. This is display only: the note's End Date is written when you stop (see also [Periodic End Time Sync](#background-sync--auto-updates)).
 - **Context Menu**: Right-clicking an event offers **Trigger stopwatch** (start tracking from now) and, for a timed event, **Continue stopwatch** (keep counting from the event's own start time, carrying over its existing break minutes). Either one stops and saves any previous active session first. Right-clicking the tracked event offers **Stop stopwatch** instead.
 - **File Menu**: The note's file menu offers **Trigger stopwatch**, or **Stop stopwatch** for the tracked note.
 - **Untracked Events**: The **▶** button on an untracked event starts tracking it.
@@ -87,9 +87,9 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
   </video>
 </div>
 
-- **Periodic End Time Sync**: While a session is running, the event's End Date is updated on disk every 5 minutes so your note stays current even if Obsidian closes unexpectedly.
+- **Periodic End Time Sync**: With **Sync running time tracker across devices** off, the event's End Date is updated on disk every 5 minutes while a session runs, so your note stays current even if Obsidian closes unexpectedly. With it on, the session itself is kept in `Prisma.md` and picked up again after a restart, so the End Date is written only when you stop.
 - **File Changes & Renames**: Editing the event note in another pane or renaming/moving the file keeps the active session bound to the updated note automatically.
-- **File Deletion**: Deleting the tracked note clears the active session automatically with a notification.
+- **File Deletion**: Deleting the tracked event in Prisma ends its session on every device. A note that disappears any other way — in the file explorer, or because your sync tool removed it — stops tracking on that device only, with a notice.
 - **Chaining Sessions**: Starting a stopwatch on another event or running **Create new event with stopwatch** automatically stops and saves the previous active session first.
 - **Quick Commands**:
   - **Create new event with stopwatch**: Starts a new session and opens the Active Session modal.
@@ -104,13 +104,12 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
 The running session is kept in your planning folder's [`Prisma.md`](../advanced/prisma-data-file.md), in a `prisma-active-session` block. Whatever syncs your vault (Obsidian Sync, Syncthing, iCloud, LiveSync) carries it to your other devices.
 
 - **Start on one device, continue on another.** Once `Prisma.md` has synced, the session runs on the other device too: the header indicator and the ring appear, **Restore time-tracking session** opens the Active Session modal at the same elapsed time, and **⏹ stop** works there.
-- **One device owns it.** The owner is the device where you last started, paused, continued or renamed the session; the block records it, and only the owner advances the event's End Date every 5 minutes. Opening the session on another device does not change the owner. Offline devices can temporarily both consider themselves the owner; concurrent changes depend on your sync tool's conflict handling.
-- **Take over.** While another device owns the session, the Active Session modal says *Another device is updating this event's End Date* and offers **Take over**, and the block in `Prisma.md` offers the same button. Use it when you continue on your phone after closing Obsidian on the desktop, so the End Date keeps moving.
+- **Only you change the event.** Prisma writes the tracked event and the shared session only when you start, pause, continue, rename, stop or delete — never on its own. A device that was asleep, offline or closed while you carried on elsewhere follows `Prisma.md` when it catches up, and leaves the event's End Date as the other device saved it.
 - **Stopping ends it everywhere.** The device that stops saves the event and removes the session from the block; the others drop their copy with a notice instead of saving a second time.
 - **A newer session replaces an older one without saving it.** When a device you closed mid-session opens again and `Prisma.md` arrives with a session you started elsewhere since, that device switches to the new session and leaves the old event as the other device saved it — its End Date is not moved to the moment the device woke up.
 - **Survives restarts.** A running session is picked up again from `Prisma.md` when Obsidian starts.
 - **Needs a saved note.** A session for a new event that has no note yet stays on its device until the note is created. When `Prisma.md` reaches a device before the event's note, that device waits up to 2 minutes for the note to sync in; if it never arrives, the session is not picked up there.
-- **Visible in `Prisma.md`.** Open the file and the block shows the tracked event, whether it is running or on a break, when it started, and which device updates its End Date.
+- **Visible in `Prisma.md`.** Open the file and the block shows the tracked event, whether it is running or on a break, when it started, and whether this device or another one changed it last.
 
 Each device counts elapsed time with its own clock, so devices whose clocks disagree show slightly different totals. To keep sessions on one device only, turn off **Sync running time tracker across devices**.
 

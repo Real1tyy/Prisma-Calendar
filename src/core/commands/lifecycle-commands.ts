@@ -22,6 +22,7 @@ import { removeNonCloneableProperties } from "../../utils/frontmatter/props";
 import { translateFrontmatterToCalendar } from "../../utils/frontmatter/translate-calendar";
 import type { CalendarBundle } from "../calendar-bundle";
 import type { EventFileRepository, FrontmatterSnapshot } from "../event-file-repository";
+import { MinimizedModalManager } from "../minimized-modal-manager";
 
 export interface EventData {
 	filePath: string | null;
@@ -172,6 +173,7 @@ export class DeleteEventCommand implements Command {
 			await this.lifecycle?.onUndo(this.snapshot);
 			throw error;
 		}
+		MinimizedModalManager.endSessionForDeletedNote(this.filePath);
 	}
 
 	async undo(): Promise<void> {
