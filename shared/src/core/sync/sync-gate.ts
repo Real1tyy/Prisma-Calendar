@@ -23,7 +23,7 @@ export const SYNC_GATE_TIMINGS = {
  * edit never waits.
  *
  * It delays a decision, it does not replace determinism — see
- * [[decision-sync-aware-readiness-gate-for-vaulttable]].
+ * [[decision-automatic-writes-wait-for-the-sync-tool-and-a-shared-session-changes-only-on-a-user-gesture]].
  */
 export interface SyncGate {
 	readonly isOpen: boolean;
