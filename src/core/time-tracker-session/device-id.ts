@@ -5,9 +5,9 @@ const NAMESPACE = "prisma-calendar:time-tracker";
 const SCOPE = "device-id";
 
 /**
- * A stable, device-local id naming who owns a synced time-tracker session.
- * Random by design and never part of a note: it only decides which device runs
- * the periodic end-time write, and it is written to the session file solely on
+ * A stable, device-local id naming which device last changed a synced session.
+ * Random by design and never part of a note: it is only shown in Prisma.md as
+ * "Last changed on", and it is written to the session file solely on
  * a user gesture — so it cannot make two devices' automatic writes diverge
  * ([[decision-deterministic-automatic-writes-across-synced-devices]]).
  */

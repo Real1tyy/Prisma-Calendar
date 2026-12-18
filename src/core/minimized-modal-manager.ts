@@ -73,22 +73,16 @@ export interface MinimizedModalState extends FormData {
 	calendarId: string;
 }
 
-/**
- * Singleton manager for tracking minimized event modals.
- * Stores the form state and continues tracking stopwatch time
- * while the modal is closed.
- *
- * Automatically updates the saved state when the underlying event file
- * is modified, but only if the stopwatch is actively running.
- */
-export const END_TIME_SYNC_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
-
 /** Whether a `state$` emission is a live time-tracking session (running or on a break). */
 export function isActiveSessionState<T extends Pick<MinimizedModalState, "stopwatch">>(state: T | null): state is T {
 	const s = state?.stopwatch.state;
 	return s === "running" || s === "paused";
 }
 
+/**
+ * Holds the one time-tracking session and the minimized Create/Edit Event draft.
+ * A live session follows its note, but writes to it only on a user gesture.
+ */
 class MinimizedModalManagerClass {
 	/** The running or paused time-tracking session (drives `state$`). */
 	private savedState: MinimizedModalState | null = null;
@@ -98,9 +92,7 @@ class MinimizedModalManagerClass {
 	 */
 	private draftState: MinimizedModalState | null = null;
 	private readonly stateSubject = new BehaviorSubject<MinimizedModalState | null>(null);
-	private intervalId: number | null = null;
 	private indexerSubscription: Subscription | null = null;
-	private app: App | null = null;
 	private bundle: CalendarBundle | null = null;
 	private sessionSync: TimeTrackerSync | null = null;
 
@@ -133,8 +125,8 @@ class MinimizedModalManagerClass {
 	}
 
 	/**
-	 * Store a state in its slot: a live stopwatch is the session (periodic End
-	 * sync, indexer follow, `state$`); anything else is a minimized draft. A
+	 * Store a state in its slot: a live stopwatch is the session (indexer
+	 * follow, `state$`); anything else is a minimized draft. A
 	 * session with a note is published to the other devices.
 	 */
 	saveState(state: MinimizedModalState, bundle: CalendarBundle): void {
@@ -149,17 +141,10 @@ class MinimizedModalManagerClass {
 	/** Install a session without publishing it — adoption must not write back. */
 	private applySession(state: MinimizedModalState, bundle: CalendarBundle): void {
 		// Replace without emitting an intermediate null.
-		this.stopInternalTracking();
 		this.unsubscribeFromFileChanges();
 
 		this.savedState = state;
-		this.app = bundle.plugin.app;
 		this.bundle = bundle;
-
-		// If stopwatch was running or paused, periodically persist end time to file
-		if (state.stopwatch.state === "running" || state.stopwatch.state === "paused") {
-			this.startInternalTracking();
-		}
 
 		// Subscribe to indexer events to update the minimized modal when the file changes
 		// Only update if stopwatch is running (not idle/stopped)
@@ -182,11 +167,9 @@ class MinimizedModalManagerClass {
 
 	/** End-of-session cleanup: stops tracking and emits on `state$`. A draft is untouched. */
 	clearSession(): void {
-		this.stopInternalTracking();
 		this.unsubscribeFromFileChanges();
 		const hadState = this.savedState !== null;
 		this.savedState = null;
-		this.app = null;
 		this.bundle = null;
 		if (hadState || this.stateSubject.value !== null) {
 			this.emitState();
@@ -449,53 +432,6 @@ class MinimizedModalManagerClass {
 		new Notice("Time tracker stopped on another device");
 	}
 
-	// ─── Internal Time Tracking ───────────────────────────────────
-
-	/**
-	 * Start internal tracking interval that periodically persists the
-	 * current end time to the event file while the stopwatch is running.
-	 */
-	private startInternalTracking(): void {
-		this.stopInternalTracking();
-		this.intervalId = window.setInterval(() => void this.persistEndTime(), END_TIME_SYNC_INTERVAL_MS);
-	}
-
-	/**
-	 * Write the current time as the event's end time to the file frontmatter, so
-	 * a session that lives only in this device's memory survives a crash.
-	 *
-	 * Never for a shared session: Prisma.md already preserves it, and no device
-	 * can tell that another one ended it while this one was asleep or offline.
-	 * Such a device stamped its wake-up time over the End the other had saved.
-	 */
-	private async persistEndTime(): Promise<void> {
-		if (!this.savedState?.filePath || !this.app || !this.bundle) return;
-		if (this.savedState.stopwatch.state !== "running") return;
-		if (this.sessionSync?.enabled) return;
-
-		const settings = this.bundle.settingsStore.currentSettings;
-		const now = new Date();
-		const nowIso = ensureISOSuffix(toLocalISOString(now));
-		await this.bundle.fileRepository.automaticWriteFrontmatter(this.savedState.filePath, (fm: Frontmatter) => {
-			fm[settings.endDateProp] = nowIso;
-		});
-
-		// Mirror the write into the snapshot: restore reads formState.endDate, not the
-		// top-level endDate the indexer refreshes, so update both. patchState
-		// no-ops if a clear() landed during the await.
-		this.patchState((prev) => ({
-			endDate: nowIso,
-			formState: { ...prev.formState, endDate: formatDateTimeForInput(now) },
-		}));
-	}
-
-	private stopInternalTracking(): void {
-		if (this.intervalId !== null) {
-			window.clearInterval(this.intervalId);
-			this.intervalId = null;
-		}
-	}
-
 	// ─── File Change Subscription ─────────────────────────────────
 
 	private subscribeToFileChanges(bundle: CalendarBundle): void {
@@ -548,8 +484,8 @@ class MinimizedModalManagerClass {
 			const resolvedTitle = getEventName(settings.titleProp, frontmatter, event.filePath, settings.calendarTitleProp);
 			this.patchState((prev) => {
 				// The session's name field holds whatever was typed but not saved. A
-				// write that leaves the note's name as it was (the periodic End Date
-				// sync, a category change) keeps that draft; a name given elsewhere wins.
+				// write that leaves the note's name as it was (a break, a category
+				// change) keeps that draft; a name given elsewhere wins.
 				const previousTitle = prev.filePath
 					? getEventName(settings.titleProp, prev.originalFrontmatter, prev.filePath, settings.calendarTitleProp)
 					: "";
@@ -799,11 +735,20 @@ class MinimizedModalManagerClass {
 	 * while keeping the active stopwatch session running in the background.
 	 */
 	openFullEditForActiveSession(app: App, calendarBundles: CalendarBundle[]): void {
-		const state = this.getState();
-		if (!state) return;
+		const session = this.getState();
+		if (!session) return;
 
-		const bundle = findBundleById(calendarBundles, state.calendarId);
+		const bundle = findBundleById(calendarBundles, session.calendarId);
 		if (!bundle) return;
+
+		// The note keeps the End written at the start until the session stops;
+		// offering that in the form would shorten the event on save.
+		const now = new Date();
+		const state: MinimizedModalState = {
+			...session,
+			endDate: toLocalISOString(now),
+			formState: { ...session.formState, endDate: formatDateTimeForInput(now) },
+		};
 
 		const eventData = this.buildEventDataFromState(state);
 		if (state.modalType === "edit" && state.filePath) {

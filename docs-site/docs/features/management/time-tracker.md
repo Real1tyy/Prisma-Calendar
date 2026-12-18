@@ -66,7 +66,7 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
 - **Ring**: The tracked event card has a ring in the **Tracking color**. While you are on a break, the ring switches to the **Break color**, matching the header indicator. The ring stays visible at any zoom level and window size, even on an event too short to show its title.
 - **Tracking Ring**: The ring stays still throughout tracking and changes to your break color while you are on a break.
 - **Brought Into View**: When a session starts, the calendar moves to its day if you are looking at another week or month, and a week or day view scrolls to center its start time. Breaks, renames and reopening the session never move the calendar.
-- **Grows With the Clock**: On the calendar, the tracked event is drawn at least 5 minutes long and, after that, to one minute past the current time — so it grows as you work and the red current-time line always sits just inside it. This is display only: the note's End Date is written when you stop (see also [Periodic End Time Sync](#background-sync--auto-updates)).
+- **Grows With the Clock**: On the calendar, the tracked event is drawn at least 5 minutes long and, after that, to one minute past the current time — so it grows as you work and the red current-time line always sits just inside it. This is display only: the note's End Date is written when you stop.
 - **Context Menu**: Right-clicking an event offers **Trigger stopwatch** (start tracking from now) and, for a timed event, **Continue stopwatch** (keep counting from the event's own start time, carrying over its existing break minutes). Either one stops and saves any previous active session first. Right-clicking the tracked event offers **Stop stopwatch** instead.
 - **File Menu**: The note's file menu offers **Trigger stopwatch**, or **Stop stopwatch** for the tracked note.
 - **Untracked Events**: The **▶** button on an untracked event starts tracking it.
@@ -87,7 +87,7 @@ Clicking the header indicator (or running **Restore time-tracking session**) ope
   </video>
 </div>
 
-- **Periodic End Time Sync**: With **Sync running time tracker across devices** off, the event's End Date is updated on disk every 5 minutes while a session runs, so your note stays current even if Obsidian closes unexpectedly. With it on, the session itself is kept in `Prisma.md` and picked up again after a restart, so the End Date is written only when you stop.
+- **End Date Written Once**: Starting a session writes Start Date and an End Date 5 minutes later; the real End Date is written when you stop. In between the running session is kept in `Prisma.md` and the calendar draws the event up to the current time. Anything else that reads the note — Dataview, Bases — sees the short End Date until you stop.
 - **File Changes & Renames**: Editing the event note in another pane or renaming/moving the file keeps the active session bound to the updated note automatically.
 - **File Deletion**: Deleting the tracked event in Prisma ends its session on every device. A note that disappears any other way — in the file explorer, or because your sync tool removed it — stops tracking on that device only, with a notice.
 - **Chaining Sessions**: Starting a stopwatch on another event or running **Create new event with stopwatch** automatically stops and saves the previous active session first.
@@ -111,7 +111,7 @@ The running session is kept in your planning folder's [`Prisma.md`](../advanced/
 - **Needs a saved note.** A session for a new event that has no note yet stays on its device until the note is created. When `Prisma.md` reaches a device before the event's note, that device waits up to 2 minutes for the note to sync in; if it never arrives, the session is not picked up there.
 - **Visible in `Prisma.md`.** Open the file and the block shows the tracked event, whether it is running or on a break, when it started, and whether this device or another one changed it last.
 
-Each device counts elapsed time with its own clock, so devices whose clocks disagree show slightly different totals. To keep sessions on one device only, turn off **Sync running time tracker across devices**.
+Each device counts elapsed time with its own clock, so devices whose clocks disagree show slightly different totals. To keep sessions on one device only, turn off **Sync running time tracker across devices**. The session then lives only in memory: stop it before you close or reload Obsidian, or it is lost and the event keeps its first 5 minutes.
 
 ## Integration
 
