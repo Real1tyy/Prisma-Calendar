@@ -224,6 +224,15 @@ class MinimizedModalManagerClass {
 	}
 
 	/**
+	 * Whether a running session belongs to this note, here or according to
+	 * Prisma.md. Its End is the past until someone stops, so nothing may take the
+	 * event for a finished one.
+	 */
+	isSessionNote(filePath: string): boolean {
+		return this.isTrackingFile(filePath) || (this.sessionSync?.holdsNote(filePath) ?? false);
+	}
+
+	/**
 	 * Get the saved state, including updated stopwatch times.
 	 */
 	getState(): MinimizedModalState | null {

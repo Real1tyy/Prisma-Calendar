@@ -1,3 +1,4 @@
+import { OPEN_SYNC_GATE, type SyncGate } from "@real1ty/obsidian-plugins";
 import type { App } from "obsidian";
 import type { BehaviorSubject } from "rxjs";
 
@@ -55,6 +56,7 @@ export class IndexerRegistry {
 	private static instance: IndexerRegistry | null = null;
 	private registry: Map<string, RegistryEntry> = new Map();
 	private deviceRoleStore: DeviceRoleStore | null = null;
+	private syncGate: SyncGate = OPEN_SYNC_GATE;
 
 	private constructor(private app: App) {}
 
@@ -63,6 +65,11 @@ export class IndexerRegistry {
 			IndexerRegistry.instance = new IndexerRegistry(app);
 		}
 		return IndexerRegistry.instance;
+	}
+
+	/** Holds automatic writes until the sync tool has caught up; set before the first indexer is created. */
+	setSyncGate(syncGate: SyncGate): void {
+		this.syncGate = syncGate;
 	}
 
 	setDeviceRoleStore(deviceRoleStore: DeviceRoleStore): void {
@@ -90,12 +97,13 @@ export class IndexerRegistry {
 			entry.refCount++;
 			entry.calendarIds.add(calendarId);
 		} else {
-			const fileRepository = new EventFileRepository(this.app, settingsStore, this.deviceRoleStore);
+			const fileRepository = new EventFileRepository(this.app, settingsStore, this.deviceRoleStore, this.syncGate);
 			const recurringEventManager = new RecurringEventManager(
 				this.app,
 				settingsStore,
 				fileRepository,
-				this.deviceRoleStore
+				this.deviceRoleStore,
+				this.syncGate
 			);
 			const notificationManager = new NotificationManager(
 				this.app,

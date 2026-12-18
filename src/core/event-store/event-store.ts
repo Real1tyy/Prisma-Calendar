@@ -440,14 +440,13 @@ export class EventStore extends IndexedCacheStore<CalendarEvent> {
 		// All-day spans become past at their exclusive midnight boundary.
 		const startOfTodayIso = now.startOf("day").toISO({ suppressMilliseconds: true, includeOffset: false });
 		const doneValue = this.settings.doneValue;
-		const minimizedFilePath = MinimizedModalManager.getState()?.filePath ?? null;
 
 		for (const event of this.cache.values()) {
 			if (isAnyVirtual(event.virtualKind)) continue;
 			if (event.metadata.rruleType) continue;
 			if (event.metadata.status === doneValue) continue;
 			// Skip events actively being tracked by the stopwatch
-			if (event.ref.filePath === minimizedFilePath) continue;
+			if (MinimizedModalManager.isSessionNote(event.ref.filePath)) continue;
 
 			const isPast = isTimedEvent(event)
 				? event.end < nowIso

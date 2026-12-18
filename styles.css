@@ -1707,14 +1707,6 @@ button[class*=prisma-]:focus-visible {
 .prisma-active-session-block {
   padding: 8px 0;
 }
-.prisma-virtual-events-block .prisma-active-session-block-owner,
-.prisma-deleted-events-block .prisma-active-session-block-owner,
-.prisma-active-session-block .prisma-active-session-block-owner {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
 
 .prisma-virtual-events-block-empty,
 .prisma-deleted-events-block-empty,
@@ -4346,18 +4338,6 @@ button[class*=prisma-]:focus-visible {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-.prisma-active-session-owner-notice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 6px 10px;
-  border-radius: var(--radius-s);
-  background-color: var(--background-modifier-hover);
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
 }
 .prisma-active-session-action-btn {
   display: inline-flex;

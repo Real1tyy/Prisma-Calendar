@@ -2,6 +2,7 @@ import {
 	deepEqualJsonLike,
 	isDuplicateFrontmatterKeyError,
 	isFolderNote,
+	OPEN_SYNC_GATE,
 	replaceContentAfterFrontmatter,
 	toSafeString,
 	VaultTable,
@@ -9,6 +10,7 @@ import {
 	type FrontmatterDiff,
 	type FrontmatterIntegrityStats,
 	type FrontmatterRepo,
+	type SyncGate,
 	type VaultRow,
 	type VaultTableEvent,
 	type VaultTableView,
@@ -36,6 +38,7 @@ import {
 	logFrontmatterIntegrityEvent,
 } from "./frontmatter-integrity-reporting";
 import { log } from "./logging";
+import { MinimizedModalManager } from "./minimized-modal-manager";
 
 export { PARSE_AFFECTING_KEYS, parseAffectingSettingsChanged };
 
@@ -70,6 +73,7 @@ type EventTable = VaultTable<Frontmatter>;
 export class EventFileRepository implements CalendarEventSource, FrontmatterRepo<Frontmatter, FrontmatterSnapshot> {
 	private table: EventTable;
 	private settingsSub: Subscription | null = null;
+	private readonly syncGateSub: Subscription;
 	private tableSub: Subscription | null = null;
 	private integritySub: Subscription | null = null;
 	/** Counters of tables a directory change retired, so the session total survives a rebuild. */
@@ -91,8 +95,10 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 	/**
 	 * Background frontmatter writes (auto ZettelID, title sync, etc.) are deferred until after
 	 * the initial scan completes. Writing during the cold-start scan triggers a cascade of
-	 * file-modify events that block the calendar from rendering. Files touched before ready
-	 * are queued here and drained once the table emits ready.
+	 * file-modify events that block the calendar from rendering. They also wait for the sync gate:
+	 * marking a stale note done edits a note another device may have renamed or deleted, and the
+	 * sync tool then restores it as a duplicate. Files touched before both
+	 * are queued here, and decided again from their current row when drained.
 	 */
 	private tableReady = false;
 	private deferredBackgroundFiles = new Set<string>();
@@ -125,7 +131,8 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 	constructor(
 		readonly app: App,
 		settingsStore: BehaviorSubject<SingleCalendarConfig>,
-		private deviceRoleStore: Pick<DeviceRoleStore, "data"> | null
+		private deviceRoleStore: Pick<DeviceRoleStore, "data"> | null,
+		private readonly syncGate: SyncGate = OPEN_SYNC_GATE
 	) {
 		this.settings = settingsStore.value;
 		this.table = this.createTable(this.settings);
@@ -146,6 +153,10 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 		this.physicalInstances = new EventSourceView(this.table, "physicalInstance", settingsStore, viewOptions);
 		this.views = [this.trackedEvents, this.untrackedEvents, this.recurringSources, this.physicalInstances];
 		this.allEvents = allEventSources(this.trackedEvents, this.untrackedEvents);
+
+		this.syncGateSub = syncGate.open$.subscribe(() => {
+			if (this.canWriteInBackground) this.drainDeferredBackgroundUpdates();
+		});
 
 		this.settingsSub = settingsStore.subscribe((newSettings) => {
 			const prevSettings = this.settings;
@@ -208,6 +219,11 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 		return this.deviceRoleStore?.data.readOnly === true;
 	}
 
+	/** The index is complete and the vault has caught up with the other devices. */
+	private get canWriteInBackground(): boolean {
+		return this.tableReady && this.syncGate.isOpen;
+	}
+
 	/**
 	 * Edits one note's frontmatter through the per-file queue: held until the
 	 * table is ready, serialized per note, written in the deterministic property
@@ -231,7 +247,9 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 		await this.writeFrontmatter(filePath, mutate);
 	}
 
+	/** Skipped while the vault is behind the other devices; the periodic scan asks again. */
 	async markFileAsDone(filePath: string): Promise<void> {
+		if (!this.syncGate.isOpen) return;
 		try {
 			await this.automaticWriteFrontmatter(filePath, (fm: Frontmatter) => {
 				fm[this.settings.statusProperty] = this.settings.doneValue;
@@ -399,6 +417,7 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 
 	destroy(): void {
 		this.detachSettingsSubscription();
+		this.syncGateSub.unsubscribe();
 		this.tableSub?.unsubscribe();
 		this.tableSub = null;
 		this.integritySub?.unsubscribe();
@@ -474,7 +493,7 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 						rows: this.table.toArray().length,
 						deferredBackgroundUpdates: this.deferredBackgroundFiles.size,
 					});
-					this.drainDeferredBackgroundUpdates();
+					if (this.canWriteInBackground) this.drainDeferredBackgroundUpdates();
 				}
 				this.indexingCompleteSubject.next(true);
 			}
@@ -519,7 +538,7 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 			});
 		}
 
-		if (this.tableReady) {
+		if (this.canWriteInBackground) {
 			const isUntracked = !row.data[this.settings.startDateProp] && !row.data[this.settings.startDayProp];
 			this.runBackgroundUpdates(row.file, row.data, isUntracked);
 		} else {
@@ -635,7 +654,10 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 		const titleLink = buildCalendarTitleLink(file.path);
 		const needsTitleUpdate = !!calendarTitleProp && frontmatter[calendarTitleProp] !== titleLink;
 		const needsSortDateCleanup = isUntracked && !!sortDateProp && sortDateProp in frontmatter;
-		const needsMarkAsDone = !isUntracked && shouldEventBeMarkedAsDone(frontmatter, settings);
+		const needsMarkAsDone =
+			!isUntracked &&
+			shouldEventBeMarkedAsDone(frontmatter, settings) &&
+			!MinimizedModalManager.isSessionNote(file.path);
 
 		if (!needsTitleUpdate && !needsSortDateCleanup && !needsMarkAsDone) return;
 

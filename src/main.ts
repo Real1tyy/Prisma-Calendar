@@ -10,6 +10,7 @@ import {
 	SidebarTabRegistry,
 	waitForCacheReady,
 	type Sequencer,
+	type SyncGate,
 } from "@real1ty/obsidian-plugins";
 import {
 	mountMobileKeyboardDismiss,
@@ -48,6 +49,7 @@ import { createLicenseManager, type LicenseManager } from "./core/license";
 import { createPrismaLogging, log, type PrismaLogging } from "./core/logging";
 import { registerPrismaLogsView, type PrismaLogsView } from "./core/logs-view";
 import { installPrismaPerfBridge } from "./core/perf-bridge";
+import { createPrismaSyncGate, waitToFollowSession } from "./core/prisma-sync-gate";
 import { createTimeTrackerSync, type TimeTrackerSync } from "./core/time-tracker-session";
 import { transformLegacyVirtualEventsFiles } from "./core/virtual-event-migration";
 import { buildWhatsNewConfig } from "./core/whats-new-config";
@@ -65,6 +67,7 @@ export default class CustomCalendarPlugin extends Plugin {
 	settingsStore!: PrismaCalendarSettingsStore;
 	deviceRoleStore!: DeviceRoleStore;
 	timeTrackerSync!: TimeTrackerSync;
+	syncGate!: SyncGate;
 	calendarBundles: CalendarBundle[] = [];
 	sidebarTabs!: SidebarTabRegistry;
 	apiManager!: PrismaCalendarApiManager;
@@ -131,6 +134,8 @@ export default class CustomCalendarPlugin extends Plugin {
 
 		const registry = IndexerRegistry.getInstance(this.app);
 		registry.setDeviceRoleStore(this.deviceRoleStore);
+		this.syncGate = createPrismaSyncGate(this);
+		registry.setSyncGate(this.syncGate);
 		this.timeTrackerSync = createTimeTrackerSync(this);
 
 		await this.ensureMinimumCalendars();
@@ -284,11 +289,21 @@ export default class CustomCalendarPlugin extends Plugin {
 
 	async ensureCalendarBundlesReady(): Promise<void> {
 		await transformLegacyVirtualEventsFiles(this.app, this.settingsStore.currentSettings.calendars);
+		// Prisma.md is read before the bundles index anything, so no startup write
+		// mistakes the running session's event for a finished one. It is followed
+		// only after them: adopting a session reads the event note it points at.
+		let signalBundlesReady = (): void => {};
+		const bundlesReady = new Promise<void>((resolve) => {
+			signalBundlesReady = resolve;
+		});
+		await this.timeTrackerSync.start(
+			this.calendarBundles.map((bundle) => bundle.calendarId),
+			bundlesReady.then(() => waitToFollowSession(this.syncGate))
+		);
 		for (const bundle of this.calendarBundles) {
 			await bundle.initialize();
 		}
-		// After the bundles: adopting a session reads the event note it points at.
-		await this.timeTrackerSync.start(this.calendarBundles.map((bundle) => bundle.calendarId));
+		signalBundlesReady();
 	}
 
 	private async ensureMinimumCalendars(): Promise<void> {

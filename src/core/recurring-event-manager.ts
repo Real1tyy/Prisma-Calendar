@@ -10,6 +10,7 @@ import {
 	getISOTimePart,
 	getObsidianLinkPath,
 	isObsidianLink,
+	OPEN_SYNC_GATE,
 	perf,
 	pickCanonicalDuplicate,
 	rebuildPhysicalInstanceFilename,
@@ -19,6 +20,7 @@ import {
 	WALL_CLOCK_PARSE_OPTS,
 	withLock,
 	type FrontmatterDiff,
+	type SyncGate,
 } from "@real1ty/obsidian-plugins";
 import { DateTime } from "luxon";
 import { TFile, type App } from "obsidian";
@@ -139,6 +141,8 @@ export class RecurringEventManager extends DebouncedNotifier {
 		string,
 		{ rruleId: string; dateKey: string; instanceDate: DateTime; timer: number | null }
 	>();
+	/** Series whose instances wait for the sync gate — see ensureSeriesHeldForSync. */
+	private readonly seriesHeldForSync = new Set<string>();
 	private creationLocks: Map<string, Promise<string | null>> = new Map();
 	private sourceFileToRRuleId: Map<string, string> = new Map();
 	private instanceFileToRRuleId: Map<string, string> = new Map();
@@ -154,7 +158,8 @@ export class RecurringEventManager extends DebouncedNotifier {
 		private app: App,
 		settingsStore: BehaviorSubject<SingleCalendarConfig>,
 		private eventSource: RecurringEventSource,
-		private deviceRoleStore: Pick<DeviceRoleStore, "data"> | null
+		private deviceRoleStore: Pick<DeviceRoleStore, "data"> | null,
+		private readonly syncGate: SyncGate = OPEN_SYNC_GATE
 	) {
 		super();
 		this.settings = settingsStore.value;
@@ -189,6 +194,11 @@ export class RecurringEventManager extends DebouncedNotifier {
 				// later deletion of a note that already left it.
 				if (event.type === "source-removed") this.handleFileDeleted(event);
 			}),
+			syncGate.open$.subscribe((isOpen: boolean) => {
+				if (!isOpen || !this.ready) return;
+				this.armPendingDuplicateTrash();
+				void this.ensureSeriesHeldForSync();
+			}),
 			eventSource.recurringEvents$.subscribe((event: RecurringEventFound) => {
 				void this.handleRecurringEventFound(event);
 			})
@@ -207,6 +217,7 @@ export class RecurringEventManager extends DebouncedNotifier {
 		this.instanceFileToRRuleId.clear();
 		this.physicalSourceToRRuleIds.clear();
 		this.ensureInstancesLocks.clear();
+		this.seriesHeldForSync.clear();
 	}
 
 	/**
@@ -585,7 +596,8 @@ export class RecurringEventManager extends DebouncedNotifier {
 	/**
 	 * Trashing a duplicate physical instance is a write, and no write may land
 	 * on a partial index: while the scan is still running the "newcomer" might
-	 * be the original arriving late. Held until indexing completes, then for
+	 * be the original arriving late. Held until indexing completes and the sync
+	 * gate opens, then for
 	 * DUPLICATE_TRASH_SETTLE_MS so a sync tool still delivering the other
 	 * device's delete gets there first — trashing it here as well turned every
 	 * such twin into a sync conflict. Re-checked against the map before it goes.
@@ -609,6 +621,7 @@ export class RecurringEventManager extends DebouncedNotifier {
 	}
 
 	private armPendingDuplicateTrash(): void {
+		if (!this.syncGate.isOpen) return;
 		for (const [filePath, pending] of this.pendingDuplicateInstanceTrash) {
 			if (pending.timer !== null) continue;
 			pending.timer = window.setTimeout(() => this.settleDuplicateInstance(filePath), DUPLICATE_TRASH_SETTLE_MS);
@@ -618,6 +631,10 @@ export class RecurringEventManager extends DebouncedNotifier {
 	private settleDuplicateInstance(filePath: string): void {
 		const pending = this.pendingDuplicateInstanceTrash.get(filePath);
 		if (!pending) return;
+		if (!this.syncGate.isOpen) {
+			pending.timer = null;
+			return;
+		}
 		this.pendingDuplicateInstanceTrash.delete(filePath);
 		const { rruleId, dateKey } = pending;
 		const winner = this.recurringEventsMap.get(rruleId)?.physicalInstances.get(dateKey);
@@ -754,11 +771,22 @@ export class RecurringEventManager extends DebouncedNotifier {
 	// ─── Physical Instance Management ─────────────────────────────
 
 	private async ensurePhysicalInstancesWithLock(rruleId: string): Promise<void> {
+		if (!this.syncGate.isOpen) {
+			this.seriesHeldForSync.add(rruleId);
+			return;
+		}
 		return withLock(this.ensureInstancesLocks, rruleId, async () => {
 			const data = this.recurringEventsMap.get(rruleId);
 			if (!data || !data.recurringEvent) return;
 			await this.ensurePhysicalInstances(data);
 		});
+	}
+
+	/** Generation asked for while the vault was behind: another device may already have created these notes. */
+	private async ensureSeriesHeldForSync(): Promise<void> {
+		const held = [...this.seriesHeldForSync];
+		this.seriesHeldForSync.clear();
+		for (const rruleId of held) await this.ensurePhysicalInstancesWithLock(rruleId);
 	}
 
 	private async ensurePhysicalInstances(data: RecurringEventData): Promise<void> {
