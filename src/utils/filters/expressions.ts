@@ -1,3 +1,5 @@
+import { canonicalizeRecordKeys, toCanonicalText } from "@real1ty/obsidian-plugins";
+
 import type { SingleCalendarConfig } from "../../types/settings";
 
 /**
@@ -23,8 +25,8 @@ export function createCategoryRuleMatcher(
 	category: string,
 	categoryProp: string
 ): (rule: { expression: string }) => boolean {
-	const expected = getCategoryExpression(category, categoryProp).normalize("NFC");
-	return (rule) => rule.expression.normalize("NFC") === expected;
+	const expected = toCanonicalText(getCategoryExpression(category, categoryProp));
+	return (rule) => toCanonicalText(rule.expression) === expected;
 }
 
 export function resolveCategoryColor(
@@ -63,10 +65,11 @@ function extractPropertiesFromExpressions(expressions: string[]): {
 	const arrayProperties = new Set<string>();
 
 	for (const expression of expressions) {
-		// Match patterns like "Property.includes(" or "Property?.includes("
-		// This catches the specific case that causes errors: Category.includes('X')
-		const includesPattern = /\b([A-Za-z_][A-Za-z0-9_]*)\??\.includes\(/g;
-		for (const match of expression.matchAll(includesPattern)) {
+		// Match patterns like "Property.includes(" or "Property?.includes(", with property names in
+		// any script (`类别.includes('工作')`). The leading group stands in for `\b`, which only knows
+		// ASCII letters, without a lookbehind (unsupported on older iOS).
+		const includesPattern = /(?:^|[^\p{L}\p{M}\p{N}_$.])([\p{L}_$][\p{L}\p{M}\p{N}_$]*)\??\.includes\(/gu;
+		for (const match of toCanonicalText(expression).matchAll(includesPattern)) {
 			const propName = match[1];
 			// Skip JavaScript built-in methods
 			if (propName !== "Array" && propName !== "String") {
@@ -101,7 +104,7 @@ export function normalizeFrontmatterForRuleEvaluation(
 		return frontmatter;
 	}
 
-	const normalized = { ...frontmatter };
+	const normalized = { ...canonicalizeRecordKeys(frontmatter) };
 
 	// Ensure properties used with .includes() default to empty array
 	// This prevents "Cannot read properties of undefined (reading 'includes')" errors

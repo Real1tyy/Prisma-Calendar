@@ -1,4 +1,10 @@
-import { buildPropertyMapping, sanitizeExpression } from "@real1ty/obsidian-plugins";
+import {
+	buildPropertyMapping,
+	canonicalizeRecordKeys,
+	canonicalizeValue,
+	sanitizeExpression,
+	toCanonicalText,
+} from "@real1ty/obsidian-plugins";
 import jsep from "jsep";
 
 import type { Frontmatter } from "../../types";
@@ -42,11 +48,11 @@ const ALLOWED_METHOD_NAMES = new Set(["includes"]);
 function evaluateNode(node: jsep.Expression, scope: Map<string, unknown>): unknown {
 	switch (node.type) {
 		case "Literal": {
-			return (node as jsep.Literal).value;
+			return canonicalizeValue((node as jsep.Literal).value);
 		}
 		case "Identifier": {
 			const name = (node as jsep.Identifier).name;
-			return scope.has(name) ? scope.get(name) : undefined;
+			return scope.has(name) ? canonicalizeValue(scope.get(name)) : undefined;
 		}
 		case "UnaryExpression": {
 			const u = node as jsep.UnaryExpression;
@@ -135,7 +141,7 @@ function evaluateNode(node: jsep.Expression, scope: Map<string, unknown>): unkno
 			// surface to user-data nested access only.
 			const key = (m.property as jsep.Identifier).name;
 			if (typeof target === "object" && Object.prototype.hasOwnProperty.call(target, key)) {
-				return (target as Record<string, unknown>)[key];
+				return canonicalizeValue((target as Record<string, unknown>)[key]);
 			}
 			return undefined;
 		}
@@ -199,7 +205,10 @@ function createExpressionEvaluator(): ExpressionEvaluator {
 		propertyMapping.clear();
 	}
 
-	function evaluate(expression: string, frontmatter: Frontmatter): boolean {
+	function evaluate(rawExpression: string, rawFrontmatter: Frontmatter): boolean {
+		// Compared in NFC, like the shared rule evaluator: see [[spec-category-colors-and-rules-ignore-accented-text-stored-in-a-different-unicode-form]].
+		const expression = toCanonicalText(rawExpression);
+		const frontmatter = canonicalizeRecordKeys(rawFrontmatter);
 		const currentKeys = new Set(Object.keys(frontmatter));
 		const existingKeys = new Set(propertyMapping.keys());
 		const hasNewKeys = [...currentKeys].some((key) => !existingKeys.has(key));
