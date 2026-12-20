@@ -110,14 +110,25 @@ function namespaceName(node: jsep.Expression, scope: Map<string, unknown>): stri
 		: null;
 }
 
+/**
+ * `Š` can be stored as one code point or as `S` plus a combining mark, depending on the app or
+ * device that wrote it. The two look identical but fail `===` and `includes`, so text is compared
+ * in NFC. Property names are left alone: they are looked up by their exact frontmatter key.
+ */
+function canonicalizeText(value: unknown): unknown {
+	if (typeof value === "string") return value.normalize("NFC");
+	if (Array.isArray(value)) return value.map(canonicalizeText);
+	return value;
+}
+
 export function evaluateSafeAst(node: jsep.Expression, scope: Map<string, unknown>): unknown {
 	switch (node.type) {
 		case "Literal":
-			return (node as jsep.Literal).value;
+			return canonicalizeText((node as jsep.Literal).value);
 
 		case "Identifier": {
 			const name = (node as jsep.Identifier).name;
-			return scope.has(name) ? scope.get(name) : undefined;
+			return scope.has(name) ? canonicalizeText(scope.get(name)) : undefined;
 		}
 
 		case "ArrayExpression":
@@ -215,7 +226,7 @@ export function evaluateSafeAst(node: jsep.Expression, scope: Map<string, unknow
 				return target.length;
 			}
 			if (typeof target === "object" && Object.prototype.hasOwnProperty.call(target, key)) {
-				return (target as Record<string, unknown>)[key];
+				return canonicalizeText((target as Record<string, unknown>)[key]);
 			}
 			return undefined;
 		}
