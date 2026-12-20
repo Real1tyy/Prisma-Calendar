@@ -3,6 +3,7 @@ import {
 	FrontmatterPropagator,
 	parseIntoList,
 	showFrontmatterPropagationModal,
+	toCanonicalText,
 	toSafeString,
 	VaultTableView,
 	type ReactiveMultiGroupBy,
@@ -137,24 +138,26 @@ export class CategoryTracker extends VaultTableView<Frontmatter> {
 	}
 
 	getEventsWithCategory(category: string): CalendarEvent[] {
-		const trackedRows = [...this.timedGroups.getGroup(category), ...this.allDayGroups.getGroup(category)];
+		const key = toCanonicalText(category);
+		const trackedRows = [...this.timedGroups.getGroup(key), ...this.allDayGroups.getGroup(key)];
 		return trackedRows
 			.map((row) => this.eventStore.getEventByPath(row.filePath))
 			.filter((e): e is CalendarEvent => e !== null);
 	}
 
 	getFilePathsWithCategory(category: string): string[] {
-		return this.categoryGroups.getGroup(category).map((row) => row.filePath);
+		return this.categoryGroups.getGroup(toCanonicalText(category)).map((row) => row.filePath);
 	}
 
 	getUntrackedFilePathsWithCategory(category: string): string[] {
-		return this.untrackedGroups.getGroup(category).map((row) => row.filePath);
+		return this.untrackedGroups.getGroup(toCanonicalText(category)).map((row) => row.filePath);
 	}
 
 	getCategoryStats(category: string): CategoryStats {
-		const timed = this.timedGroups.getGroup(category).length;
-		const allDay = this.allDayGroups.getGroup(category).length;
-		const untracked = this.untrackedGroups.getGroup(category).length;
+		const key = toCanonicalText(category);
+		const timed = this.timedGroups.getGroup(key).length;
+		const allDay = this.allDayGroups.getGroup(key).length;
+		const untracked = this.untrackedGroups.getGroup(key).length;
 		return { total: timed + allDay + untracked, timed, allDay, untracked };
 	}
 

@@ -6,7 +6,7 @@ import { memo } from "react";
 import { cls, CSS_PREFIX, tid } from "../../../constants";
 import type { CalendarBundle } from "../../../core/calendar-bundle";
 import type { CategoryTracker } from "../../../core/category-tracker";
-import { getCategoryExpression } from "../../../utils/filters/expressions";
+import { createCategoryRuleMatcher, getCategoryExpression } from "../../../utils/filters/expressions";
 import {
 	createBatchDeleteCategory,
 	createBatchRenameCategory,
@@ -143,14 +143,14 @@ export function runCategoryRenameFlow(
 
 		const filePaths = resolveTargetPaths(categoryTracker, categoryName, extras.includeUntracked);
 		const categoryProp = settingsStore.currentSettings.categoryProp;
-		const oldExpr = getCategoryExpression(categoryName, categoryProp);
+		const isOldRule = createCategoryRuleMatcher(categoryName, categoryProp);
 		const newExpr = getCategoryExpression(newName, categoryProp);
 
 		const macro = createBatchRenameCategory(bundle, filePaths, categoryName, newName);
 		macro.addCommand(
 			new UpdateColorRulesCommand(
 				settingsStore,
-				(rules) => rules.map((rule) => (rule.expression === oldExpr ? { ...rule, expression: newExpr } : rule)),
+				(rules) => rules.map((rule) => (isOldRule(rule) ? { ...rule, expression: newExpr } : rule)),
 				"rename-category-color-rule"
 			)
 		);
@@ -204,13 +204,13 @@ export function runCategoryDeleteFlow(
 
 		const filePaths = resolveTargetPaths(categoryTracker, categoryName, result.extras.includeUntracked);
 		const categoryProp = settingsStore.currentSettings.categoryProp;
-		const expr = getCategoryExpression(categoryName, categoryProp);
+		const isCategoryRule = createCategoryRuleMatcher(categoryName, categoryProp);
 
 		const macro = createBatchDeleteCategory(bundle, filePaths, categoryName);
 		macro.addCommand(
 			new UpdateColorRulesCommand(
 				settingsStore,
-				(rules) => rules.filter((rule) => rule.expression !== expr),
+				(rules) => rules.filter((rule) => !isCategoryRule(rule)),
 				"delete-category-color-rule"
 			)
 		);
