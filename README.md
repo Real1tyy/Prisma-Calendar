@@ -417,7 +417,17 @@ Prisma Calendar is developed by [Matej Vavro](https://matejvavroproductivity.com
 
 ## Privacy & Telemetry
 
-Prisma Calendar **does not include any client-side telemetry or analytics** — no vault content, file names, or personal data is ever transmitted. The only server communication happens during Pro license verification, which sends basic device and version info for activation seat management. **If you only use the free features, no data is collected at all.**
+Prisma Calendar **does not include any client-side telemetry or analytics** to my servers — no vault content, file names, or personal data is transmitted unless you explicitly act or configure your own integration. **If you use only the local free features, no data leaves your device.**
+
+### Network use disclosure
+
+Prisma Calendar makes network requests only for the features listed below:
+
+- **Optional user-configured OpenTelemetry (OTLP) export** *(off by default)*: when you enter your own OTLP/HTTP collector URL, optional SecretStorage credential, and switch it on for a device under **Settings → General → Logging → Send to OpenTelemetry**, logs and traces are sent via Obsidian's `requestUrl` directly to your configured endpoint (`<endpoint>/v1/logs` and `<endpoint>/v1/traces`). There is no default endpoint and no built-in key; note paths, property values, and note text are redacted by default unless you enable **Include full detail**, and secrets are always stripped.
+- **External calendar integrations (Pro, user-configured)**: syncs events only with CalDAV servers and ICS URLs you explicitly configure.
+- **Pro license verification (Pro)**: sends your license key, plugin version, Obsidian version, platform, device id, and device name to verify activation seats.
+- **Release update check (optional)** and **Changelog release videos**: checks GitHub Releases for newer plugin versions and asks `matejvavroproductivity.com` whether an opened changelog version has a release video (carrying only plugin name and version).
+- **Manual feedback, ratings, and bug reports**: sent only when you press **Submit**.
 
 [Privacy Policy](https://matejvavroproductivity.com/privacy/?utm_campaign=prisma_calendar&utm_source=github&utm_medium=repo&utm_content=readme_privacy) · [Terms of Service](https://matejvavroproductivity.com/terms/?utm_campaign=prisma_calendar&utm_source=github&utm_medium=repo&utm_content=readme_terms) · [Legal Notice](https://matejvavroproductivity.com/legal/?utm_campaign=prisma_calendar&utm_source=github&utm_medium=repo&utm_content=readme_legal)
 

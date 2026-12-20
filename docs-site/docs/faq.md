@@ -34,9 +34,9 @@ See the [Quick Start guide](/quickstart) for detailed instructions on opening yo
 <details>
 <summary>Does Prisma Calendar collect any data from my vault?</summary>
 
-**No.** Prisma Calendar does not include any client-side telemetry or analytics. No vault content, file names, note content, or personal data from your Obsidian vault is ever transmitted. Your data is 100% yours and stays local.
+**No.** Prisma Calendar does not include any client-side telemetry or analytics. No vault content, file names, note content, or personal data from your Obsidian vault is transmitted to me. Your data is 100% yours and stays local.
 
-Diagnostics you choose to share (a log excerpt, a debug report, a bug report) are redacted first and never sent without your explicit action — see [Privacy & diagnostics](./privacy).
+Diagnostics you share manually (a log excerpt, a debug report, a bug report) are redacted first and never sent without your explicit action. You can optionally forward logs and traces to your own OpenTelemetry collector (such as SigNoz) under **Settings → General → Logging → Send to OpenTelemetry** — this starts off on every device, has no default server or key, never sends anything to me, and redacts vault details by default. See [Privacy & diagnostics](./privacy) and [Send to OpenTelemetry](./configuration/general#send-to-opentelemetry).
 
 </details>
 
@@ -54,7 +54,7 @@ Server-side telemetry is collected **exclusively** during license verification r
 
 This data is used solely for license validation, activation seat management (up to 5 devices per license), compatibility monitoring, abuse prevention, and product improvement. **If you only use the free features, no license telemetry is collected at all.**
 
-Separately, the optional **General → Review** action sends only the fields listed in [Rate & Review](./configuration/general.md#rate--review). Nothing is sent unless you press **Submit**.
+Separately, the optional **General → Review** action sends only the fields listed in [Rate & Review](./configuration/general#rate--review). Nothing is sent unless you press **Submit**. Optional OpenTelemetry forwarding talks only to the endpoint URL you enter on your own infrastructure, never to my servers.
 
 While the changelog is open, each version you view asks my server whether it has a release video. That request carries only the plugin's name and the version number: no id, no license key and nothing from your vault. See [Privacy & diagnostics](./privacy).
 

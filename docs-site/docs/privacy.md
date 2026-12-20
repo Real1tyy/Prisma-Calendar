@@ -5,11 +5,11 @@ description: What stays on your device, what leaves it and when, and how diagnos
 
 # Privacy & diagnostics
 
-Prisma Calendar is local-first. Your notes, file names, and settings stay in your vault. There is no client-side telemetry or analytics, and nothing is uploaded in the background.
+Prisma Calendar is local-first. Your notes, file names, and settings stay in your vault. There is no client-side telemetry or analytics to my servers, and nothing leaves your vault without either an explicit action or a feature you turn on yourself.
 
 ## What leaves your device, and when
 
-Only three things ever contact a server on their own, and each is documented where you meet it:
+Three built-in features contact a server on their own, and each is documented where you meet it:
 
 - **License verification** for Pro features — see [License & activation](./configuration/license) and the [privacy FAQ](./faq#-privacy--telemetry) for the exact fields sent.
 - **The update check** — a single anonymous request to GitHub Releases, described under [General settings](./configuration/general).
@@ -17,7 +17,9 @@ Only three things ever contact a server on their own, and each is documented whe
 
 **View unreleased** reads the public changelog page on this site, and only when you click it.
 
-Everything else — a log excerpt, a debug report, a bug report — leaves your device **only when you copy or send it yourself**. Nothing is sent automatically, and you can read exactly what is attached before it goes anywhere.
+If you configure **Settings → General → Logging → Send to OpenTelemetry**, the plugin forwards your logs and traces to an OpenTelemetry (OTLP) collector URL that **you** supply. It starts off on every device, has no default endpoint and no built-in key, never sends anything to me, redacts note paths, property values, and note text by default (unless you switch on **Include full detail** for your own collector), and strips secrets in every mode. See [Send to OpenTelemetry](./configuration/general#send-to-opentelemetry).
+
+Everything else — a log excerpt, a debug report, a bug report — leaves your device **only when you copy or send it yourself**, and you can read exactly what is attached before it goes anywhere.
 
 ## What a feedback report contains
 
