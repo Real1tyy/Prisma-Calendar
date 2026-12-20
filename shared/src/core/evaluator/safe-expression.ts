@@ -2,6 +2,7 @@ import jsepNew from "@jsep-plugin/new";
 import jsep from "jsep";
 
 import { buildPropertyMapping, extractExpressionIdentifiers, sanitizeExpression } from "../../utils/expression-utils";
+import { canonicalizeRecordKeys, canonicalizeValue, toCanonicalText } from "../../utils/string/unicode";
 
 /**
  * A safe evaluator for the frontmatter filter/colour-rule DSL.
@@ -110,25 +111,14 @@ function namespaceName(node: jsep.Expression, scope: Map<string, unknown>): stri
 		: null;
 }
 
-/**
- * `Š` can be stored as one code point or as `S` plus a combining mark, depending on the app or
- * device that wrote it. The two look identical but fail `===` and `includes`, so text is compared
- * in NFC. Property names are left alone: they are looked up by their exact frontmatter key.
- */
-function canonicalizeText(value: unknown): unknown {
-	if (typeof value === "string") return value.normalize("NFC");
-	if (Array.isArray(value)) return value.map(canonicalizeText);
-	return value;
-}
-
 export function evaluateSafeAst(node: jsep.Expression, scope: Map<string, unknown>): unknown {
 	switch (node.type) {
 		case "Literal":
-			return canonicalizeText((node as jsep.Literal).value);
+			return canonicalizeValue((node as jsep.Literal).value);
 
 		case "Identifier": {
 			const name = (node as jsep.Identifier).name;
-			return scope.has(name) ? canonicalizeText(scope.get(name)) : undefined;
+			return scope.has(name) ? canonicalizeValue(scope.get(name)) : undefined;
 		}
 
 		case "ArrayExpression":
@@ -226,7 +216,7 @@ export function evaluateSafeAst(node: jsep.Expression, scope: Map<string, unknow
 				return target.length;
 			}
 			if (typeof target === "object" && Object.prototype.hasOwnProperty.call(target, key)) {
-				return canonicalizeText((target as Record<string, unknown>)[key]);
+				return canonicalizeValue((target as Record<string, unknown>)[key]);
 			}
 			return undefined;
 		}
@@ -283,8 +273,9 @@ export function parseSafeExpression(expression: string): SafeExpressionNode {
  * Returns the boolean result. Throws {@link InvalidExpressionError} (or a jsep parse error) for
  * malformed or disallowed expressions — callers decide how a broken rule should behave.
  */
-export function evaluateSafeExpression(expression: string, frontmatter: Record<string, unknown>): boolean {
-	const trimmed = expression.trim();
+export function evaluateSafeExpression(expression: string, rawFrontmatter: Record<string, unknown>): boolean {
+	const trimmed = toCanonicalText(expression.trim());
+	const frontmatter = canonicalizeRecordKeys(rawFrontmatter);
 	if (!trimmed) return true;
 
 	const keys = new Set(Object.keys(frontmatter));

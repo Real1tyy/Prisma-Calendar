@@ -1,4 +1,5 @@
-import { matchesNotPrecededBy, precededByAnyOf, replaceNotPrecededBy } from "./string/not-preceded-by";
+import { matchesNotPrecededBy, replaceNotPrecededBy } from "./string/not-preceded-by";
+import { isWordChar } from "./string/unicode";
 
 /**
  * Sanitizes a property name for use as a JavaScript function parameter
@@ -84,10 +85,12 @@ export function extractExpressionIdentifiers(expression: string): string[] {
 	// Strip string literals (both single and double quoted) to avoid matching identifiers inside strings
 	const withoutStrings = expression.replace(/(["'])(?:(?!\1).)*\1/g, "");
 
-	// Match bare identifiers (not preceded by a dot to avoid object property access like obj.prop)
-	const identifierRegex = /([a-zA-Z_$][a-zA-Z0-9_$]*)(?!\s*:(?!:))/g;
+	// Match bare identifiers (not preceded by a dot to avoid object property access like obj.prop).
+	// Letters of every script, so `状态` is an identifier and `Kategória` is not cut down to `ria`.
+	const identifierRegex = /([\p{L}_$][\p{L}\p{M}\p{N}_$]*)(?!\s*:(?!:))/gu;
 	const identifiers = new Set<string>();
-	for (const match of matchesNotPrecededBy(withoutStrings, identifierRegex, precededByAnyOf(/[.\w]/))) {
+	const afterDotOrWord = (preceding: string): boolean => preceding === "." || isWordChar(preceding);
+	for (const match of matchesNotPrecededBy(withoutStrings, identifierRegex, afterDotOrWord)) {
 		const id = match[1];
 		if (!JS_RESERVED.has(id) && !id.startsWith("prop_")) {
 			identifiers.add(id);
@@ -123,13 +126,13 @@ export function sanitizeExpression(expression: string, propertyMapping: Map<stri
 		.sort((a, b) => b.length - a.length)
 		.map((key) => key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
 		.join("|");
-	// Word-character guards instead of `\b` so keys with special characters like "My-Property"
-	// still match; the leading guard applies to keys only, never to a literal.
-	const tokenRegex = new RegExp(`(${keyAlternation})(?!\\w)|${STRING_LITERAL_SOURCE}`, "g");
+	// Unicode word-character guards instead of `\b`: keys with special characters like "My-Property"
+	// still match, and `状` never matches inside `状态`. The leading guard applies to keys only.
+	const tokenRegex = new RegExp(`(${keyAlternation})(?![\\p{L}\\p{M}\\p{N}_])|${STRING_LITERAL_SOURCE}`, "gu");
 	// Group 1 is unset when the literal alternative matched; lib.d.ts types it `string`.
 	const matchedKey = (match: RegExpExecArray): string | undefined => match.at(1);
 	const keyAfterWordChar = (preceding: string, match: RegExpExecArray): boolean =>
-		matchedKey(match) !== undefined && /\w/.test(preceding);
+		matchedKey(match) !== undefined && isWordChar(preceding);
 
 	return replaceNotPrecededBy(expression, tokenRegex, keyAfterWordChar, (match) => {
 		const key = matchedKey(match);

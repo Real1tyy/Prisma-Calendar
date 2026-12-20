@@ -1,6 +1,7 @@
 import { Subject, takeUntil, type BehaviorSubject } from "rxjs";
 
 import { buildPropertyMapping, extractExpressionIdentifiers, sanitizeExpression } from "../../utils/expression-utils";
+import { canonicalizeRecordKeys, toCanonicalText } from "../../utils/string/unicode";
 import { evaluateSafeAst, parseSafeExpression, type SafeExpressionNode } from "./safe-expression";
 
 export interface BaseRule {
@@ -47,13 +48,16 @@ export abstract class BaseEvaluator<TRule extends BaseRule, TSettings> {
 		}
 
 		try {
+			// Property names and the rule are compared in NFC, the same as the values the AST reads.
+			const fm = canonicalizeRecordKeys(frontmatter);
+			const expression = toCanonicalText(rule.expression);
 			// Progressively build property mapping from frontmatter keys AND expression identifiers.
 			// Expression identifiers must be included so that properties referenced in expressions
 			// but missing from the frontmatter are passed as `undefined` instead of causing ReferenceError.
-			const currentKeys = new Set(Object.keys(frontmatter));
+			const currentKeys = new Set(Object.keys(fm));
 			let expressionIds = this.expressionIdCache.get(rule.id);
 			if (!expressionIds) {
-				expressionIds = extractExpressionIdentifiers(rule.expression);
+				expressionIds = extractExpressionIdentifiers(expression);
 				this.expressionIdCache.set(rule.id, expressionIds);
 			}
 			for (const id of expressionIds) {
@@ -74,14 +78,14 @@ export abstract class BaseEvaluator<TRule extends BaseRule, TSettings> {
 			let ast = this.compiledExpressions.get(rule.id);
 
 			if (!ast) {
-				const sanitized = sanitizeExpression(rule.expression, this.propertyMapping);
+				const sanitized = sanitizeExpression(expression, this.propertyMapping);
 				ast = parseSafeExpression(sanitized);
 				this.compiledExpressions.set(rule.id, ast);
 			}
 
 			const scope = new Map<string, unknown>();
 			for (const [original, mapped] of this.propertyMapping) {
-				scope.set(mapped, frontmatter[original] ?? undefined);
+				scope.set(mapped, fm[original] ?? undefined);
 			}
 
 			return Boolean(evaluateSafeAst(ast, scope));
