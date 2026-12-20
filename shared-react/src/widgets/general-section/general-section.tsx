@@ -17,6 +17,7 @@ import { SettingsTransferButtons, type SettingsTransferButtonsProps } from "../.
 import { testIdAttr } from "../../utils/test-id";
 import { LicenseSection } from "../license-section/license-section";
 import { LoggingSection } from "../logging-section/logging-section";
+import type { LoggingOtlpConfig } from "../logging-section/otlp-settings";
 import { FeedbackAction } from "./feedback-action";
 import { ReviewAction } from "./review-action";
 
@@ -132,6 +133,8 @@ export interface GeneralLoggingConfig {
 	service?: LogService | undefined;
 	/** Dotted key of the `LoggingSettings` inside the store. Default: `"logging"`. */
 	pathPrefix?: string | undefined;
+	/** Optional user-configured OTLP export settings rendered inside the Logging section. */
+	otlp?: (Omit<LoggingOtlpConfig, "privacyUrl"> & { privacyUrl?: string | undefined }) | undefined;
 	/** Content at the top of the Logging section, under its heading (a "view logs" button). */
 	children?: ReactNode;
 }
@@ -403,7 +406,23 @@ function GeneralSectionInner<T extends Record<string, unknown>>({
 			))}
 
 			{logging !== undefined && (
-				<LoggingSection store={logging.store} pathPrefix={logging.pathPrefix} testIdPrefix={testIdPrefix}>
+				<LoggingSection
+					store={logging.store}
+					pathPrefix={logging.pathPrefix}
+					testIdPrefix={testIdPrefix}
+					{...(logging.otlp !== undefined
+						? {
+								otlp: {
+									...logging.otlp,
+									privacyUrl:
+										logging.otlp.privacyUrl ??
+										(privacyUrl !== undefined
+											? buildUtmUrl(privacyUrl, slug, GENERAL_UTM_SOURCE, GENERAL_UTM_MEDIUM, "otlp_privacy")
+											: ""),
+								},
+							}
+						: {})}
+				>
 					{logging.children}
 				</LoggingSection>
 			)}

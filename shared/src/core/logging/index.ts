@@ -5,6 +5,7 @@ export {
 	redact,
 	redactLogEntries,
 	redactLogEntry,
+	redactSpanRecord,
 	type RedactOptions,
 	redactText,
 	scrubSecrets,
@@ -51,10 +52,60 @@ export {
 	type FileSinkFactory,
 	type FileSinkLike,
 	type LoggingControllerOptions,
+	type OtlpSinkFactory,
 } from "./logging-controller";
 export { DEFAULT_DEBUG_LOG_CAPACITY, DEFAULT_LOG_CAPACITY, MemorySink, type MemorySinkOptions } from "./memory-sink";
-export { OTLP_SEVERITY_NUMBER, toOtlpLogRecord, type OtlpLogRecord, type OtlpSeverityText } from "./otlp";
+export { OtlpDeviceStore, type OtlpDeviceSnapshot, type OtlpDeviceStoreOptions } from "./otlp-device";
+export {
+	DEFAULT_OTLP_BATCH_SIZE,
+	DEFAULT_OTLP_FLUSH_INTERVAL_MS,
+	DEFAULT_OTLP_MAX_QUEUE_SIZE,
+	DEFAULT_OTLP_RETRY_BASE_MS,
+	DEFAULT_OTLP_RETRY_MAX_MS,
+	OTLP_INTERNAL_SCOPE,
+	OtlpSink,
+	type OtlpRuntimeConfig,
+	type OtlpSinkOptions,
+	type OtlpSinkStatus,
+	type OtlpStaticIdentity,
+	type OtlpTestResult,
+} from "./otlp-sink";
+export {
+	isLocalOrPrivateHost,
+	parseOtlpHeaders,
+	validateOtlpEndpoint,
+	type OtlpEndpointValidation,
+} from "./otlp-endpoint";
+export {
+	buildOtlpResourceAttributes,
+	encodeOtlpLogsPayload,
+	encodeOtlpTracesPayload,
+	msToUnixNanoString,
+	OTLP_SEVERITY_NUMBER,
+	OTLP_SPAN_KIND,
+	OTLP_STATUS_CODE,
+	toOtlpAttributes,
+	toOtlpLogRecord,
+	type OtlpAnyValue,
+	type OtlpKeyValue,
+	type OtlpLogRecord,
+	type OtlpLogsPayload,
+	type OtlpResourceIdentity,
+	type OtlpSeverityText,
+	type OtlpTracesPayload,
+	type OtlpWireLogRecord,
+	type OtlpWireSpan,
+	type OtlpWireSpanEvent,
+} from "./otlp";
 export { PluginLog } from "./plugin-log";
+export {
+	defaultMintSpanId,
+	defaultMintTraceId,
+	NOOP_SPAN,
+	type ScopedLogger,
+	type SpanHandle,
+	type StartSpanOptions,
+} from "./trace";
 export {
 	createLogJsonReplacer,
 	formatLogLine,
@@ -64,11 +115,27 @@ export {
 } from "./serialize";
 export {
 	DEFAULT_FILE_LOG_LEVEL,
+	DEFAULT_OTLP_LOG_LEVEL,
 	LOGGING_ADVANCED_FIELDS,
 	LOGGING_BASIC_FIELDS,
+	LOGGING_OTLP_FIELDS,
 	LoggingSettingsSchema,
 	migrateLegacyLoggingLevel,
+	OTLP_INCLUDE_OPTIONS,
 	type LoggingSettings,
+	type OtlpIncludeMode,
 } from "./settings";
 export { isAtLeast, LOG_LEVEL_SEVERITY, LOG_LEVELS } from "./types";
-export type { LogChange, LogEntry, LogFilter, LogLevel, LogSink } from "./types";
+export type {
+	LogChange,
+	LogEntry,
+	LogFilter,
+	LogLevel,
+	LogSink,
+	SpanEvent,
+	SpanKind,
+	SpanRecord,
+	SpanStatusCode,
+	TraceContext,
+	TraceSink,
+} from "./types";

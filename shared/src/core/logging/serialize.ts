@@ -63,6 +63,8 @@ export interface LogExportRecord {
 	scope: string;
 	message: string;
 	data?: unknown;
+	traceId?: string;
+	spanId?: string;
 }
 
 export function toLogExportRecord(entry: LogEntry): LogExportRecord {
@@ -73,6 +75,8 @@ export function toLogExportRecord(entry: LogEntry): LogExportRecord {
 		scope: entry.scope,
 		message: entry.message,
 		...(entry.data === undefined ? {} : { data: entry.data }),
+		...(entry.traceId === undefined ? {} : { traceId: entry.traceId }),
+		...(entry.spanId === undefined ? {} : { spanId: entry.spanId }),
 	};
 }
 

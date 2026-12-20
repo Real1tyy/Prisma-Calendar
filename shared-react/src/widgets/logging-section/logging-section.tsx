@@ -5,6 +5,7 @@ import type { SettingsStorelike } from "../../hooks/settings/use-schema-field";
 import { Toggle } from "../../primitives/controls/toggle";
 import { SettingHeading, SettingItem } from "../../primitives/layout/setting-item";
 import { SchemaSection } from "../../settings/schema-section";
+import { OtlpSettingsSection, type LoggingOtlpConfig } from "./otlp-settings";
 
 /** The settings key every plugin stores its `LoggingSettings` under. */
 export const LOGGING_SETTINGS_KEY = "logging";
@@ -19,6 +20,8 @@ export interface LoggingSectionProps {
 	 * `${testIdPrefix}field-<key>` and its control `${testIdPrefix}control-<key>`.
 	 */
 	testIdPrefix?: string | undefined;
+	/** Optional user-configured OTLP export subsection ("Send to OpenTelemetry"). */
+	otlp?: LoggingOtlpConfig | undefined;
 	/**
 	 * Rendered directly under the heading, above the fields — the place a "view
 	 * logs" button mounts, so the way to *read* the logs is the first thing in
@@ -29,15 +32,16 @@ export interface LoggingSectionProps {
 
 /**
  * The universal Logging settings — minimum level, console mirror, file
- * logging, and (behind a disclosure) the rotation/retention limits. Rendered
- * straight from `LoggingSettingsSchema`, so the fields, labels and bounds have
- * one source of truth. Mounted by `GeneralSection` on every plugin; see
- * [[spec-logging-config-sinks-and-instrumentation]].
+ * logging, (behind a disclosure) rotation/retention limits, and optional
+ * user-configured OTLP export. Rendered straight from `LoggingSettingsSchema`,
+ * so the fields, labels and bounds have one source of truth. Mounted by
+ * `GeneralSection` on every plugin; see [[spec-logging-config-sinks-and-instrumentation]].
  */
 export const LoggingSection = memo(function LoggingSection({
 	store,
 	pathPrefix = LOGGING_SETTINGS_KEY,
 	testIdPrefix,
+	otlp,
 	children,
 }: LoggingSectionProps) {
 	// Rotation and retention only matter once file logging is on, and even then
@@ -71,6 +75,14 @@ export const LoggingSection = memo(function LoggingSection({
 					shape={LoggingSettingsSchema.shape}
 					fields={LOGGING_ADVANCED_FIELDS}
 					pathPrefix={pathPrefix}
+					{...(testIdPrefix !== undefined ? { testIdPrefix } : {})}
+				/>
+			)}
+			{otlp !== undefined && (
+				<OtlpSettingsSection
+					store={store}
+					pathPrefix={pathPrefix}
+					otlp={otlp}
 					{...(testIdPrefix !== undefined ? { testIdPrefix } : {})}
 				/>
 			)}

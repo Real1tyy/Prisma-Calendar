@@ -17,6 +17,8 @@ import { buildPrivacyDisclaimerStyles } from "./privacy-disclaimer.styles";
 export const PRIVACY_DISCLAIMER_COPY = {
 	summary:
 		"Logs are high-level and about the plugin's behaviour. Paths and note names are abbreviated and secrets are never included. Nothing is sent without your explicit action — you can review exactly what's attached.",
+	continuousSummary:
+		"Logs and traces are high-level and about the plugin's behaviour. Paths and note names are abbreviated and secrets are never included. When enabled on this device, records are sent in the background only to the endpoint you configured.",
 	linkLabel: "What is collected and how it is redacted",
 	exampleLabel: "See a redaction example",
 	exampleBefore: "Private: C:\\Users\\Bob\\Project Atlas\\Clients\\Northwind\\Roadmap.md",
@@ -40,6 +42,8 @@ export interface PrivacyDisclaimerProps {
 	onFullDetailChange?: ((value: boolean) => void) | undefined;
 	/** `banner` (default): a callout above a surface. `inline`: the compact form for a settings section. */
 	variant?: "banner" | "inline" | undefined;
+	/** `manual` (default): deliberate export surfaces. `continuous`: user-owned background OTLP export. */
+	mode?: "manual" | "continuous" | undefined;
 	testId?: string | undefined;
 }
 
@@ -48,9 +52,11 @@ export const PrivacyDisclaimer = memo(function PrivacyDisclaimer({
 	fullDetail,
 	onFullDetailChange,
 	variant = "banner",
+	mode = "manual",
 	testId,
 }: PrivacyDisclaimerProps) {
 	const { cls, tid } = useScopedStyles("privacy-disclaimer", buildPrivacyDisclaimerStyles);
+	const summary = mode === "continuous" ? PRIVACY_DISCLAIMER_COPY.continuousSummary : PRIVACY_DISCLAIMER_COPY.summary;
 
 	return (
 		<div
@@ -60,7 +66,7 @@ export const PrivacyDisclaimer = memo(function PrivacyDisclaimer({
 			{...testIdAttr(testId ?? tid())}
 		>
 			<p className={cls("summary")}>
-				{PRIVACY_DISCLAIMER_COPY.summary}{" "}
+				{summary}{" "}
 				<OutboundLink href={docsUrl} className={cls("link")} testId={tid("link")}>
 					{`${PRIVACY_DISCLAIMER_COPY.linkLabel} ↗`}
 				</OutboundLink>

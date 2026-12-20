@@ -1,4 +1,5 @@
 import type { LogService } from "./log-service";
+import { NOOP_SPAN, type SpanHandle, type StartSpanOptions } from "./trace";
 import type { LogLevel } from "./types";
 
 /**
@@ -42,5 +43,14 @@ export class PluginLog {
 
 	log(level: LogLevel, scope: string, message: string, data?: unknown): void {
 		this.service?.log(level, scope, message, data);
+	}
+
+	startSpan(scope: string, name: string, options?: StartSpanOptions): SpanHandle {
+		return this.service?.startSpan(scope, name, options) ?? NOOP_SPAN;
+	}
+
+	withSpan<T>(scope: string, name: string, fn: (span: SpanHandle) => T, options?: StartSpanOptions): T {
+		if (!this.service) return fn(NOOP_SPAN);
+		return this.service.withSpan(scope, name, fn, options);
 	}
 }

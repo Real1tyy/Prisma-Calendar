@@ -2,7 +2,16 @@ import { Subject, type Observable } from "rxjs";
 
 import { MemorySink } from "./memory-sink";
 import { redactText, scrubSecrets } from "./redact";
-import type { LogChange, LogEntry, LogFilter, LogLevel, LogSink } from "./types";
+import {
+	defaultMintSpanId,
+	defaultMintTraceId,
+	executeWithSpan,
+	startSpanOnHost,
+	type SpanHandle,
+	type SpanHost,
+	type StartSpanOptions,
+} from "./trace";
+import type { LogChange, LogEntry, LogFilter, LogLevel, LogSink, SpanRecord, TraceContext, TraceSink } from "./types";
 
 export interface LogServiceOptions {
 	/**
@@ -15,6 +24,10 @@ export interface LogServiceOptions {
 	capacity?: number;
 	/** Capacity of the debug tier. */
 	debugCapacity?: number;
+	/** Injected under test for deterministic 32-hex trace IDs. */
+	mintTraceId?: () => string;
+	/** Injected under test for deterministic 16-hex span IDs. */
+	mintSpanId?: () => string;
 }
 
 /**
@@ -32,8 +45,13 @@ export interface LogServiceOptions {
 export class LogService {
 	readonly memory: MemorySink;
 	private readonly sinks: LogSink[] = [];
+	private readonly traceSinks: TraceSink[] = [];
+	private readonly activeContexts: TraceContext[] = [];
 	private readonly now: () => number;
+	private readonly mintTraceIdFn: () => string;
+	private readonly mintSpanIdFn: () => string;
 	private readonly changes = new Subject<LogChange>();
+	private readonly spanHost: SpanHost;
 	private seq = 0;
 
 	/** Emits per append and per `clear`, so consumers update without polling. */
@@ -41,7 +59,29 @@ export class LogService {
 
 	constructor(options: LogServiceOptions) {
 		this.now = options.now;
+		this.mintTraceIdFn = options.mintTraceId ?? defaultMintTraceId;
+		this.mintSpanIdFn = options.mintSpanId ?? defaultMintSpanId;
 		this.memory = new MemorySink({ capacity: options.capacity, debugCapacity: options.debugCapacity });
+		this.spanHost = {
+			now: () => this.now(),
+			mintTraceId: () => this.mintTraceIdFn(),
+			mintSpanId: () => this.mintSpanIdFn(),
+			currentContext: () => this.activeContexts[this.activeContexts.length - 1],
+			runWithContext: (context, fn) => {
+				this.activeContexts.push(context);
+				try {
+					return fn();
+				} finally {
+					this.activeContexts.pop();
+				}
+			},
+			logWithContext: (level, scope, message, data, context) => {
+				this.log(level, scope, message, data, context);
+			},
+			emitSpan: (span) => {
+				this.emitSpan(span);
+			},
+		};
 	}
 
 	get capacity(): number {
@@ -71,6 +111,30 @@ export class LogService {
 		return this.sinks.length;
 	}
 
+	/** Register a trace sink; returns its unregister. Registering the same sink twice is a no-op. */
+	addTraceSink(sink: TraceSink): () => void {
+		if (!this.traceSinks.includes(sink)) this.traceSinks.push(sink);
+		return () => this.removeTraceSink(sink);
+	}
+
+	removeTraceSink(sink: TraceSink): void {
+		const index = this.traceSinks.indexOf(sink);
+		if (index !== -1) this.traceSinks.splice(index, 1);
+	}
+
+	get traceSinkCount(): number {
+		return this.traceSinks.length;
+	}
+
+	startSpan(scope: string, name: string, options?: StartSpanOptions): SpanHandle {
+		return startSpanOnHost(this.spanHost, scope, name, options);
+	}
+
+	withSpan<T>(scope: string, name: string, fn: (span: SpanHandle) => T, options?: StartSpanOptions): T {
+		const span = this.startSpan(scope, name, options);
+		return executeWithSpan(this.spanHost, span, fn);
+	}
+
 	debug(scope: string, message: string, data?: unknown): void {
 		this.log("debug", scope, message, data);
 	}
@@ -87,8 +151,9 @@ export class LogService {
 		this.log("error", scope, message, data);
 	}
 
-	log(level: LogLevel, scope: string, message: string, data?: unknown): void {
+	log(level: LogLevel, scope: string, message: string, data?: unknown, traceContext?: TraceContext): void {
 		try {
+			const context = traceContext ?? this.activeContexts[this.activeContexts.length - 1];
 			const entry: LogEntry = {
 				seq: this.seq++,
 				ts: this.now(),
@@ -97,6 +162,7 @@ export class LogService {
 				message: redactText(message, { fullDetail: true }),
 				// Never let a credential into the buffer — see [[decision-observability-privacy-posture]].
 				...(data === undefined ? {} : { data: scrubSecrets(data) }),
+				...(context && context.traceId ? { traceId: context.traceId, spanId: context.spanId } : {}),
 			};
 			this.memory.write(entry);
 			for (const sink of this.sinks) {
@@ -112,6 +178,16 @@ export class LogService {
 			// A logging failure must never break the feature being logged, and the
 			// only place left to report it would be the buffer we just failed to
 			// write to. Losing the entry is the lesser harm.
+		}
+	}
+
+	private emitSpan(span: SpanRecord): void {
+		for (const sink of this.traceSinks) {
+			try {
+				sink.writeSpan(span);
+			} catch {
+				// Telemetry sinks must never throw back into instrumented plugin code.
+			}
 		}
 	}
 
@@ -132,6 +208,8 @@ export class LogService {
 	/** Complete the change stream on plugin unload so subscribers tear down. */
 	destroy(): void {
 		this.sinks.length = 0;
+		this.traceSinks.length = 0;
+		this.activeContexts.length = 0;
 		this.changes.complete();
 	}
 }

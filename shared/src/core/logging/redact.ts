@@ -1,5 +1,5 @@
 import { precededByAnyOf, replaceNotPrecededBy } from "../../utils/string/not-preceded-by";
-import type { LogEntry } from "./types";
+import type { LogEntry, SpanEvent, SpanRecord } from "./types";
 
 /**
  * The one redaction primitive every observability surface runs through before
@@ -499,6 +499,45 @@ export function redactLogEntry(entry: LogEntry, options: RedactOptions = {}): Lo
 		scope: entry.scope,
 		message: redactText(entry.message, options),
 		...(entry.data === undefined ? {} : { data: redact(entry.data, options) }),
+		...(entry.traceId === undefined ? {} : { traceId: entry.traceId }),
+		...(entry.spanId === undefined ? {} : { spanId: entry.spanId }),
+	};
+}
+
+function redactAttributes(
+	attributes: Readonly<Record<string, unknown>> | undefined,
+	options: RedactOptions
+): Readonly<Record<string, unknown>> | undefined {
+	if (attributes === undefined) return undefined;
+	return redact(attributes, options) as Readonly<Record<string, unknown>>;
+}
+
+function redactSpanEvent(event: SpanEvent, options: RedactOptions): SpanEvent {
+	const redactedAttrs = redactAttributes(event.attributes, options);
+	return {
+		ts: event.ts,
+		name: redactText(event.name, options),
+		...(redactedAttrs === undefined ? {} : { attributes: redactedAttrs }),
+	};
+}
+
+export function redactSpanRecord(span: SpanRecord, options: RedactOptions = {}): SpanRecord {
+	const redactedAttrs = redactAttributes(span.attributes, options);
+	return {
+		traceId: span.traceId,
+		spanId: span.spanId,
+		...(span.parentSpanId === undefined ? {} : { parentSpanId: span.parentSpanId }),
+		scope: span.scope,
+		name: span.name,
+		kind: span.kind,
+		startTs: span.startTs,
+		endTs: span.endTs,
+		...(redactedAttrs === undefined ? {} : { attributes: redactedAttrs }),
+		...(span.events === undefined ? {} : { events: span.events.map((event) => redactSpanEvent(event, options)) }),
+		status: {
+			code: span.status.code,
+			...(span.status.message === undefined ? {} : { message: redactText(span.status.message, options) }),
+		},
 	};
 }
 

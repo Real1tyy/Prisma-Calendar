@@ -1,16 +1,28 @@
 import { z } from "zod";
 
+import { zSecret } from "../../utils/zod/validation";
 import { DEFAULT_CONSOLE_MIRROR_LEVEL } from "./console-sink";
 import { LOG_LEVELS } from "./types";
 
 /** What the log file receives by default — debug stays in memory unless the user asks for it on disk. */
 export const DEFAULT_FILE_LOG_LEVEL = "info" as const;
+/** What OTLP export receives by default — limits mobile battery and network usage. */
+export const DEFAULT_OTLP_LOG_LEVEL = "info" as const;
+
+export const OTLP_INCLUDE_OPTIONS = ["logs-and-traces", "logs", "traces"] as const;
+export type OtlpIncludeMode = (typeof OTLP_INCLUDE_OPTIONS)[number];
 
 const LEVEL_LABELS: Record<(typeof LOG_LEVELS)[number], string> = {
 	debug: "Debug (everything)",
 	info: "Info",
 	warn: "Warnings",
 	error: "Errors only",
+};
+
+const OTLP_INCLUDE_LABELS: Record<OtlpIncludeMode, string> = {
+	"logs-and-traces": "Logs and traces",
+	logs: "Logs only",
+	traces: "Traces only",
 };
 
 /**
@@ -70,6 +82,48 @@ export const LoggingSettingsSchema = z.object({
 		.catch(30)
 		.describe("Rotated files older than this are deleted automatically.")
 		.meta({ title: "Delete rotated files after (days)", widget: "number" }),
+	otlpEndpoint: z
+		.string()
+		.catch("")
+		.describe(
+			"Base URL of your OpenTelemetry (OTLP/HTTP JSON) collector, such as https://otel.example.com. Syncs with the vault; plain http:// is allowed only for localhost and private network addresses."
+		)
+		.meta({ title: "Endpoint URL", placeholder: "https://otel.example.com" }),
+	otlpSecretName: zSecret
+		.catch("")
+		.describe(
+			"Credential stored in Obsidian's SecretStorage (never saved in data.json). Sent as the Authorization header unless placed with ${secret} in Headers."
+		)
+		.meta({ title: "Secret key" }),
+	otlpHeaders: z
+		.string()
+		.catch("")
+		.describe(
+			"Optional extra HTTP headers (Name: value, one per line). Use ${secret} to insert your SecretStorage key into a custom header such as signoz-ingestion-key: ${secret}."
+		)
+		.meta({ title: "Headers", widget: "textarea", placeholder: "signoz-ingestion-key: ${secret}" }),
+	otlpEnvironment: z
+		.string()
+		.catch("prod")
+		.describe("Deployment environment label attached to every record (for example prod, local, or dev).")
+		.meta({ title: "Environment", placeholder: "prod" }),
+	otlpLevel: z
+		.enum(LOG_LEVELS)
+		.catch(DEFAULT_OTLP_LOG_LEVEL)
+		.describe("Lowest log level sent to your OTLP endpoint.")
+		.meta({ title: "Lowest level", enumLabels: LEVEL_LABELS }),
+	otlpInclude: z
+		.enum(OTLP_INCLUDE_OPTIONS)
+		.catch("logs-and-traces")
+		.describe("Which telemetry signals to send to your OTLP endpoint.")
+		.meta({ title: "What to include", enumLabels: OTLP_INCLUDE_LABELS }),
+	otlpFullDetail: z
+		.boolean()
+		.catch(false)
+		.describe(
+			"Include real note paths, note names, and property values when exporting to your own server. Secrets are still removed."
+		)
+		.meta({ title: "Include full detail" }),
 });
 
 export type LoggingSettings = z.infer<typeof LoggingSettingsSchema>;
@@ -77,6 +131,15 @@ export type LoggingSettings = z.infer<typeof LoggingSettingsSchema>;
 /** The primary fields a user reaches for; the rest are rotation/retention tuning behind "advanced". */
 export const LOGGING_BASIC_FIELDS = ["consoleMirror", "consoleMirrorLevel", "fileLogging", "fileLevel"] as const;
 export const LOGGING_ADVANCED_FIELDS = ["maxFileSizeKb", "maxFiles", "maxAgeDays"] as const;
+/** Vault-synced OTLP fields rendered inside the Send to OpenTelemetry section (full detail stays bound to PrivacyDisclaimer). */
+export const LOGGING_OTLP_FIELDS = [
+	"otlpEndpoint",
+	"otlpSecretName",
+	"otlpHeaders",
+	"otlpEnvironment",
+	"otlpLevel",
+	"otlpInclude",
+] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null;

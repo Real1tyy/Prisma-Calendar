@@ -14,6 +14,11 @@ export function isAtLeast(level: LogLevel, threshold: LogLevel): boolean {
 	return LOG_LEVEL_SEVERITY[level] >= LOG_LEVEL_SEVERITY[threshold];
 }
 
+export interface TraceContext {
+	readonly traceId: string;
+	readonly spanId: string;
+}
+
 export interface LogEntry {
 	/** Monotonic per service instance — survives eviction, so it is a stable row key. */
 	readonly seq: number;
@@ -22,6 +27,42 @@ export interface LogEntry {
 	readonly scope: string;
 	readonly message: string;
 	readonly data?: unknown;
+	readonly traceId?: string;
+	readonly spanId?: string;
+}
+
+export interface SpanEvent {
+	readonly ts: number;
+	readonly name: string;
+	readonly attributes?: Readonly<Record<string, unknown>>;
+}
+
+export type SpanKind = "internal" | "client";
+export type SpanStatusCode = "unset" | "ok" | "error";
+
+export interface SpanRecord {
+	readonly traceId: string;
+	readonly spanId: string;
+	readonly parentSpanId?: string;
+	readonly scope: string;
+	readonly name: string;
+	readonly kind: SpanKind;
+	readonly startTs: number;
+	readonly endTs: number;
+	readonly attributes?: Readonly<Record<string, unknown>>;
+	readonly events?: readonly SpanEvent[];
+	readonly status: {
+		readonly code: SpanStatusCode;
+		readonly message?: string;
+	};
+}
+
+export interface TraceSink {
+	writeSpan(span: SpanRecord): void;
+	/** Push any buffered spans to their destination. */
+	flush?(): Promise<void>;
+	/** Flush and release resources; the sink receives no spans afterwards. */
+	dispose?(): Promise<void> | void;
 }
 
 /**

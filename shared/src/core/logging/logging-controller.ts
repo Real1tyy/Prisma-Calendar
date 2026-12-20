@@ -1,6 +1,8 @@
 import { describeError } from "../../utils/errors";
 import { ConsoleSink } from "./console-sink";
 import type { LogService } from "./log-service";
+import type { OtlpDeviceStore } from "./otlp-device";
+import type { OtlpRuntimeConfig, OtlpSink, OtlpTestResult } from "./otlp-sink";
 import { DEFAULT_FILE_LOG_LEVEL, type LoggingSettings } from "./settings";
 import { isAtLeast, type LogLevel, type LogSink } from "./types";
 
@@ -11,12 +13,17 @@ export interface FileSinkLike extends LogSink {
 }
 
 export type FileSinkFactory = (settings: LoggingSettings, onError: (error: unknown) => void) => FileSinkLike;
+export type OtlpSinkFactory = () => OtlpSink;
 
 export interface LoggingControllerOptions {
 	service: LogService;
 	createFileSink: FileSinkFactory;
 	/** Injected for tests; defaults to a sink over the global console. */
 	consoleSink?: ConsoleSink;
+	/** Optional OTLP sink factory; omitted in tests/plugins that don't configure OTLP. */
+	createOtlpSink?: OtlpSinkFactory;
+	/** Per-device OTLP activation + device name store (`LocalKV`). */
+	otlpDeviceStore?: OtlpDeviceStore;
 }
 
 /** Scope the controller logs its own lifecycle under. */
@@ -43,9 +50,14 @@ export class LoggingController {
 	private readonly service: LogService;
 	private readonly createFileSink: FileSinkFactory;
 	private readonly consoleSink: ConsoleSink;
+	private readonly otlpDeviceStore: OtlpDeviceStore | null;
+	private readonly otlpSinkInstance: OtlpSink | null;
 	private removeConsoleSink: (() => void) | null = null;
 	private fileSink: FileSinkLike | null = null;
 	private removeFileSink: (() => void) | null = null;
+	private removeOtlpLogSink: (() => void) | null = null;
+	private removeOtlpTraceSink: (() => void) | null = null;
+	private unsubscribeOtlpDevice: (() => void) | null = null;
 	/** Every replaced sink's flush, chained so `dispose` can wait for all of them. */
 	private pendingTeardown: Promise<void> = Promise.resolve();
 	private applied: LoggingSettings | null = null;
@@ -55,6 +67,17 @@ export class LoggingController {
 		this.service = options.service;
 		this.createFileSink = options.createFileSink;
 		this.consoleSink = options.consoleSink ?? new ConsoleSink();
+		this.otlpDeviceStore = options.otlpDeviceStore ?? null;
+		this.otlpSinkInstance = options.createOtlpSink ? options.createOtlpSink() : null;
+		if (this.otlpSinkInstance) {
+			this.removeOtlpLogSink = this.service.addSink(this.otlpSinkInstance);
+			this.removeOtlpTraceSink = this.service.addTraceSink(this.otlpSinkInstance);
+			if (this.otlpDeviceStore) {
+				this.unsubscribeOtlpDevice = this.otlpDeviceStore.subscribe(() => {
+					if (this.applied) this.syncOtlpConfig(this.applied);
+				});
+			}
+		}
 	}
 
 	get hasFileSink(): boolean {
@@ -67,6 +90,14 @@ export class LoggingController {
 
 	get hasConsoleSink(): boolean {
 		return this.removeConsoleSink !== null;
+	}
+
+	get hasOtlpSink(): boolean {
+		return this.otlpSinkInstance !== null;
+	}
+
+	get otlpSink(): OtlpSink | null {
+		return this.otlpSinkInstance;
 	}
 
 	apply(settings: LoggingSettings): void {
@@ -86,14 +117,62 @@ export class LoggingController {
 		}
 
 		this.applied = settings;
+		this.syncOtlpConfig(settings);
 	}
 
-	/** Flush the file sink and unregister everything; the service itself is left to its owner. */
+	async flushOtlp(): Promise<void> {
+		if (this.otlpSinkInstance) {
+			await this.otlpSinkInstance.flush();
+		}
+	}
+
+	async testOtlpConnection(): Promise<OtlpTestResult> {
+		if (!this.otlpSinkInstance) {
+			return { ok: false, message: "OTLP export is not configured for this plugin." };
+		}
+		const settings = this.applied;
+		if (!settings) {
+			return { ok: false, message: "Settings have not finished loading." };
+		}
+		return this.otlpSinkInstance.testConnection(this.buildOtlpRuntimeConfig(settings));
+	}
+
+	/** Flush all sinks and unregister everything; the service itself is left to its owner. */
 	async dispose(): Promise<void> {
 		this.removeConsoleSink?.();
 		this.removeConsoleSink = null;
-		await this.teardownFileSink();
+		this.unsubscribeOtlpDevice?.();
+		this.unsubscribeOtlpDevice = null;
+		this.removeOtlpLogSink?.();
+		this.removeOtlpLogSink = null;
+		this.removeOtlpTraceSink?.();
+		this.removeOtlpTraceSink = null;
+		await Promise.all([this.teardownFileSink(), this.otlpSinkInstance?.dispose() ?? Promise.resolve()]);
 		this.applied = null;
+	}
+
+	private buildOtlpRuntimeConfig(settings: LoggingSettings): OtlpRuntimeConfig {
+		const device = this.otlpDeviceStore?.getSnapshot() ?? {
+			enabled: false,
+			deviceName: "",
+			resolvedDeviceName: "Unknown",
+			deviceId: "00000000",
+		};
+		return {
+			enabled: device.enabled,
+			endpoint: settings.otlpEndpoint,
+			headers: settings.otlpHeaders,
+			secretName: settings.otlpSecretName,
+			environment: settings.otlpEnvironment,
+			minLevel: settings.otlpLevel,
+			include: settings.otlpInclude,
+			fullDetail: settings.otlpFullDetail,
+			device,
+		};
+	}
+
+	private syncOtlpConfig(settings: LoggingSettings): void {
+		this.otlpSinkInstance?.applyConfig(this.buildOtlpRuntimeConfig(settings));
 	}
 
 	private startFileSink(settings: LoggingSettings): void {
