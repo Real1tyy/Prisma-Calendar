@@ -56,7 +56,8 @@ export function logDirectory(plugin: LoggingHost): string {
 }
 
 function readOptionalBuildCommit(): string | undefined {
-	const injected = (globalThis as { __PRISMA_BUILD_COMMIT__?: unknown }).__PRISMA_BUILD_COMMIT__;
+	if (typeof window === "undefined") return undefined;
+	const injected = (window as unknown as { __PRISMA_BUILD_COMMIT__?: unknown }).__PRISMA_BUILD_COMMIT__;
 	return typeof injected === "string" && injected.trim().length > 0 ? injected.trim() : undefined;
 }
 
@@ -71,10 +72,11 @@ export function createPrismaLogging(plugin: LoggingHost, options: PrismaLoggingO
 	const now = options.now ?? (() => Date.now());
 	const service = new LogService({ now });
 	const dir = logDirectory(plugin);
+	const pinnedDeviceId = options.deviceId;
 	const otlpDeviceStore = new OtlpDeviceStore({
 		namespace: DEVICE_ID_NAMESPACE,
 		...(options.kvBackend !== undefined ? { backend: options.kvBackend } : {}),
-		...(options.deviceId !== undefined ? { mintDeviceId: () => options.deviceId! } : {}),
+		...(pinnedDeviceId !== undefined ? { mintDeviceId: () => pinnedDeviceId } : {}),
 	});
 	const deviceId = otlpDeviceStore.deviceId;
 	const vaultScope =

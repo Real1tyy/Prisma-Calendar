@@ -120,20 +120,19 @@ function applySecretPlaceholder(rawValue: string, secret: string | undefined): s
 export function parseOtlpHeaders(rawHeaders: string, secret?: string): Record<string, string> {
 	const headers: Record<string, string> = {};
 	const trimmedSecret = secret?.trim() || undefined;
-	let usedPlaceholder = false;
-	let hasAuthorization = false;
+	const state = { usedPlaceholder: false, hasAuthorization: false };
 
 	const recordHeader = (rawKey: string, rawVal: string) => {
 		const key = rawKey.trim();
 		if (!key || HAS_CONTROL_CHARS.test(key)) return;
 		if (SECRET_PLACEHOLDER.test(rawVal)) {
 			SECRET_PLACEHOLDER.lastIndex = 0;
-			usedPlaceholder = true;
+			state.usedPlaceholder = true;
 		}
 		const resolved = applySecretPlaceholder(rawVal.trim(), trimmedSecret);
 		if (resolved === null || HAS_CONTROL_CHARS.test(resolved)) return;
 		headers[key] = resolved;
-		if (key.toLowerCase() === "authorization") hasAuthorization = true;
+		if (key.toLowerCase() === "authorization") state.hasAuthorization = true;
 	};
 
 	for (const rawLine of rawHeaders.split(/\r?\n/)) {
@@ -151,7 +150,7 @@ export function parseOtlpHeaders(rawHeaders: string, secret?: string): Record<st
 		}
 	}
 
-	if (trimmedSecret && !usedPlaceholder && !hasAuthorization) {
+	if (trimmedSecret && !state.usedPlaceholder && !state.hasAuthorization) {
 		headers["Authorization"] = trimmedSecret;
 	}
 

@@ -162,7 +162,7 @@ export class LogService {
 				message: redactText(message, { fullDetail: true }),
 				// Never let a credential into the buffer — see [[decision-observability-privacy-posture]].
 				...(data === undefined ? {} : { data: scrubSecrets(data) }),
-				...(context && context.traceId ? { traceId: context.traceId, spanId: context.spanId } : {}),
+				...(context ? { traceId: context.traceId, spanId: context.spanId } : {}),
 			};
 			this.memory.write(entry);
 			for (const sink of this.sinks) {

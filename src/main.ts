@@ -197,8 +197,8 @@ export default class CustomCalendarPlugin extends Plugin {
 			});
 			void this.licenseManager.initialize();
 		});
-		this.registerDomEvent(document, "visibilitychange", () => {
-			if (document.visibilityState === "hidden") void this.logging.controller.flushOtlp();
+		this.registerDomEvent(activeDocument, "visibilitychange", () => {
+			if (activeDocument.visibilityState === "hidden") void this.logging.controller.flushOtlp();
 		});
 		this.registerDomEvent(window, "pagehide", () => {
 			void this.logging.controller.flushOtlp();

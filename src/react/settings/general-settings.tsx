@@ -97,17 +97,18 @@ export const GeneralSettingsReact = memo(function GeneralSettingsReact({
 		<PrismaSection store={plugin.settingsStore} shape={MAIN_SHAPE} heading={heading} fields={fields} />
 	);
 
-	const otlp = useMemo(
-		() =>
-			plugin.logging.otlpDeviceStore && plugin.logging.controller
-				? {
-						deviceStore: plugin.logging.otlpDeviceStore,
-						sink: plugin.logging.controller.otlpSink,
-						onTestConnection: () => plugin.logging.controller.testOtlpConnection(),
-					}
-				: undefined,
-		[plugin]
-	);
+	const otlp = useMemo(() => {
+		const logging = plugin.logging as Partial<typeof plugin.logging>;
+		const deviceStore = logging.otlpDeviceStore;
+		const controller = logging.controller;
+		return deviceStore && controller
+			? {
+					deviceStore,
+					sink: controller.otlpSink,
+					onTestConnection: () => controller.testOtlpConnection(),
+				}
+			: undefined;
+	}, [plugin]);
 
 	return (
 		<GeneralSection
