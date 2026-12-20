@@ -15,7 +15,7 @@ import type { Frontmatter } from "../types";
 import type { CalendarEvent } from "../types/calendar";
 import type { SingleCalendarConfig } from "../types/index";
 import { applyFrontmatterChangesToInstance } from "../utils/events/frontmatter";
-import { getCategoryExpression } from "../utils/filters/expressions";
+import { resolveCategoryColor } from "../utils/filters/expressions";
 import { getExcludedProps } from "../utils/frontmatter/props";
 import type { EventFileRepository } from "./event-file-repository";
 import type { EventStore } from "./event-store";
@@ -163,7 +163,7 @@ export class CategoryTracker extends VaultTableView<Frontmatter> {
 	}
 
 	getCategoryColor(category: string): string {
-		return this.resolveCategoryColor(category);
+		return resolveCategoryColor(category, this.settings);
 	}
 
 	clear(): void {
@@ -175,7 +175,7 @@ export class CategoryTracker extends VaultTableView<Frontmatter> {
 	private buildCategoryInfoList(): CategoryInfo[] {
 		return this.getCategories().map((name) => ({
 			name,
-			color: this.resolveCategoryColor(name),
+			color: resolveCategoryColor(name, this.settings),
 		}));
 	}
 
@@ -228,21 +228,6 @@ export class CategoryTracker extends VaultTableView<Frontmatter> {
 			if (oldCat !== newCat) return false;
 		}
 		return this.classifyRow(oldData) === this.classifyRow(newData);
-	}
-
-	private resolveCategoryColor(category: string): string {
-		const categoryProp = this.settings.categoryProp;
-		if (!categoryProp) return this.settings.defaultNodeColor;
-
-		const expectedExpression = getCategoryExpression(category, categoryProp);
-
-		for (const rule of this.settings.colorRules) {
-			if (rule.enabled && rule.expression === expectedExpression) {
-				return rule.color;
-			}
-		}
-
-		return this.settings.defaultNodeColor;
 	}
 
 	override destroy(): void {

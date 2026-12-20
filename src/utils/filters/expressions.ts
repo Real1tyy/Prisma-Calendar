@@ -1,3 +1,5 @@
+import type { SingleCalendarConfig } from "../../types/settings";
+
 /**
  * Builds the color-rule expression that matches events whose category property
  * contains `category`, e.g. `Category.includes('Work')`.
@@ -11,6 +13,28 @@
 export function getCategoryExpression(category: string, categoryProp: string): string {
 	const escapedCategory = category.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 	return `${categoryProp}.includes('${escapedCategory}')`;
+}
+
+/**
+ * Matches the color rule that belongs to `category`. Compared in NFC, like the rule evaluator, so
+ * a category shows its color in settings and statistics whenever its events do on the calendar.
+ */
+export function createCategoryRuleMatcher(
+	category: string,
+	categoryProp: string
+): (rule: { expression: string }) => boolean {
+	const expected = getCategoryExpression(category, categoryProp).normalize("NFC");
+	return (rule) => rule.expression.normalize("NFC") === expected;
+}
+
+export function resolveCategoryColor(
+	category: string,
+	settings: Pick<SingleCalendarConfig, "categoryProp" | "colorRules" | "defaultNodeColor">
+): string {
+	const { categoryProp, colorRules, defaultNodeColor } = settings;
+	if (!categoryProp) return defaultNodeColor;
+	const matchesCategory = createCategoryRuleMatcher(category, categoryProp);
+	return colorRules.find((rule) => rule.enabled && matchesCategory(rule))?.color ?? defaultNodeColor;
 }
 
 // Cache for extractPropertiesFromExpressions results, keyed by joined expression strings.

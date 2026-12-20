@@ -25,7 +25,11 @@ import {
 	type CategoryAssignmentPreset,
 	type SingleCalendarConfig,
 } from "../../types/settings";
-import { getCategoryExpression } from "../../utils/filters/expressions";
+import {
+	createCategoryRuleMatcher,
+	getCategoryExpression,
+	resolveCategoryColor,
+} from "../../utils/filters/expressions";
 import { runCategoryDeleteFlow, runCategoryRenameFlow } from "../modals";
 import { PrismaSection } from "./_section";
 import { ProUpgradeBanner } from "./pro-upgrade-banner";
@@ -87,7 +91,7 @@ export const CategoriesSettingsReact = memo(function CategoriesSettingsReact({
 				settings={settings}
 				app={app}
 			/>
-			<CategoryChartSection categoryTracker={categoryTracker} categoryProp={categoryProp} settings={settings} />
+			<CategoryChartSection categoryTracker={categoryTracker} settings={settings} />
 			<AutoAssignSection
 				settingsStore={settingsStore}
 				settings={settings}
@@ -164,7 +168,7 @@ const CategoriesListSection = memo(function CategoriesListSection({
 	const categoriesInfo = useMemo(() => {
 		const infos = categories.map(({ name }) => {
 			const stats = categoryTracker.getCategoryStats(name);
-			const color = getCategoryColor(name, settings.colorRules, categoryProp, settings.defaultNodeColor);
+			const color = resolveCategoryColor(name, settings);
 			return {
 				name,
 				count: stats.total,
@@ -176,21 +180,25 @@ const CategoriesListSection = memo(function CategoriesListSection({
 		});
 		infos.sort((a, b) => b.count - a.count);
 		return infos;
-	}, [categories, categoryTracker, settings.colorRules, categoryProp, settings.defaultNodeColor]);
+	}, [categories, categoryTracker, settings]);
 
 	const totalCount = useMemo(() => categoriesInfo.reduce((sum, c) => sum + c.count, 0), [categoriesInfo]);
 
 	const handleColorChange = useCallback(
 		(category: string, color: string) => {
-			const expectedExpression = getCategoryExpression(category, categoryProp);
 			setColorRules((prev) => {
-				const existingIndex = prev.findIndex((r) => r.expression === expectedExpression);
+				const existingIndex = prev.findIndex(createCategoryRuleMatcher(category, categoryProp));
 				if (existingIndex !== -1) {
 					return prev.map((r, i) => (i === existingIndex ? { ...r, color } : r));
 				}
 				return [
 					...prev,
-					{ id: `category-color-${category}-${Date.now()}`, expression: expectedExpression, color, enabled: true },
+					{
+						id: `category-color-${category}-${Date.now()}`,
+						expression: getCategoryExpression(category, categoryProp),
+						color,
+						enabled: true,
+					},
 				];
 			});
 		},
@@ -288,13 +296,11 @@ const CategoriesListSection = memo(function CategoriesListSection({
 
 interface CategoryChartSectionProps {
 	categoryTracker: CategoryTracker;
-	categoryProp: string;
 	settings: CategorySettings;
 }
 
 const CategoryChartSection = memo(function CategoryChartSection({
 	categoryTracker,
-	categoryProp,
 	settings,
 }: CategoryChartSectionProps) {
 	const categories = useThrottledObservable(categoryTracker.categories$, CATEGORIES_REFRESH_MS, EMPTY_CATEGORIES);
@@ -302,12 +308,12 @@ const CategoryChartSection = memo(function CategoryChartSection({
 	const chartData = useMemo<PieChartData>(() => {
 		const items = categories.map(({ name }) => {
 			const stats = categoryTracker.getCategoryStats(name);
-			const color = getCategoryColor(name, settings.colorRules, categoryProp, settings.defaultNodeColor);
+			const color = resolveCategoryColor(name, settings);
 			return { label: name, value: stats.total, color };
 		});
 		items.sort((a, b) => b.value - a.value);
 		return { labels: items.map((i) => i.label), values: items.map((i) => i.value), colors: items.map((i) => i.color) };
-	}, [categories, categoryTracker, settings.colorRules, categoryProp, settings.defaultNodeColor]);
+	}, [categories, categoryTracker, settings]);
 
 	if (chartData.values.length === 0) return null;
 
@@ -507,8 +513,6 @@ const CategoryAssignmentPresetRow = memo(function CategoryAssignmentPresetRow({
 		[preset, localName, onUpdate]
 	);
 
-	const categoryProp = settings.categoryProp;
-
 	return (
 		<div className={cls("category-assignment-preset")}>
 			<input
@@ -529,7 +533,7 @@ const CategoryAssignmentPresetRow = memo(function CategoryAssignmentPresetRow({
 							<span className={cls("category-assignment-empty-selection")}>No categories</span>
 						) : (
 							preset.categories.map((category) => {
-								const color = getCategoryColor(category, settings.colorRules, categoryProp, settings.defaultNodeColor);
+								const color = resolveCategoryColor(category, settings);
 								return (
 									<div
 										key={category}
@@ -582,20 +586,3 @@ const CategoryAssignmentPresetRow = memo(function CategoryAssignmentPresetRow({
 		</div>
 	);
 });
-
-// ─── Helpers ────────────────────────────────────────────────────────────
-
-function getCategoryColor(
-	category: string,
-	colorRules: Array<{ id: string; expression: string; color: string; enabled: boolean }>,
-	categoryProp: string,
-	defaultColor: string
-): string {
-	const expectedExpression = getCategoryExpression(category, categoryProp);
-	for (const rule of colorRules) {
-		if (rule.enabled && rule.expression === expectedExpression) {
-			return rule.color;
-		}
-	}
-	return defaultColor;
-}
