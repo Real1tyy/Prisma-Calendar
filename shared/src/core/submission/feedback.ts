@@ -1,4 +1,5 @@
 import { SubmitPluginFeedbackBody, submitPluginFeedbackBodyEmailMax } from "../../generated/billing-api-zod/zod";
+import { clampTextLength } from "../../utils/string/unicode";
 import type { HealthReportRow } from "../diagnostics/health";
 import type { DebugBundle } from "../logging/debug-bundle";
 import { redact, redactText } from "../logging/redact";
@@ -96,7 +97,7 @@ export function buildFeedbackSubmission({
 	fullDetail = false,
 	email,
 }: FeedbackDraft): FeedbackSubmission {
-	const trimmed = text.trim().slice(0, FEEDBACK_MAX_TEXT_CHARS);
+	const trimmed = clampTextLength(text.trim(), FEEDBACK_MAX_TEXT_CHARS);
 	const replyTo = email?.trim() ?? "";
 	return {
 		type,

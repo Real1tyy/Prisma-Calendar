@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { truncateText } from "../../utils/string/unicode";
 import type { Command } from "./command";
 
 /**
@@ -54,7 +55,7 @@ export function humanizeCommandType(type: string): string {
 /** The log's label for a command: its own `describe()`, else the humanized type, capped. */
 export function describeCommand(command: Command): string {
 	const raw = command.describe?.() ?? humanizeCommandType(command.getType());
-	return raw.length > MAX_DESCRIPTION_LENGTH ? `${raw.slice(0, MAX_DESCRIPTION_LENGTH - 1)}…` : raw;
+	return truncateText(raw, MAX_DESCRIPTION_LENGTH) === raw ? raw : truncateText(raw, MAX_DESCRIPTION_LENGTH - 1);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { includesFolded } from "@real1ty/obsidian-plugins";
 import type { App } from "obsidian";
 import { memo, useCallback, useMemo, useState } from "react";
 
@@ -55,11 +56,7 @@ function ActionRowEditForm({ action, store, pickIcon }: ActionRowEditFormProps) 
 
 function matchesQuery(action: HeaderActionDefinition, snapshot: PageHeaderSnapshot, needle: string): boolean {
 	const label = snapshot.renames[action.id] ?? action.label;
-	return (
-		label.toLowerCase().includes(needle) ||
-		action.label.toLowerCase().includes(needle) ||
-		action.id.toLowerCase().includes(needle)
-	);
+	return includesFolded(label, needle) || includesFolded(action.label, needle) || includesFolded(action.id, needle);
 }
 
 export const ActionManagerContent = memo(function ActionManagerContent({ app, store, cssPrefix }: ActionManagerProps) {
@@ -69,7 +66,7 @@ export const ActionManagerContent = memo(function ActionManagerContent({ app, st
 	const [expandedId, setExpandedId] = useState<string | null>(null);
 	const [draggedId, setDraggedId] = useState<string | null>(null);
 
-	const trimmed = query.trim().toLowerCase();
+	const trimmed = query.trim();
 	const isSearching = trimmed.length > 0;
 
 	const allActions = store.getAllActions();

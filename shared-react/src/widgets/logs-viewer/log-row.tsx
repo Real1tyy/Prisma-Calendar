@@ -1,4 +1,10 @@
-import { createLogJsonReplacer, stringifyLogData, toOtlpLogRecord, type LogEntry } from "@real1ty/obsidian-plugins";
+import {
+	createLogJsonReplacer,
+	findFoldedMatches,
+	stringifyLogData,
+	toOtlpLogRecord,
+	type LogEntry,
+} from "@real1ty/obsidian-plugins";
 import { memo, useCallback, useMemo, type KeyboardEvent, type ReactNode } from "react";
 
 import type { ScopedTheme } from "../../contexts/theme-context";
@@ -28,23 +34,21 @@ function prettyValue(value: unknown): string {
 	}
 }
 
-/** Split `text` around every case-insensitive occurrence of `query`, wrapping the hits in `<mark>`. */
+/** Split `text` around every case- and encoding-insensitive occurrence of `query`, wrapping the hits in `<mark>`. */
 export function highlightMatches(text: string, query: string, markClass: string): ReactNode {
-	if (query === "") return text;
-	const haystack = text.toLowerCase();
-	const needle = query.toLowerCase();
+	const matches = findFoldedMatches(text, query);
+	if (matches.length === 0) return text;
 	const parts: ReactNode[] = [];
 	let cursor = 0;
-	for (let hit = haystack.indexOf(needle); hit !== -1; hit = haystack.indexOf(needle, cursor)) {
-		if (hit > cursor) parts.push(text.slice(cursor, hit));
+	for (const [start, end] of matches) {
+		if (start > cursor) parts.push(text.slice(cursor, start));
 		parts.push(
-			<mark key={hit} className={markClass}>
-				{text.slice(hit, hit + needle.length)}
+			<mark key={start} className={markClass}>
+				{text.slice(start, end)}
 			</mark>
 		);
-		cursor = hit + needle.length;
+		cursor = end;
 	}
-	if (parts.length === 0) return text;
 	if (cursor < text.length) parts.push(text.slice(cursor));
 	return parts;
 }

@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { $ZodType } from "zod/v4/core";
 
 import { toSafeString } from "../../utils/date/date";
+import { foldText, includesFolded, startsWithFolded, toCanonicalText } from "../../utils/string/unicode";
 import {
 	resolveFieldType,
 	schemaToJSONSchema,
@@ -206,17 +207,17 @@ function matchesFilter(item: Record<string, unknown>, filter: ParsedFilter): boo
 
 	switch (filter.operator) {
 		case "eq":
-			return valStr === String(filterVal);
+			return toCanonicalText(valStr) === toCanonicalText(String(filterVal));
 		case "neq":
-			return valStr !== String(filterVal);
+			return toCanonicalText(valStr) !== toCanonicalText(String(filterVal));
 		case "contains":
-			return valStr.toLowerCase().includes(String(filterVal).toLowerCase());
+			return includesFolded(valStr, String(filterVal));
 		case "startsWith":
-			return valStr.toLowerCase().startsWith(String(filterVal).toLowerCase());
+			return startsWithFolded(valStr, String(filterVal));
 		case "endsWith":
-			return valStr.toLowerCase().endsWith(String(filterVal).toLowerCase());
+			return foldText(valStr).endsWith(foldText(String(filterVal)));
 		case "in":
-			return String(filterVal).split(",").includes(valStr);
+			return toCanonicalText(String(filterVal)).split(",").includes(toCanonicalText(valStr));
 		case "gt":
 		case "after":
 			return compareValues(val, filterVal) > 0;

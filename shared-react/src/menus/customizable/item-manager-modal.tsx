@@ -1,3 +1,4 @@
+import { capitalizeFirst, includesFolded } from "@real1ty/obsidian-plugins";
 import type { App } from "obsidian";
 import { memo, useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 
@@ -23,15 +24,12 @@ interface SectionGroup {
 
 function titleCase(s: string): string {
 	if (!s) return "Ungrouped";
-	return s.charAt(0).toUpperCase() + s.slice(1);
+	return capitalizeFirst(s);
 }
 
 function matchesQuery(item: CustomizableContextMenuItem, displayLabel: string, query: string): boolean {
 	if (!query) return true;
-	const q = query.toLowerCase();
-	return (
-		displayLabel.toLowerCase().includes(q) || item.label.toLowerCase().includes(q) || item.id.toLowerCase().includes(q)
-	);
+	return includesFolded(displayLabel, query) || includesFolded(item.label, query) || includesFolded(item.id, query);
 }
 
 export interface ItemManagerContentProps {

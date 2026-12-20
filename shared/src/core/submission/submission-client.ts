@@ -1,5 +1,6 @@
 import type { BillingApiRequestOptions } from "../../billing-api/request";
 import { submitPluginFeedback, submitReview } from "../../generated/billing-api/client";
+import { clampTextLength } from "../../utils/string/unicode";
 import type {
 	SubmissionBodies,
 	SubmissionClientOptions,
@@ -106,7 +107,7 @@ export function describeServerDetail(body: unknown): string | undefined {
 	if (!raw) return undefined;
 	const detail = (parseServerDetail(raw) ?? raw).replace(/\s+/g, " ").trim();
 	if (!detail) return undefined;
-	return detail.length > SERVER_DETAIL_MAX_CHARS ? `${detail.slice(0, SERVER_DETAIL_MAX_CHARS)}…` : detail;
+	return detail.length > SERVER_DETAIL_MAX_CHARS ? `${clampTextLength(detail, SERVER_DETAIL_MAX_CHARS)}…` : detail;
 }
 
 function parseServerDetail(body: string): string | undefined {

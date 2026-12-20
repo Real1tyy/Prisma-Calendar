@@ -1,4 +1,5 @@
 import { toSafeString } from "../../utils/date/date";
+import { truncateText } from "../../utils/string/unicode";
 
 // ============================================================================
 // Value Checking
@@ -274,7 +275,7 @@ export function normalizeProperties(
  * Truncates a string to a maximum length, adding ellipsis if needed.
  */
 export function truncateString(text: string, maxLength: number): string {
-	return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
+	return truncateText(text, maxLength, "...");
 }
 
 /**

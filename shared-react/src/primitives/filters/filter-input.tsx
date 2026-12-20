@@ -1,3 +1,4 @@
+import { includesFolded } from "@real1ty/obsidian-plugins";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
 
 import { shouldAutoFocus, type AutoFocusPolicy } from "../../hooks/focus/use-focus";
@@ -8,12 +9,12 @@ const DEFAULT_DEBOUNCE_MS = 150;
 
 export function useFilteredItems<T>(items: readonly T[], query: string, fields: (keyof T & string)[]): readonly T[] {
 	return useMemo(() => {
-		const trimmed = query.trim().toLowerCase();
+		const trimmed = query.trim();
 		if (!trimmed) return items;
 		return items.filter((item) =>
 			fields.some((field) => {
 				const value = item[field];
-				return typeof value === "string" && value.toLowerCase().includes(trimmed);
+				return typeof value === "string" && includesFolded(value, trimmed);
 			})
 		);
 	}, [items, query, fields]);

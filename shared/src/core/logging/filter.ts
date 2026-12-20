@@ -1,3 +1,4 @@
+import { includesFolded } from "../../utils/string/unicode";
 import { stringifyLogData } from "./serialize";
 import { LOG_LEVEL_SEVERITY, type LogEntry, type LogFilter } from "./types";
 
@@ -32,10 +33,8 @@ export function matchesLogFilter(entry: LogEntry, filter: LogFilter, searchText?
 	if (filter.until !== undefined && entry.ts > filter.until) return false;
 
 	if (filter.query) {
-		const needle = filter.query.toLowerCase();
-		const haystack =
-			`${entry.message}\n${entry.scope}\n${searchText ? searchText() : logSearchText(entry)}`.toLowerCase();
-		if (!haystack.includes(needle)) return false;
+		const haystack = `${entry.message}\n${entry.scope}\n${searchText ? searchText() : logSearchText(entry)}`;
+		if (!includesFolded(haystack, filter.query)) return false;
 	}
 
 	return true;

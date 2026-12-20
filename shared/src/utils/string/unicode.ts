@@ -158,3 +158,17 @@ export function canonicalizeRecordKeys<T>(record: Record<string, T>): Record<str
 	}
 	return out;
 }
+
+/**
+ * The longest prefix of `text` that fits in `maxCodeUnits` UTF-16 code units without splitting a
+ * character. For limits counted in `.length`, such as a server's field cap.
+ */
+export function clampTextLength(text: string, maxCodeUnits: number): string {
+	if (text.length <= maxCodeUnits) return text;
+	let out = "";
+	for (const grapheme of graphemes(text)) {
+		if (out.length + grapheme.length > maxCodeUnits) break;
+		out += grapheme;
+	}
+	return out;
+}

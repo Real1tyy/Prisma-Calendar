@@ -1,3 +1,5 @@
+import { includesFolded } from "@real1ty/obsidian-plugins";
+
 const ITEM_CLASS = "setting-item";
 const HEADING_CLASS = "setting-item-heading";
 
@@ -7,7 +9,7 @@ interface Group {
 }
 
 function matches(el: Element, query: string): boolean {
-	return el.textContent.toLowerCase().includes(query);
+	return includesFolded(el.textContent, query);
 }
 
 function setHidden(el: Element, hidden: boolean, hiddenClass: string): void {

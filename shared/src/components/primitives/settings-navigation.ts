@@ -1,6 +1,7 @@
 import { TextComponent } from "obsidian";
 
 import { createCssUtils } from "../../utils/css-utils";
+import { includesFolded } from "../../utils/string/unicode";
 import { injectStyleSheet } from "../../utils/styles/inject";
 
 const MIN_SEARCH_LENGTH = 2;
@@ -257,7 +258,7 @@ export class SettingsNavigation {
 				if (item.classList.contains("setting-item-heading")) return;
 				const name = item.querySelector(".setting-item-name")?.textContent ?? "";
 				const desc = item.querySelector(".setting-item-description")?.textContent ?? "";
-				const matches = (name + " " + desc).toLowerCase().includes(query);
+				const matches = includesFolded(name + " " + desc, query);
 				matchStates.set(item, matches);
 				if (matches) sectionHasMatch = true;
 			});
@@ -297,8 +298,8 @@ export class SettingsNavigation {
 				const child = allChildren[i] as HTMLElement;
 				if (child.classList.contains("setting-item")) continue;
 				// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- textContent can be null for detached nodes
-				const text = child.textContent?.toLowerCase() ?? "";
-				child.style.display = text.includes(query) ? "" : "none";
+				const text = child.textContent ?? "";
+				child.style.display = includesFolded(text, query) ? "" : "none";
 			}
 		}
 

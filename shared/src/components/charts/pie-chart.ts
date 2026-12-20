@@ -1,5 +1,7 @@
 import { ArcElement, Chart, Legend, PieController, Tooltip } from "chart.js";
 
+import { truncateText } from "../../utils/string/unicode";
+
 // `chart.js/auto` would register every controller/scale/plugin (>200 KB
 // minified). PieChartBuilder only renders pies with the default legend +
 // tooltip, so we register the minimum set once at module load. Idempotent
@@ -109,7 +111,7 @@ export class PieChartBuilder {
 										return {
 											text:
 												labelText.length > labelMaxLength
-													? `${labelText.substring(0, labelTruncateLength)}...`
+													? truncateText(labelText, labelTruncateLength, "...")
 													: labelText,
 											fillStyle: (chart.data.datasets[0].backgroundColor as string[])[i],
 											fontColor: "#ffffff",
