@@ -1,4 +1,4 @@
-import { describeError, LocalKV, type KVBackend } from "@real1ty/obsidian-plugins";
+import { describeError, LocalKV, type KVBackend, type ScopedLogger } from "@real1ty/obsidian-plugins";
 
 import {
 	CalDAVCalendarSyncStateSchema,
@@ -113,7 +113,10 @@ export class CalDAVSyncService extends BaseSyncService<CalDAVSyncResult> {
 	 * through to a full fetchCalendarObjects and treat everything as "created".
 	 * A changed filter expression takes the same full-fetch path.
 	 */
-	private async runSyncWithTokenFallback(filterExpression: string): Promise<{
+	private async runSyncWithTokenFallback(
+		filterExpression: string,
+		syncLog: ScopedLogger
+	): Promise<{
 		created: CalDAVFetchedEvent[];
 		updated: CalDAVFetchedEvent[];
 		deleted: string[];
@@ -139,7 +142,7 @@ export class CalDAVSyncService extends BaseSyncService<CalDAVSyncResult> {
 			if (!storedToken || !isSyncTokenInvalidated(error)) {
 				throw error;
 			}
-			log.warn("sync.caldav", "Sync token invalidated by server, falling back to a full resync", {
+			syncLog.warn("Sync token invalidated by server, falling back to a full resync", {
 				calendar: this.calendar.displayName,
 				accountId: this.account.id,
 			});
@@ -150,161 +153,183 @@ export class CalDAVSyncService extends BaseSyncService<CalDAVSyncResult> {
 	}
 
 	async sync(): Promise<CalDAVSyncResult> {
-		const defaultResult = {
-			success: true,
-			accountId: this.account.id,
-			calendarUrl: this.calendar.url,
-			created: 0,
-			updated: 0,
-			deleted: 0,
-			errors: [] as string[],
-		};
+		return log.withSpan(
+			"sync.caldav",
+			"prisma.sync.caldav",
+			async (span) => {
+				const syncLog = span.logger("sync.caldav");
+				const defaultResult = {
+					success: true,
+					accountId: this.account.id,
+					calendarUrl: this.calendar.url,
+					created: 0,
+					updated: 0,
+					deleted: 0,
+					errors: [] as string[],
+				};
 
-		if (this.destroyed) {
-			return { ...defaultResult, success: false, errors: ["Sync service destroyed"] };
-		}
-		// A read-only device performs no automatic writes; a sync is nothing but
-		// automatic writes, so it does not even fetch.
-		if (this.bundle.fileRepository.isReadOnly) return defaultResult;
+				if (this.destroyed) {
+					return { ...defaultResult, success: false, errors: ["Sync service destroyed"] };
+				}
+				// A read-only device performs no automatic writes; a sync is nothing but
+				// automatic writes, so it does not even fetch.
+				if (this.bundle.fileRepository.isReadOnly) return defaultResult;
 
-		if (!this.account.enabled) {
-			return {
-				...defaultResult,
-				success: false,
-				errors: ["Account is disabled"],
-			};
-		}
+				if (!this.account.enabled) {
+					return {
+						...defaultResult,
+						success: false,
+						errors: ["Account is disabled"],
+					};
+				}
 
-		// Block until the indexer has fed every already-synced note into the
-		// tracked-state map. A sync that races hydration (cold start, auto-sync
-		// tick, or mid-resync) would see an empty map and re-create every event.
-		await this.syncStateManager.whenHydrated();
-		// Read through the accessor: TypeScript still carries the `false` narrowing
-		// from the pre-await check across the `await`, so a direct `this.destroyed`
-		// here reads as dead code — but `destroy()` can land while we wait.
-		if (this.isDestroyed()) {
-			return { ...defaultResult, success: false, errors: ["Sync service destroyed"] };
-		}
+				// Block until the indexer has fed every already-synced note into the
+				// tracked-state map. A sync that races hydration (cold start, auto-sync
+				// tick, or mid-resync) would see an empty map and re-create every event.
+				await this.syncStateManager.whenHydrated();
+				// Read through the accessor: TypeScript still carries the `false` narrowing
+				// from the pre-await check across the `await`, so a direct `this.destroyed`
+				// here reads as dead code — but `destroy()` can land while we wait.
+				if (this.isDestroyed()) {
+					return { ...defaultResult, success: false, errors: ["Sync service destroyed"] };
+				}
 
-		const result: CalDAVSyncResult = { ...defaultResult };
-
-		try {
-			// Captured before the fetch: a settings edit landing mid-sync must not be
-			// recorded as applied when this pass ran under the old expression.
-			const filterExpression = this.account.filterExpression;
-			const { created, updated, deleted, newSyncToken, usedFullResync } =
-				await this.runSyncWithTokenFallback(filterExpression);
-
-			// tsdav's `smartCollectionSync` returns created + updated as
-			// separate buckets. The planner runs the full own-scope/foreign-scope
-			// decision tree over both — same rules as before.
-			const remoteEvents = [...created, ...updated];
-
-			// A full resync can't produce trustworthy deletes (absence != deletion
-			// in a non-token REPORT), so ignore whatever tsdav returned for
-			// `deleted` on the first pass. Once we have a sync token, every
-			// subsequent response carries authoritative RFC 6578 tombstones.
-			const tombstonedObjectHrefs = usedFullResync ? [] : deleted;
-
-			const userDeletedEvents = this.bundle.integrationDeletionStore.getDeletedEvents();
-			const plan = computeCaldavSyncPlan({
-				accountId: this.account.id,
-				calendarHref: this.calendar.url,
-				remoteEvents,
-				tombstonedObjectHrefs,
-				findByUid: (uid) => this.syncStateManager.findByUid(this.account.id, this.calendar.url, uid),
-				findByUidGlobal: (uid) => this.syncStateManager.findByUidGlobal(uid),
-				findByObjectHref: (href) => this.syncStateManager.findByObjectHref(this.account.id, this.calendar.url, href),
-				knownAccountIds: this.mainSettingsStore.currentSettings.caldav.accounts.map((a) => a.id),
-				// An invalid expression throws out of the planner, so the sync fails
-				// before any action runs instead of deleting every synced note.
-				isIncluded: this.createEventFilter(filterExpression),
-				userDeletedEvents,
-			});
-
-			let processedCount = 0;
-			for (const action of plan.actions) {
-				// destroyed may flip mid-loop via destroy() called from outside this async flow
-				if ((this as unknown as { destroyed: boolean }).destroyed) break;
+				const result: CalDAVSyncResult = { ...defaultResult };
 
 				try {
-					if (action.kind === "create") {
-						await this.createNoteFromEvent(action.event);
-						result.created++;
-					} else if (action.kind === "update" || action.kind === "adopt") {
-						const wasUpdated = await this.updateNoteFromEvent(action.filePath, action.event);
-						if (wasUpdated) result.updated++;
-					} else if (action.kind === "delete") {
-						await this.bundle.fileRepository.trashByPath(action.filePath);
-						this.syncStateManager.unregisterTracked(action.filePath);
-						result.deleted++;
-					} else {
-						// skip-* actions are intentional no-ops.
-						continue;
+					// Captured before the fetch: a settings edit landing mid-sync must not be
+					// recorded as applied when this pass ran under the old expression.
+					const filterExpression = this.account.filterExpression;
+					const { created, updated, deleted, newSyncToken, usedFullResync } = await this.runSyncWithTokenFallback(
+						filterExpression,
+						syncLog
+					);
+
+					// tsdav's `smartCollectionSync` returns created + updated as
+					// separate buckets. The planner runs the full own-scope/foreign-scope
+					// decision tree over both — same rules as before.
+					const remoteEvents = [...created, ...updated];
+
+					// A full resync can't produce trustworthy deletes (absence != deletion
+					// in a non-token REPORT), so ignore whatever tsdav returned for
+					// `deleted` on the first pass. Once we have a sync token, every
+					// subsequent response carries authoritative RFC 6578 tombstones.
+					const tombstonedObjectHrefs = usedFullResync ? [] : deleted;
+
+					const userDeletedEvents = this.bundle.integrationDeletionStore.getDeletedEvents();
+					const plan = computeCaldavSyncPlan({
+						accountId: this.account.id,
+						calendarHref: this.calendar.url,
+						remoteEvents,
+						tombstonedObjectHrefs,
+						findByUid: (uid) => this.syncStateManager.findByUid(this.account.id, this.calendar.url, uid),
+						findByUidGlobal: (uid) => this.syncStateManager.findByUidGlobal(uid),
+						findByObjectHref: (href) =>
+							this.syncStateManager.findByObjectHref(this.account.id, this.calendar.url, href),
+						knownAccountIds: this.mainSettingsStore.currentSettings.caldav.accounts.map((a) => a.id),
+						// An invalid expression throws out of the planner, so the sync fails
+						// before any action runs instead of deleting every synced note.
+						isIncluded: this.createEventFilter(filterExpression),
+						userDeletedEvents,
+					});
+
+					let processedCount = 0;
+					for (const action of plan.actions) {
+						// destroyed may flip mid-loop via destroy() called from outside this async flow
+						if ((this as unknown as { destroyed: boolean }).destroyed) break;
+
+						try {
+							if (action.kind === "create") {
+								await this.createNoteFromEvent(action.event);
+								result.created++;
+							} else if (action.kind === "update" || action.kind === "adopt") {
+								const wasUpdated = await this.updateNoteFromEvent(action.filePath, action.event);
+								if (wasUpdated) result.updated++;
+							} else if (action.kind === "delete") {
+								await this.bundle.fileRepository.trashByPath(action.filePath);
+								this.syncStateManager.unregisterTracked(action.filePath);
+								result.deleted++;
+							} else {
+								// skip-* actions are intentional no-ops.
+								continue;
+							}
+
+							processedCount++;
+							if (processedCount % 3 === 0) {
+								await yieldToMainThread();
+							}
+						} catch (error) {
+							const label =
+								action.kind === "create" || action.kind === "update" || action.kind === "adopt"
+									? action.event.url
+									: action.kind === "delete"
+										? action.objectHref
+										: action.kind;
+							const errorMsg = `Failed to sync event ${label}: ${describeError(error)}`;
+							syncLog.error("Failed to apply a sync action", {
+								calendar: this.calendar.displayName,
+								action: action.kind,
+								label,
+								error,
+							});
+							result.errors.push(errorMsg);
+						}
 					}
 
-					processedCount++;
-					if (processedCount % 3 === 0) {
-						await yieldToMainThread();
+					// Only advance the token on a fully clean apply. If any action
+					// failed — especially a delete — we can't advance, because the
+					// server won't resend that tombstone under a newer token and the
+					// local note would stay orphaned forever. Reusing the old token
+					// means the next sync replays the batch; creates/updates are
+					// idempotent via etag, and the failed delete gets another shot.
+					if (!(this as unknown as { destroyed: boolean }).destroyed && result.errors.length === 0) {
+						this.saveCalendarSyncState({
+							syncToken: newSyncToken,
+							lastSuccessfulSyncAt: Date.now(),
+							filterExpression,
+						});
 					}
-				} catch (error) {
-					const label =
-						action.kind === "create" || action.kind === "update" || action.kind === "adopt"
-							? action.event.url
-							: action.kind === "delete"
-								? action.objectHref
-								: action.kind;
-					const errorMsg = `Failed to sync event ${label}: ${describeError(error)}`;
-					log.error("sync.caldav", "Failed to apply a sync action", {
+
+					span.setAttributes({
+						created: result.created,
+						updated: result.updated,
+						deleted: result.deleted,
+						errors: result.errors.length,
+					});
+					if (result.errors.length > 0) {
+						span.setStatus("error", `${result.errors.length} sync action(s) failed`);
+					}
+
+					syncLog.info("Sync finished", {
 						calendar: this.calendar.displayName,
-						action: action.kind,
-						label,
+						accountId: this.account.id,
+						fullResync: usedFullResync,
+						remote: remoteEvents.length,
+						tombstones: tombstonedObjectHrefs.length,
+						filtered: plan.summary.skipFiltered,
+						created: result.created,
+						updated: result.updated,
+						deleted: result.deleted,
+						errors: result.errors.length,
+					});
+					this.showSyncNotification(result);
+				} catch (error) {
+					result.success = false;
+					const errorMsg = describeError(error);
+					span.recordException(error);
+					syncLog.error("Sync failed", {
+						calendar: this.calendar.displayName,
+						accountId: this.account.id,
 						error,
 					});
 					result.errors.push(errorMsg);
+					this.showSyncErrorNotification(errorMsg);
 				}
-			}
 
-			// Only advance the token on a fully clean apply. If any action
-			// failed — especially a delete — we can't advance, because the
-			// server won't resend that tombstone under a newer token and the
-			// local note would stay orphaned forever. Reusing the old token
-			// means the next sync replays the batch; creates/updates are
-			// idempotent via etag, and the failed delete gets another shot.
-			if (!(this as unknown as { destroyed: boolean }).destroyed && result.errors.length === 0) {
-				this.saveCalendarSyncState({
-					syncToken: newSyncToken,
-					lastSuccessfulSyncAt: Date.now(),
-					filterExpression,
-				});
-			}
-
-			log.info("sync.caldav", "Sync finished", {
-				calendar: this.calendar.displayName,
-				accountId: this.account.id,
-				fullResync: usedFullResync,
-				remote: remoteEvents.length,
-				tombstones: tombstonedObjectHrefs.length,
-				filtered: plan.summary.skipFiltered,
-				created: result.created,
-				updated: result.updated,
-				deleted: result.deleted,
-				errors: result.errors.length,
-			});
-			this.showSyncNotification(result);
-		} catch (error) {
-			result.success = false;
-			const errorMsg = describeError(error);
-			log.error("sync.caldav", "Sync failed", {
-				calendar: this.calendar.displayName,
-				accountId: this.account.id,
-				error,
-			});
-			result.errors.push(errorMsg);
-			this.showSyncErrorNotification(errorMsg);
-		}
-
-		return result;
+				return result;
+			},
+			{ kind: "client", attributes: { accountId: this.account.id } }
+		);
 	}
 
 	/**

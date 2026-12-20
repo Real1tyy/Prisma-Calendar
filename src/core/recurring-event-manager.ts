@@ -20,6 +20,7 @@ import {
 	WALL_CLOCK_PARSE_OPTS,
 	withLock,
 	type FrontmatterDiff,
+	type ScopedLogger,
 	type SyncGate,
 } from "@real1ty/obsidian-plugins";
 import { DateTime } from "luxon";
@@ -655,23 +656,31 @@ export class RecurringEventManager extends DebouncedNotifier {
 	}
 
 	private async processAllRecurringEvents(): Promise<void> {
-		log.debug("recurring", "Processing every recurring series", { series: this.recurringEventsMap.size });
-		await Promise.all(
-			Array.from(this.recurringEventsMap.entries()).map(async ([rruleId, data]) => {
-				try {
-					await this.ensurePhysicalInstancesWithLock(rruleId);
-				} catch (error) {
-					log.error("recurring", "Failed to process recurring series", {
-						title: data.recurringEvent?.title ?? "Unknown Event",
-						rruleId,
-						error,
-					});
-				}
-			})
-		);
+		await log.withSpan(
+			"recurring",
+			"prisma.recurring.generate-batch",
+			async (span) => {
+				const batchLog = span.logger("recurring");
+				batchLog.debug("Processing every recurring series", { series: this.recurringEventsMap.size });
+				await Promise.all(
+					Array.from(this.recurringEventsMap.entries()).map(async ([rruleId, data]) => {
+						try {
+							await this.ensurePhysicalInstancesWithLock(rruleId, batchLog);
+						} catch (error) {
+							batchLog.error("Failed to process recurring series", {
+								title: data.recurringEvent?.title ?? "Unknown Event",
+								rruleId,
+								error,
+							});
+						}
+					})
+				);
 
-		// Force immediate notification after all recurring events are processed
-		this.flushPendingRefresh();
+				// Force immediate notification after all recurring events are processed
+				this.flushPendingRefresh();
+			},
+			{ attributes: { series: this.recurringEventsMap.size } }
+		);
 	}
 
 	private addRecurringEvent(recurringEvent: NodeRecurringEvent, oldFrontmatter?: Frontmatter): void {
@@ -770,7 +779,7 @@ export class RecurringEventManager extends DebouncedNotifier {
 
 	// ─── Physical Instance Management ─────────────────────────────
 
-	private async ensurePhysicalInstancesWithLock(rruleId: string): Promise<void> {
+	private async ensurePhysicalInstancesWithLock(rruleId: string, recurringLog?: ScopedLogger): Promise<void> {
 		if (!this.syncGate.isOpen) {
 			this.seriesHeldForSync.add(rruleId);
 			return;
@@ -778,7 +787,7 @@ export class RecurringEventManager extends DebouncedNotifier {
 		return withLock(this.ensureInstancesLocks, rruleId, async () => {
 			const data = this.recurringEventsMap.get(rruleId);
 			if (!data || !data.recurringEvent) return;
-			await this.ensurePhysicalInstances(data);
+			await this.ensurePhysicalInstances(data, recurringLog);
 		});
 	}
 
@@ -789,12 +798,20 @@ export class RecurringEventManager extends DebouncedNotifier {
 		for (const rruleId of held) await this.ensurePhysicalInstancesWithLock(rruleId);
 	}
 
-	private async ensurePhysicalInstances(data: RecurringEventData): Promise<void> {
+	private async ensurePhysicalInstances(data: RecurringEventData, recurringLog?: ScopedLogger): Promise<void> {
 		if (!data.recurringEvent) return;
 
 		if (this.deviceRoleStore?.data.readOnly) {
 			return;
 		}
+
+		const activeLog: ScopedLogger = recurringLog ?? {
+			debug: (msg, payload) => log.debug("recurring", msg, payload),
+			info: (msg, payload) => log.info("recurring", msg, payload),
+			warn: (msg, payload) => log.warn("recurring", msg, payload),
+			error: (msg, payload) => log.error("recurring", msg, payload),
+			log: (level, msg, payload) => log.log(level, "recurring", msg, payload),
+		};
 
 		try {
 			const { recurringEvent, physicalInstances } = data;
@@ -833,7 +850,7 @@ export class RecurringEventManager extends DebouncedNotifier {
 				futureInstances,
 				anchorWallClock(now).startOf("day")
 			);
-			log.debug("recurring", "Topping up future instances", {
+			activeLog.debug("Topping up future instances", {
 				title: recurringEvent.title,
 				rruleId: recurringEvent.rRuleId,
 				existing: currentCount,
@@ -854,7 +871,7 @@ export class RecurringEventManager extends DebouncedNotifier {
 
 			this.scheduleRefresh();
 		} catch (error) {
-			log.error("recurring", "Failed to ensure physical instances", {
+			activeLog.error("Failed to ensure physical instances", {
 				title: data.recurringEvent.title,
 				rruleId: data.recurringEvent.rRuleId,
 				error,

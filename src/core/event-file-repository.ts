@@ -10,6 +10,7 @@ import {
 	type FrontmatterDiff,
 	type FrontmatterIntegrityStats,
 	type FrontmatterRepo,
+	type SpanHandle,
 	type SyncGate,
 	type VaultRow,
 	type VaultTableEvent,
@@ -76,6 +77,7 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 	private readonly syncGateSub: Subscription;
 	private tableSub: Subscription | null = null;
 	private integritySub: Subscription | null = null;
+	private indexingSpan: SpanHandle | null = null;
 	/** Counters of tables a directory change retired, so the session total survives a rebuild. */
 	private retiredIntegrityStats: FrontmatterIntegrityStats = { ...EMPTY_INTEGRITY_STATS };
 
@@ -398,12 +400,27 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 	// ─── Lifecycle ───────────────────────────────────────────────
 
 	async start(): Promise<void> {
-		log.info("indexing", "Starting the event table scan", {
+		this.indexingSpan?.end();
+		const scanSpan = log.startSpan("indexing", "prisma.indexing.scan", {
+			attributes: {
+				directory: this.settings.directory,
+				indexSubdirectories: this.settings.indexSubdirectories,
+			},
+		});
+		this.indexingSpan = scanSpan;
+		scanSpan.info("Starting the event table scan", {
 			directory: this.settings.directory,
 			indexSubdirectories: this.settings.indexSubdirectories,
 		});
 		this.wireTableEvents();
-		await this.table.start();
+		try {
+			await this.table.start();
+		} catch (error) {
+			scanSpan.recordException(error);
+			scanSpan.end();
+			if (this.indexingSpan === scanSpan) this.indexingSpan = null;
+			throw error;
+		}
 	}
 
 	async waitUntilReady(): Promise<void> {
@@ -416,6 +433,8 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 	}
 
 	destroy(): void {
+		this.indexingSpan?.end();
+		this.indexingSpan = null;
 		this.detachSettingsSubscription();
 		this.syncGateSub.unsubscribe();
 		this.tableSub?.unsubscribe();
@@ -488,11 +507,24 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 			if (ready) {
 				if (!this.tableReady) {
 					this.tableReady = true;
-					log.info("indexing", "Initial scan complete", {
-						directory: this.settings.directory,
-						rows: this.table.toArray().length,
-						deferredBackgroundUpdates: this.deferredBackgroundFiles.size,
-					});
+					const rows = this.table.toArray().length;
+					const scanSpan = this.indexingSpan;
+					this.indexingSpan = null;
+					if (scanSpan) {
+						scanSpan.setAttribute("rows", rows);
+						scanSpan.info("Initial scan complete", {
+							directory: this.settings.directory,
+							rows,
+							deferredBackgroundUpdates: this.deferredBackgroundFiles.size,
+						});
+						scanSpan.end();
+					} else {
+						log.info("indexing", "Initial scan complete", {
+							directory: this.settings.directory,
+							rows,
+							deferredBackgroundUpdates: this.deferredBackgroundFiles.size,
+						});
+					}
 					if (this.canWriteInBackground) this.drainDeferredBackgroundUpdates();
 				}
 				this.indexingCompleteSubject.next(true);

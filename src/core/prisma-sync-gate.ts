@@ -17,12 +17,19 @@ export function createPrismaSyncGate(plugin: Plugin): SyncGate {
 	if (gate.isOpen) return gate;
 
 	const startedAt = Date.now();
-	log.info("sync-gate", "Waiting for LiveSync before writing to notes");
+	const waitSpan = log.startSpan("sync-gate", "prisma.sync-gate.wait");
+	plugin.register(() => waitSpan.end());
+	waitSpan.info("Waiting for LiveSync before writing to notes");
 	void gate.whenOpen().then(() => {
-		if (gate.isOpen) log.info("sync-gate", "LiveSync has caught up", { waitedMs: Date.now() - startedAt });
+		if (gate.isOpen) {
+			const waitedMs = Date.now() - startedAt;
+			waitSpan.setAttribute("waitedMs", waitedMs);
+			waitSpan.info("LiveSync has caught up", { waitedMs });
+			waitSpan.end();
+		}
 	});
 	const subscription = gate.open$.subscribe((isOpen) => {
-		log.debug("sync-gate", isOpen ? "Automatic writes allowed" : "Automatic writes held");
+		waitSpan.debug(isOpen ? "Automatic writes allowed" : "Automatic writes held");
 	});
 	plugin.register(() => subscription.unsubscribe());
 	return gate;
@@ -31,13 +38,16 @@ export function createPrismaSyncGate(plugin: Plugin): SyncGate {
 /** Resolves when the session in Prisma.md may be followed: caught up, or waited long enough. */
 export async function waitToFollowSession(gate: SyncGate): Promise<void> {
 	if (gate.isOpen) return;
-	let timer = 0;
-	const expired = new Promise<void>((resolve) => {
-		timer = window.setTimeout(() => {
-			log.warn("sync-gate", "LiveSync has not caught up; following the session from this device's Prisma.md");
-			resolve();
-		}, SESSION_HOLD_MAX_MS);
+	return log.withSpan("sync-gate", "prisma.sync-gate.follow-session", async (span) => {
+		let timer = 0;
+		const expired = new Promise<void>((resolve) => {
+			timer = window.setTimeout(() => {
+				span.setAttribute("timedOut", true);
+				span.warn("LiveSync has not caught up; following the session from this device's Prisma.md");
+				resolve();
+			}, SESSION_HOLD_MAX_MS);
+		});
+		await Promise.race([gate.whenOpen(), expired]);
+		window.clearTimeout(timer);
 	});
-	await Promise.race([gate.whenOpen(), expired]);
-	window.clearTimeout(timer);
 }
