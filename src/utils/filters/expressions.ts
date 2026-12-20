@@ -29,14 +29,35 @@ export function createCategoryRuleMatcher(
 	return (rule) => toCanonicalText(rule.expression) === expected;
 }
 
+type ColorRules = SingleCalendarConfig["colorRules"];
+
+// Canonical expression → color of the first enabled rule with it. Category colors are resolved
+// for every category on each vault change, so the rules are canonicalized once per rules array
+// instead of once per lookup. Settings updates replace the array, which retires its entry.
+const categoryColorLookups = new WeakMap<ColorRules, ReadonlyMap<string, string>>();
+
+function categoryColorLookup(colorRules: ColorRules): ReadonlyMap<string, string> {
+	let lookup = categoryColorLookups.get(colorRules);
+	if (!lookup) {
+		const byExpression = new Map<string, string>();
+		for (const rule of colorRules) {
+			const expression = toCanonicalText(rule.expression);
+			if (rule.enabled && !byExpression.has(expression)) byExpression.set(expression, rule.color);
+		}
+		lookup = byExpression;
+		categoryColorLookups.set(colorRules, lookup);
+	}
+	return lookup;
+}
+
 export function resolveCategoryColor(
 	category: string,
 	settings: Pick<SingleCalendarConfig, "categoryProp" | "colorRules" | "defaultNodeColor">
 ): string {
 	const { categoryProp, colorRules, defaultNodeColor } = settings;
 	if (!categoryProp) return defaultNodeColor;
-	const matchesCategory = createCategoryRuleMatcher(category, categoryProp);
-	return colorRules.find((rule) => rule.enabled && matchesCategory(rule))?.color ?? defaultNodeColor;
+	const expression = toCanonicalText(getCategoryExpression(category, categoryProp));
+	return categoryColorLookup(colorRules).get(expression) ?? defaultNodeColor;
 }
 
 // Cache for extractPropertiesFromExpressions results, keyed by joined expression strings.
