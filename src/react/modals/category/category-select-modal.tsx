@@ -1,3 +1,4 @@
+import { includesFolded } from "@real1ty/obsidian-plugins";
 import { ModalForm, openReactModal, shouldAutoFocus } from "@real1ty/obsidian-plugins-react";
 import type { App } from "obsidian";
 import React, { memo, useCallback, useMemo, useState } from "react";
@@ -41,7 +42,7 @@ export function CategorySelectForm({ allCategories, onSelect, onCancel }: Catego
 
 	const filtered = useMemo(() => {
 		const lower = search.toLowerCase();
-		return allCategories.filter((cat) => cat.name.toLowerCase().includes(lower));
+		return allCategories.filter((cat) => includesFolded(cat.name, lower));
 	}, [allCategories, search]);
 
 	const handleConfirm = useCallback(() => {

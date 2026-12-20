@@ -1,3 +1,4 @@
+import { findFoldedMatches, foldText } from "@real1ty/obsidian-plugins";
 import { AbstractInputSuggest, type App } from "obsidian";
 
 import { cls, tid } from "../constants";
@@ -25,7 +26,7 @@ const SUGGESTION_LIMIT = 10;
 export function collectSuggestions(query: string, bundle: CalendarBundle): TitleSuggestion[] {
 	if (!query.trim()) return [];
 
-	const lowerQuery = query.toLowerCase();
+	const lowerQuery = foldText(query);
 	const seen = new Set<string>();
 	const results: TitleSuggestion[] = [];
 
@@ -38,12 +39,12 @@ export function collectSuggestions(query: string, bundle: CalendarBundle): Title
 		}
 	};
 
-	const categories = bundle.categoryTracker.getCategories().map((cat) => ({ text: cat, key: cat.toLowerCase() }));
+	const categories = bundle.categoryTracker.getCategories().map((cat) => ({ text: cat, key: foldText(cat) }));
 	addMatches(categories, "category");
 
 	const presets = bundle.settingsStore.currentSettings.eventPresets.map((p) => ({
 		text: p.name,
-		key: p.name.toLowerCase(),
+		key: foldText(p.name),
 	}));
 	addMatches(presets, "preset");
 
@@ -208,11 +209,12 @@ export class TitleInputSuggest extends AbstractInputSuggest<TitleSuggestion> {
 		}
 
 		const top = suggestions[0];
-		const lowerQuery = query.toLowerCase();
-		const lowerText = top.text.toLowerCase();
+		// The typed prefix can be a different length in the suggestion (`strasse` against `Straße`,
+		// or another accent encoding), so the completion starts where the match ends, not at query.length.
+		const prefix = findFoldedMatches(top.text, query).at(0);
 
-		if (lowerText.startsWith(lowerQuery)) {
-			const completion = top.text.slice(query.length);
+		if (prefix?.[0] === 0) {
+			const completion = top.text.slice(prefix[1]);
 			this.ghostSuffixEl.textContent = completion;
 			this.currentCompletion = completion;
 			this.positionGhost(this.titleInputEl);

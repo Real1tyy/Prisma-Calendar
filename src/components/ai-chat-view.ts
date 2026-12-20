@@ -1,4 +1,10 @@
-import { describeError, MountableView, MS_PER_DAY, renderCollapsibleSection } from "@real1ty/obsidian-plugins";
+import {
+	describeError,
+	includesFolded,
+	MountableView,
+	MS_PER_DAY,
+	renderCollapsibleSection,
+} from "@real1ty/obsidian-plugins";
 import { Component, ItemView, MarkdownRenderer, Notice, type WorkspaceLeaf } from "obsidian";
 import { distinctUntilChanged, skip } from "rxjs";
 
@@ -263,7 +269,7 @@ export class AIChatView extends MountableView(ItemView, "prisma") {
 
 		if (this.threadSearchQuery) {
 			const query = this.threadSearchQuery.toLowerCase();
-			threads = threads.filter((t) => t.title.toLowerCase().includes(query));
+			threads = threads.filter((t) => includesFolded(t.title, query));
 		}
 
 		for (const thread of threads) {

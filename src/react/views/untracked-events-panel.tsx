@@ -1,5 +1,5 @@
 import { Draggable } from "@fullcalendar/interaction";
-import type { ColorEvaluator } from "@real1ty/obsidian-plugins";
+import { includesFolded, type ColorEvaluator } from "@real1ty/obsidian-plugins";
 import {
 	ObsidianIcon,
 	PropertyValue,
@@ -88,7 +88,7 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 
 	const matchesQuery = useMemo(() => {
 		const lower = deferredQuery.toLowerCase();
-		return (e: ParsedEvent) => !lower || removeZettelId(e.title).toLowerCase().includes(lower);
+		return (e: ParsedEvent) => !lower || includesFolded(removeZettelId(e.title), lower);
 	}, [deferredQuery]);
 	const filteredEvents = useMemo(() => allEvents.filter(matchesQuery), [allEvents, matchesQuery]);
 

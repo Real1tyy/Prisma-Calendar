@@ -34,7 +34,13 @@ export {
 } from "@real1ty/obsidian-plugins";
 
 export function sanitizeGanttId(filePath: string): string {
-	return filePath.replace(/[^a-zA-Z0-9]/g, "_");
+	// Ids stay ASCII, but a non-ASCII character is spelled out by code point: turning every one
+	// into "_" gave `会议.md` and `学习.md` the same id.
+	return Array.from(filePath, (char) => {
+		if (/[a-zA-Z0-9]/.test(char)) return char;
+		const codePoint = char.codePointAt(0) ?? 0;
+		return codePoint < 0x80 ? "_" : `_u${codePoint.toString(36)}_`;
+	}).join("");
 }
 
 function getTaskTimestamps(event: CalendarEvent): { startMs: number; endMs: number } {

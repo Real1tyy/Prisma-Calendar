@@ -1,3 +1,5 @@
+import { includesFolded } from "@real1ty/obsidian-plugins";
+
 export const EVENTS_MODAL_SORT_OPTIONS = {
 	"count-desc": "Count ↓",
 	"count-asc": "Count ↑",
@@ -34,6 +36,5 @@ export function sortEventsModalItems<T extends { title: string }>(
 
 export function filterEventsModalItemsByQuery<T extends { title: string }>(items: T[], query: string): T[] {
 	if (!query.trim()) return items;
-	const q = query.toLowerCase().trim();
-	return items.filter((item) => item.title.toLowerCase().includes(q));
+	return items.filter((item) => includesFolded(item.title, query.trim()));
 }

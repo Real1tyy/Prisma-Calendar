@@ -1,3 +1,4 @@
+import { includesFolded } from "@real1ty/obsidian-plugins";
 import { useFocusOnMount, VirtualList, type VirtualListHandle } from "@real1ty/obsidian-plugins-react";
 import { Platform } from "obsidian";
 import React, {
@@ -62,7 +63,7 @@ export const EventListModal = memo(function EventListModal({
 			(searchFields as readonly string[]).some((field) => {
 				const value = item[field as keyof EventListItemData];
 				if (typeof value !== "string") return false;
-				return removeZettelId(value).toLowerCase().includes(q);
+				return includesFolded(removeZettelId(value), q);
 			})
 		);
 	}, [items, deferredQuery, searchFields]);

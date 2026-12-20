@@ -1,3 +1,4 @@
+import { equalsFolded, foldText } from "@real1ty/obsidian-plugins";
 import { ModalDescription, openReactModal, shouldAutoFocus, VirtualList } from "@real1ty/obsidian-plugins-react";
 import type { App } from "obsidian";
 import React, { memo, useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
@@ -125,19 +126,19 @@ export function AssignmentForm({ items, config, preSelected, onSubmit, onCancel 
 	const allItems = useMemo(() => [...newItems, ...sortedItems], [newItems, sortedItems]);
 
 	const getSearchableText = useCallback(
-		(item: AssignmentItem) => (config.searchFields ? config.searchFields(item).toLowerCase() : item.name.toLowerCase()),
+		(item: AssignmentItem) => foldText(config.searchFields ? config.searchFields(item) : item.name),
 		[config]
 	);
 
 	const filteredItems = useMemo(() => {
-		const lower = deferredSearch.toLowerCase().trim();
+		const lower = foldText(deferredSearch.trim());
 		if (!lower) return allItems;
 		return allItems.filter((item) => getSearchableText(item).includes(lower));
 	}, [allItems, deferredSearch, getSearchableText]);
 
 	const showCreateNew = useMemo(() => {
 		if (!allowCreateNew || !deferredSearch.trim()) return false;
-		return !allItems.some((item) => item.name.toLowerCase() === deferredSearch.trim().toLowerCase());
+		return !allItems.some((item) => equalsFolded(item.name, deferredSearch.trim()));
 	}, [allowCreateNew, deferredSearch, allItems]);
 
 	const handleToggle = useCallback((name: string) => {

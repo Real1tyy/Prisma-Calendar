@@ -1,3 +1,4 @@
+import { truncateText } from "@real1ty/obsidian-plugins";
 import { SettingHeading, shouldAutoFocus, useSchemaField } from "@real1ty/obsidian-plugins-react";
 import { memo, useCallback, useState } from "react";
 
@@ -115,7 +116,7 @@ interface PromptItemProps {
 }
 
 const PromptItem = memo(function PromptItem({ prompt, onEdit, onDelete }: PromptItemProps) {
-	const preview = prompt.content.length > 80 ? prompt.content.slice(0, 80) + "..." : prompt.content;
+	const preview = truncateText(prompt.content, 80, "...");
 
 	return (
 		<div className={cls("custom-prompt-item")}>

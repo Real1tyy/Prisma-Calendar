@@ -1,4 +1,4 @@
-import { toLocalISOString } from "@real1ty/obsidian-plugins";
+import { foldText, toLocalISOString } from "@real1ty/obsidian-plugins";
 
 import type { CalendarEvent, SingleCalendarConfig } from "../../types";
 import { isTimedEvent } from "../../types/calendar";
@@ -76,13 +76,12 @@ export const findAdjacentEvent = (
  * - ZettelID with space format: "Event 20250103123456" → "Event"
  */
 export const normalizeEventNameForComparison = (eventName: string): string => {
-	return (
+	return foldText(
 		eventName
 			// Strip instance date format (YYYY-MM-DD-ZettelID) - must be done BEFORE removeZettelId
 			.replace(/\s+\d{4}-\d{2}-\d{2}-\d{14}$/, "")
 			.replace(/-\d{14}$/, "")
 			.replace(/\s+\d{14}$/, "")
-			.toLowerCase()
 			.trim()
 	);
 };
@@ -107,7 +106,7 @@ export const autoAssignCategories = (
 ): string[] => {
 	const normalizedEventName = normalizeEventNameForComparison(eventName);
 	const categoriesToAssign = new Set<string>();
-	const normalizeForComparison = (name: string): string => name.toLowerCase().trim();
+	const normalizeForComparison = (name: string): string => foldText(name.trim());
 
 	// Custom category assignment presets take precedence (Pro only).
 	// When any preset matches, skip the name/substring category matching below.

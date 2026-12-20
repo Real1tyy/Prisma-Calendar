@@ -72,7 +72,7 @@ function EventsModalContent({
 	const byNameItems = useMemo(() => {
 		const items: SimpleEventGroupItem[] = Array.from(nameSeries.entries()).map(([nameKey, files]) => ({
 			key: nameKey,
-			title: nameKey.charAt(0).toUpperCase() + nameKey.slice(1),
+			title: bundle.nameSeriesTracker.getDisplayName(nameKey),
 			count: files.size,
 			onClick: () => openEventSeriesModal(bundle.plugin.app, bundle, nameKey, null),
 		}));

@@ -1,4 +1,4 @@
-import { hexToRgb } from "@real1ty/obsidian-plugins";
+import { hexToRgb, includesFolded } from "@real1ty/obsidian-plugins";
 import { memo, useCallback, useMemo, useState, type CSSProperties } from "react";
 
 import type { ColumnDef, DashboardItem } from "./dashboard-types";
@@ -30,7 +30,7 @@ export const DashboardTable = memo(function DashboardTable({
 
 		if (searchQuery) {
 			const q = searchQuery.toLowerCase().trim();
-			result = result.filter((item) => item.title.toLowerCase().includes(q));
+			result = result.filter((item) => includesFolded(item.title, q));
 		}
 
 		return [...result].sort((a, b) => {

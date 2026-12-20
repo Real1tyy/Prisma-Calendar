@@ -1,5 +1,7 @@
 import {
+	capitalizeFirst,
 	debounceMsForEnv,
+	foldText,
 	FrontmatterPropagator,
 	showFrontmatterPropagationModal,
 	VaultTableView,
@@ -13,6 +15,7 @@ import type { CalendarEvent } from "../types/calendar";
 import type { Frontmatter, SingleCalendarConfig } from "../types/index";
 import { applyFrontmatterChangesToInstance } from "../utils/events/frontmatter";
 import { getEventName } from "../utils/events/naming";
+import { removeZettelId } from "../utils/events/zettel-id";
 import { getExcludedProps } from "../utils/frontmatter/props";
 import type { EventFileRepository } from "./event-file-repository";
 import type { EventStore } from "./event-store";
@@ -106,7 +109,7 @@ export class NameSeriesTracker extends VaultTableView<Frontmatter> {
 
 	private getNameKey(frontmatter: Record<string, unknown>, filePath: string): string | null {
 		const title = getEventName(this.settings.titleProp, frontmatter, filePath, this.settings.calendarTitleProp);
-		return title ? title.toLowerCase() : null;
+		return title ? foldText(title) : null;
 	}
 
 	/** Returns the name-series map as a read-only view */
@@ -130,8 +133,20 @@ export class NameSeriesTracker extends VaultTableView<Frontmatter> {
 	/** Returns CalendarEvents in the name-based series for a given cleaned name key */
 	getEventsInNameSeries(nameKey: string): CalendarEvent[] {
 		return this.nameGroups
-			.getGroup(nameKey)
+			.getGroup(foldText(nameKey))
 			.map((row) => this.eventStore.getEventByPath(row.filePath))
 			.filter((e): e is CalendarEvent => e !== null);
+	}
+
+	/**
+	 * The series name as the user wrote it. Keys are case-folded (`Straße` keys as `strasse`), so
+	 * showing the key itself would misspell the title.
+	 */
+	getDisplayName(nameKey: string): string {
+		const first = this.nameGroups.getGroup(foldText(nameKey)).at(0);
+		const title = first
+			? getEventName(this.settings.titleProp, first.data, first.filePath, this.settings.calendarTitleProp)
+			: undefined;
+		return title ? removeZettelId(title) : capitalizeFirst(nameKey);
 	}
 }

@@ -112,7 +112,7 @@ function buildByNameData(app: App, bundle: CalendarBundle): () => DashboardData 
 
 		const items: DashboardItem[] = Array.from(nameSeries.entries()).map(([nameKey, files]) => ({
 			key: nameKey,
-			title: nameKey.charAt(0).toUpperCase() + nameKey.slice(1),
+			title: bundle.nameSeriesTracker.getDisplayName(nameKey),
 			count: files.size,
 			extraProps: {},
 		}));

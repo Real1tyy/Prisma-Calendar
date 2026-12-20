@@ -2,6 +2,7 @@ import {
 	extractContentAfterFrontmatter,
 	getFilenameFromPath,
 	serializeFrontmatterValue,
+	toUnicodeSlug,
 } from "@real1ty/obsidian-plugins";
 import ICAL from "ical.js";
 import { Notice, TFile, type App } from "obsidian";
@@ -322,7 +323,7 @@ export function createICSFromEvents(events: CalendarEvent[], options: ICSExportO
 }
 
 export function generateICSFilename(calendarName: string): string {
-	const sanitizedName = calendarName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+	const sanitizedName = toUnicodeSlug(calendarName) || "calendar";
 	const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 	return `${sanitizedName}-export-${timestamp}.ics`;
 }

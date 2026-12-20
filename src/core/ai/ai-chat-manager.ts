@@ -1,3 +1,5 @@
+import { clampTextLength, truncateText } from "@real1ty/obsidian-plugins";
+
 import type { PrismaCalendarSettingsStore } from "../../types";
 import { AI_DEFAULTS, type AIProvider } from "../../types/ai";
 import {
@@ -59,8 +61,7 @@ export class AIChatManager {
 
 		// Set a temporary title from the user message until AI generates one
 		if (isFirstMessage) {
-			this.currentThread.title =
-				userMessage.length > MAX_TITLE_LENGTH ? userMessage.slice(0, MAX_TITLE_LENGTH) + "…" : userMessage;
+			this.currentThread.title = truncateText(userMessage, MAX_TITLE_LENGTH);
 		}
 
 		const messages: ChatMessage[] = this.currentThread.messages.map((m) => ({
@@ -174,10 +175,7 @@ export class AIChatManager {
 			const current: unknown = this.currentThread;
 			const thread = current as ThreadData | null;
 			if (thread) {
-				thread.title = title
-					.trim()
-					.replace(/^["']|["']$/g, "")
-					.slice(0, MAX_TITLE_LENGTH);
+				thread.title = clampTextLength(title.trim().replace(/^["']|["']$/g, ""), MAX_TITLE_LENGTH);
 				await this.chatStore.saveThread(thread);
 			}
 		} catch {

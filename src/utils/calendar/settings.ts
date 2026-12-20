@@ -1,3 +1,5 @@
+import { capitalizeFirst } from "@real1ty/obsidian-plugins";
+
 import { BASE_NAME } from "../../constants";
 import { SingleCalendarConfigSchema, type CustomCalendarSettings, type SingleCalendarConfig } from "../../types";
 
@@ -177,5 +179,9 @@ export function generateUniqueCalendarId(settings: Pick<CustomCalendarSettings, 
 
 export function friendlyCalendarName(url: string): string {
 	const segment = url.replace(/\/+$/, "").split("/").pop() ?? url;
-	return segment.replace(/[_-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+	return segment
+		.replace(/[_-]/g, " ")
+		.split(" ")
+		.map((word) => capitalizeFirst(word))
+		.join(" ");
 }

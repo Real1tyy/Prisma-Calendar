@@ -1,3 +1,5 @@
+import { toCanonicalText } from "@real1ty/obsidian-plugins";
+
 /**
  * Grouping for the untracked events panel ([[spec-untracked-events-grouped-by-property]]).
  * Pure, so the panel and the calendar's drop hit-test agree on what a group is.
@@ -26,7 +28,7 @@ export function groupValueOf(meta: Record<string, unknown>, property: string): U
 				? String(first)
 				: JSON.stringify(first)
 	).trim();
-	return text === "" ? null : text;
+	return text === "" ? null : toCanonicalText(text);
 }
 
 /**
@@ -39,7 +41,7 @@ export function groupUntrackedEvents<T extends { meta: Record<string, unknown> }
 	property: string,
 	declaredValues: readonly string[]
 ): UntrackedGroup<T>[] {
-	const declared = [...new Set(declaredValues.map((v) => v.trim()).filter((v) => v !== ""))];
+	const declared = [...new Set(declaredValues.map((v) => toCanonicalText(v.trim())).filter((v) => v !== ""))];
 	const buckets = new Map<string, T[]>(declared.map((v) => [v, []]));
 	const none: T[] = [];
 

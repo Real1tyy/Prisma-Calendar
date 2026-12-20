@@ -1,4 +1,4 @@
-import { calculateEventStatistics } from "@real1ty/obsidian-plugins";
+import { calculateEventStatistics, includesFolded } from "@real1ty/obsidian-plugins";
 import { useSettingsFields } from "@real1ty/obsidian-plugins-react";
 import { DateTime } from "luxon";
 import { Platform } from "obsidian";
@@ -40,7 +40,7 @@ export function EventSeriesInstancesList({
 			if (options.hideSkipped && item.skipped) return false;
 			if (showSearch && deferredSearchQuery.trim()) {
 				const q = deferredSearchQuery.toLowerCase().trim();
-				if (!item.title.toLowerCase().includes(q)) return false;
+				if (!includesFolded(item.title, q)) return false;
 			}
 			return true;
 		});

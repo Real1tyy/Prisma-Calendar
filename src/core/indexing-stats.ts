@@ -1,4 +1,9 @@
-import { classifyDateLikeString, optionalDateTimeTransform, optionalDateTransform } from "@real1ty/obsidian-plugins";
+import {
+	classifyDateLikeString,
+	optionalDateTimeTransform,
+	optionalDateTransform,
+	truncateText,
+} from "@real1ty/obsidian-plugins";
 
 import type { Frontmatter, SingleCalendarConfig } from "../types";
 
@@ -51,7 +56,7 @@ function parsesAsAnyDate(value: unknown): boolean {
 
 function previewValue(value: unknown): string {
 	const str = String(value);
-	return str.length > MAX_VALUE_PREVIEW ? `${str.slice(0, MAX_VALUE_PREVIEW - 1)}…` : str;
+	return truncateText(str, MAX_VALUE_PREVIEW) === str ? str : truncateText(str, MAX_VALUE_PREVIEW - 1);
 }
 
 function dropped(reasonCategory: DropReasonCategory, reason: string): RowClassification {

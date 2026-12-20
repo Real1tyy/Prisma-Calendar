@@ -2,6 +2,7 @@ import {
 	buildPropertyMapping,
 	canonicalizeRecordKeys,
 	canonicalizeValue,
+	includesFolded,
 	sanitizeExpression,
 	toCanonicalText,
 } from "@real1ty/obsidian-plugins";
@@ -11,9 +12,8 @@ import type { Frontmatter } from "../../types";
 
 export function matchesSearch(searchValue: string, data: { title?: string; meta?: Frontmatter }): boolean {
 	if (!searchValue) return true;
-	const term = searchValue.toLowerCase();
-	const title = (data.title || (data.meta?.["title"] as string) || "").toLowerCase();
-	return title.includes(term);
+	const title = data.title || (data.meta?.["title"] as string) || "";
+	return includesFolded(title, searchValue);
 }
 
 export interface ExpressionMatcher {
