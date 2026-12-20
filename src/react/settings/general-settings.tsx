@@ -97,6 +97,18 @@ export const GeneralSettingsReact = memo(function GeneralSettingsReact({
 		<PrismaSection store={plugin.settingsStore} shape={MAIN_SHAPE} heading={heading} fields={fields} />
 	);
 
+	const otlp = useMemo(
+		() =>
+			plugin.logging.otlpDeviceStore && plugin.logging.controller
+				? {
+						deviceStore: plugin.logging.otlpDeviceStore,
+						sink: plugin.logging.controller.otlpSink,
+						onTestConnection: () => plugin.logging.controller.testOtlpConnection(),
+					}
+				: undefined,
+		[plugin]
+	);
+
 	return (
 		<GeneralSection
 			slug="prisma-calendar"
@@ -133,6 +145,7 @@ export const GeneralSettingsReact = memo(function GeneralSettingsReact({
 			logging={{
 				store: plugin.settingsStore,
 				service: plugin.logging.service,
+				otlp,
 				children: <ViewLogsRow plugin={plugin} />,
 			}}
 			privacyUrl={docsUrl("/privacy")}

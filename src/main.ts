@@ -197,6 +197,12 @@ export default class CustomCalendarPlugin extends Plugin {
 			});
 			void this.licenseManager.initialize();
 		});
+		this.registerDomEvent(document, "visibilitychange", () => {
+			if (document.visibilityState === "hidden") void this.logging.controller.flushOtlp();
+		});
+		this.registerDomEvent(window, "pagehide", () => {
+			void this.logging.controller.flushOtlp();
+		});
 		log.info("plugin", "Plugin loaded", { bundles: this.calendarBundles.length });
 	}
 
@@ -288,22 +294,32 @@ export default class CustomCalendarPlugin extends Plugin {
 	}
 
 	async ensureCalendarBundlesReady(): Promise<void> {
-		await transformLegacyVirtualEventsFiles(this.app, this.settingsStore.currentSettings.calendars);
-		// Prisma.md is read before the bundles index anything, so no startup write
-		// mistakes the running session's event for a finished one. It is followed
-		// only after them: adopting a session reads the event note it points at.
-		let signalBundlesReady = (): void => {};
-		const bundlesReady = new Promise<void>((resolve) => {
-			signalBundlesReady = resolve;
-		});
-		await this.timeTrackerSync.start(
-			this.calendarBundles.map((bundle) => bundle.calendarId),
-			bundlesReady.then(() => waitToFollowSession(this.syncGate))
+		return log.withSpan(
+			"plugin",
+			"prisma.startup",
+			async (startupSpan) => {
+				await transformLegacyVirtualEventsFiles(this.app, this.settingsStore.currentSettings.calendars);
+				// Prisma.md is read before the bundles index anything, so no startup write
+				// mistakes the running session's event for a finished one. It is followed
+				// only after them: adopting a session reads the event note it points at.
+				let signalBundlesReady = (): void => {};
+				const bundlesReady = new Promise<void>((resolve) => {
+					signalBundlesReady = resolve;
+				});
+				await this.timeTrackerSync.start(
+					this.calendarBundles.map((bundle) => bundle.calendarId),
+					bundlesReady.then(() => waitToFollowSession(this.syncGate))
+				);
+				for (const bundle of this.calendarBundles) {
+					await startupSpan.withChild("prisma.bundle.initialize", () => bundle.initialize(), {
+						scope: "indexing",
+						attributes: { calendarId: bundle.calendarId },
+					});
+				}
+				signalBundlesReady();
+			},
+			{ attributes: { bundles: this.calendarBundles.length } }
 		);
-		for (const bundle of this.calendarBundles) {
-			await bundle.initialize();
-		}
-		signalBundlesReady();
 	}
 
 	private async ensureMinimumCalendars(): Promise<void> {

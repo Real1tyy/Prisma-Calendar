@@ -13,6 +13,7 @@ import type { App } from "obsidian";
 
 import { DEFAULT_EXPORT_FOLDER, PRISMA_CALENDAR_PLUGIN_ID } from "../constants";
 import type CustomCalendarPlugin from "../main";
+import type { SingleCalendarConfig } from "../types/settings";
 import {
 	addIntegrityStats,
 	buildFrontmatterIntegrityCheck,
@@ -32,7 +33,18 @@ const INDEXING_SCOPE = "indexing";
  * them elided when a calendar maps them onto unusual property names.
  * See [[decision-observability-privacy-posture]].
  */
-function sensitiveKeys(plugin: CustomCalendarPlugin): string[] {
+export interface SensitiveKeysHost {
+	calendarBundles: ReadonlyArray<{
+		settingsStore: {
+			currentSettings: Pick<
+				SingleCalendarConfig,
+				"titleProp" | "calendarTitleProp" | "categoryProp" | "locationProp" | "participantsProp"
+			>;
+		};
+	}>;
+}
+
+export function sensitiveKeys(plugin: SensitiveKeysHost): string[] {
 	const keys = new Set<string>();
 	for (const bundle of plugin.calendarBundles) {
 		const settings = bundle.settingsStore.currentSettings;
@@ -54,7 +66,7 @@ function sensitiveKeys(plugin: CustomCalendarPlugin): string[] {
  * hashing the segments below it. Mobile has no filesystem adapter — redaction
  * still abbreviates every path it recognises, it just cannot anchor them.
  */
-function vaultPath(app: App): string | undefined {
+export function vaultPath(app: App): string | undefined {
 	const adapter = app.vault.adapter as { getBasePath?: () => string };
 	return adapter.getBasePath?.();
 }
