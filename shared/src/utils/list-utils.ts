@@ -1,4 +1,5 @@
 import { parseWikiLink } from "../core/file/link-parser";
+import { toCanonicalText } from "./string/unicode";
 
 /**
  * Converts a value that could be a string, array, or other type into an array of strings.
@@ -7,6 +8,10 @@ import { parseWikiLink } from "../core/file/link-parser";
  * @param value - The value to convert (string, array, number, or unknown)
  * @param options - Configuration options
  * @returns Array of trimmed, non-empty strings
+ */
+/**
+ * Items come back in NFC: list values are compared, grouped and deduplicated, and the same
+ * accented letter can arrive in either encoding from different devices.
  */
 export function parseIntoList(
 	value: unknown,
@@ -25,11 +30,11 @@ export function parseIntoList(
 				if (splitCommas) {
 					const parts = item
 						.split(",")
-						.map((s) => s.trim())
+						.map((s) => toCanonicalText(s.trim()))
 						.filter((s) => s.length > 0);
 					result.push(...parts);
 				} else {
-					const trimmed = item.trim();
+					const trimmed = toCanonicalText(item.trim());
 					if (trimmed.length > 0) {
 						result.push(trimmed);
 					}
@@ -45,11 +50,11 @@ export function parseIntoList(
 		if (splitCommas) {
 			const parts = value
 				.split(",")
-				.map((s) => s.trim())
+				.map((s) => toCanonicalText(s.trim()))
 				.filter((s) => s.length > 0);
 			return parts.length > 0 ? parts : defaultValue;
 		}
-		const trimmed = value.trim();
+		const trimmed = toCanonicalText(value.trim());
 		return trimmed.length > 0 ? [trimmed] : defaultValue;
 	}
 

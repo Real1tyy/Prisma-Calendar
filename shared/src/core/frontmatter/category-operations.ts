@@ -1,6 +1,7 @@
 import type { App, TFile } from "obsidian";
 
 import { formatListLikeOriginal, parseIntoList } from "../../utils/list-utils";
+import { toCanonicalText } from "../../utils/string/unicode";
 
 export interface CategoryOperationResult {
 	filesModified: string[];
@@ -27,7 +28,8 @@ function transformCategoryProperty(propertyValue: unknown, transform: (categorie
 }
 
 export function removeCategoryFromProperty(propertyValue: unknown, categoryName: string): unknown {
-	return transformCategoryProperty(propertyValue, (categories) => categories.filter((c) => c !== categoryName));
+	const target = toCanonicalText(categoryName);
+	return transformCategoryProperty(propertyValue, (categories) => categories.filter((c) => c !== target));
 }
 
 export function renameCategoryInProperty(
@@ -35,8 +37,9 @@ export function renameCategoryInProperty(
 	oldCategoryName: string,
 	newCategoryName: string
 ): unknown {
+	const target = toCanonicalText(oldCategoryName);
 	return transformCategoryProperty(propertyValue, (categories) =>
-		categories.map((c) => (c === oldCategoryName ? newCategoryName : c))
+		categories.map((c) => (c === target ? newCategoryName : c))
 	);
 }
 

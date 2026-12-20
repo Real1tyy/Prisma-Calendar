@@ -1,6 +1,7 @@
 import { normalizePath, TFile, type App, type CachedMetadata } from "obsidian";
 
 import { stripTrailingChars, trimChars } from "../../utils/string/string";
+import { normalizeLinkText } from "../../utils/string/unicode";
 
 // ============================================================================
 // File Path Operations
@@ -153,7 +154,7 @@ export function extractDisplayName(input: string): string {
 export function extractFilePath(input: string): string {
 	if (!input) return "";
 
-	const trimmed = input.trim();
+	const trimmed = normalizeLinkText(input);
 
 	// Check if it's a wiki link format [[path|alias]] or [[path]]
 	const wikiLinkMatch = trimmed.match(/^\[\[([^\]]+)\]\]$/);
@@ -164,7 +165,7 @@ export function extractFilePath(input: string): string {
 		// Check if there's an alias (pipe character)
 		const pipeIndex = innerContent.indexOf("|");
 
-		const path = pipeIndex !== -1 ? innerContent.substring(0, pipeIndex).trim() : innerContent.trim();
+		const path = normalizeLinkText(pipeIndex !== -1 ? innerContent.substring(0, pipeIndex) : innerContent);
 
 		// Ensure .md extension
 		return path.endsWith(".md") ? path : `${path}.md`;

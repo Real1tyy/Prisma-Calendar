@@ -1,9 +1,12 @@
+import { normalizeLinkText } from "../../utils/string/unicode";
+
 /**
  * Handles different link formats and edge cases:
  * [[FileName]] -> FileName.md
  * [[Folder/FileName]] -> Folder/FileName.md
  * [[Folder/FileName|DisplayName]] -> Folder/FileName.md
- * Normalizes paths and handles malformed links gracefully.
+ * Paths are normalized the way Obsidian resolves link text (see `normalizeLinkText`); malformed links
+ * are handled gracefully.
  */
 export const extractFilePathFromLink = (link: string): string | null => {
 	// Linear index scan rather than a regex: a backtracking `\[\[...\]\]` pattern
@@ -18,7 +21,7 @@ export const extractFilePathFromLink = (link: string): string | null => {
 	if (inner.includes("[[") || inner.includes("]]")) return null;
 
 	const pipeIndex = inner.indexOf("|");
-	const filePath = (pipeIndex === -1 ? inner : inner.slice(0, pipeIndex)).trim();
+	const filePath = normalizeLinkText(pipeIndex === -1 ? inner : inner.slice(0, pipeIndex));
 	if (!filePath) return null;
 
 	return filePath.endsWith(".md") ? filePath : `${filePath}.md`;
@@ -47,7 +50,7 @@ export function parseWikiLink(link: string): string | null {
 		return null;
 	}
 
-	return match[1].trim();
+	return normalizeLinkText(match[1]);
 }
 
 /**
@@ -133,7 +136,7 @@ export function parseObsidianLink(linkString: string): ObsidianLink | null {
 	// Handle pipe syntax: [[path|display]]
 	if (linkContent.includes("|")) {
 		const parts = linkContent.split("|");
-		const path = parts[0].trim();
+		const path = normalizeLinkText(parts[0]);
 		const alias = parts.slice(1).join("|").trim(); // Handle multiple pipes
 
 		return {
@@ -144,7 +147,7 @@ export function parseObsidianLink(linkString: string): ObsidianLink | null {
 	}
 
 	// Simple format: [[path]]
-	const path = linkContent.trim();
+	const path = normalizeLinkText(linkContent);
 	return {
 		raw: trimmed,
 		path,
