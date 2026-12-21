@@ -1,3 +1,4 @@
+import { useModalScope } from "@real1ty/obsidian-plugins-react";
 import { useEffect, useRef, type RefObject } from "react";
 
 import { TitleInputSuggest } from "../../components/title-input-suggest";
@@ -17,6 +18,7 @@ export function useTitleInputSuggest(
 	onAcceptTitle: (title: string) => void
 ): void {
 	const enabled = bundle.settingsStore.currentSettings.titleAutocomplete;
+	const modalScope = useModalScope();
 
 	// Latest callback behind a ref so the effect's identity doesn't depend on
 	// it — otherwise the suggester would be rebuilt on every keystroke and lose
@@ -32,7 +34,8 @@ export function useTitleInputSuggest(
 		if (!inputEl) return;
 		const suggest = new TitleInputSuggest(bundle.plugin.app, inputEl, bundle, {
 			onAcceptTitle: (title) => onAcceptRef.current(title),
+			modalScope,
 		});
 		return () => suggest.destroy();
-	}, [bundle, enabled, inputRef]);
+	}, [bundle, enabled, inputRef, modalScope]);
 }

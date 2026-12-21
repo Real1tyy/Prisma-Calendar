@@ -1,5 +1,5 @@
 import { findFoldedMatches, foldText } from "@real1ty/obsidian-plugins";
-import { AbstractInputSuggest, type App } from "obsidian";
+import { AbstractInputSuggest, type App, type Scope } from "obsidian";
 
 import { cls, tid } from "../constants";
 import type { CalendarBundle } from "../core/calendar-bundle";
@@ -11,6 +11,8 @@ export interface TitleInputSuggestOptions {
 	// is responsible for writing the value back into the input — for React,
 	// that means `field.onChange(title)`.
 	onAcceptTitle?: (title: string) => void;
+	/** The modal the input sits in, whose shortcuts keep working while the list is open. */
+	modalScope?: Scope | null;
 }
 
 export type SuggestionSource = "category" | "preset" | "name-series";
@@ -124,6 +126,10 @@ export class TitleInputSuggest extends AbstractInputSuggest<TitleSuggestion> {
 		this.titleInputEl = inputEl;
 		this.options = options;
 		this.limit = SUGGESTION_LIMIT;
+
+		// Obsidian parents the list's keymap scope to the app, past the modal: Ctrl/Cmd+Enter
+		// then ends at an app-wide hotkey instead of saving. `parent` is not in the typings.
+		if (options.modalScope) (this.scope as Scope & { parent?: Scope }).parent = options.modalScope;
 
 		this.setupGhostText(inputEl);
 
