@@ -109,7 +109,8 @@ function applySecretPlaceholder(rawValue: string, secret: string | undefined): s
 	if (!SECRET_PLACEHOLDER.test(rawValue)) return rawValue;
 	SECRET_PLACEHOLDER.lastIndex = 0;
 	if (!secret) return null;
-	return rawValue.replace(SECRET_PLACEHOLDER, secret);
+	// A function, so `$&` or `$$` inside the key is not read as a replacement pattern.
+	return rawValue.replace(SECRET_PLACEHOLDER, () => secret);
 }
 
 /**

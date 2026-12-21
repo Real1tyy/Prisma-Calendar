@@ -153,7 +153,7 @@ export class LogService {
 
 	log(level: LogLevel, scope: string, message: string, data?: unknown, traceContext?: TraceContext): void {
 		try {
-			const context = traceContext ?? this.activeContexts[this.activeContexts.length - 1];
+			const context = traceContext ?? this.activeContexts.at(-1);
 			const entry: LogEntry = {
 				seq: this.seq++,
 				ts: this.now(),

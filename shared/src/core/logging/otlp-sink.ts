@@ -15,13 +15,23 @@ import type { OtlpDeviceSnapshot } from "./otlp-device";
 import { parseOtlpHeaders, validateOtlpEndpoint } from "./otlp-endpoint";
 import { redactLogEntry, redactSpanRecord, type RedactOptions } from "./redact";
 import type { OtlpIncludeMode } from "./settings";
-import { isAtLeast, type LogEntry, type LogLevel, type LogSink, type SpanRecord, type TraceSink } from "./types";
+import {
+	isAtLeast,
+	LOG_LEVELS,
+	type LogEntry,
+	type LogLevel,
+	type LogSink,
+	type SpanRecord,
+	type TraceSink,
+} from "./types";
 
 export const DEFAULT_OTLP_BATCH_SIZE = 200;
 export const DEFAULT_OTLP_FLUSH_INTERVAL_MS = 10_000;
 export const DEFAULT_OTLP_MAX_QUEUE_SIZE = 1_000;
 export const DEFAULT_OTLP_RETRY_BASE_MS = 1_000;
 export const DEFAULT_OTLP_RETRY_MAX_MS = 60_000;
+/** Storing serializes the whole queue, so a burst of records shares one write. */
+export const DEFAULT_OTLP_PERSIST_DELAY_MS = 1_000;
 
 /** Scope reserved for OTLP self-diagnostics; `OtlpSink` always ignores it to avoid send loops. */
 export const OTLP_INTERNAL_SCOPE = "logging.otlp";
@@ -118,7 +128,7 @@ function isPersistedLogEntry(value: unknown): value is LogEntry {
 	return (
 		typeof item["seq"] === "number" &&
 		typeof item["ts"] === "number" &&
-		typeof item["level"] === "string" &&
+		(LOG_LEVELS as readonly unknown[]).includes(item["level"]) &&
 		typeof item["scope"] === "string" &&
 		typeof item["message"] === "string"
 	);
@@ -130,9 +140,13 @@ function isPersistedSpanRecord(value: unknown): value is SpanRecord {
 	return (
 		typeof item["traceId"] === "string" &&
 		typeof item["spanId"] === "string" &&
+		typeof item["scope"] === "string" &&
 		typeof item["name"] === "string" &&
+		typeof item["kind"] === "string" &&
 		typeof item["startTs"] === "number" &&
-		typeof item["endTs"] === "number"
+		typeof item["endTs"] === "number" &&
+		typeof item["status"] === "object" &&
+		item["status"] !== null
 	);
 }
 
@@ -175,7 +189,10 @@ export class OtlpSink implements LogSink, TraceSink {
 
 	private cancelFlushTimer: (() => void) | null = null;
 	private cancelRetryTimer: (() => void) | null = null;
-	private inFlight: Promise<void> | null = null;
+	private cancelPersistTimer: (() => void) | null = null;
+	/** At most one drain runs; it loops until the queue is empty, so later flushes join it. */
+	private draining = false;
+	private drainRun: Promise<void> = Promise.resolve();
 	private disposed = false;
 	private statusSnapshot: OtlpSinkStatus;
 
@@ -239,9 +256,7 @@ export class OtlpSink implements LogSink, TraceSink {
 		this.endpointError = null;
 		this.publishStatus();
 
-		if (this.pendingCount > 0 && this.cancelFlushTimer === null && this.cancelRetryTimer === null) {
-			this.armFlushTimer();
-		}
+		this.armFlushTimerIfIdle();
 	}
 
 	write(entry: LogEntry): void {
@@ -256,7 +271,7 @@ export class OtlpSink implements LogSink, TraceSink {
 		});
 		this.logQueue.push(redacted);
 		this.enforceQueueCap();
-		this.persistQueue();
+		this.schedulePersist();
 		this.onEnqueued();
 	}
 
@@ -271,28 +286,28 @@ export class OtlpSink implements LogSink, TraceSink {
 		});
 		this.spanQueue.push(redacted);
 		this.enforceQueueCap();
-		this.persistQueue();
+		this.schedulePersist();
 		this.onEnqueued();
 	}
 
 	flush(): Promise<void> {
-		this.cancelFlushTimer?.();
-		this.cancelFlushTimer = null;
-		this.cancelRetryTimer?.();
-		this.cancelRetryTimer = null;
+		this.storePendingWrites();
+		if (this.draining) return this.drainRun;
 
-		const run = (this.inFlight ?? Promise.resolve()).then(() => this.drain());
-		this.inFlight = run;
-		return run;
+		this.clearTimers();
+		this.draining = true;
+		this.drainRun = Promise.resolve().then(() => this.drain());
+		return this.drainRun;
 	}
 
 	async dispose(): Promise<void> {
 		if (this.disposed) return;
+		this.storePendingWrites();
 		this.clearTimers();
 		if (this.canAccept() && this.pendingCount > 0) {
 			await this.flush();
-		} else if (this.inFlight) {
-			await this.inFlight;
+		} else {
+			await this.drainRun;
 		}
 		this.disposed = true;
 		this.clearTimers();
@@ -391,13 +406,31 @@ export class OtlpSink implements LogSink, TraceSink {
 
 	private onEnqueued(): void {
 		this.publishStatus();
+		// A running drain picks the record up, and a pending retry must not be cut
+		// short: offline, every further record would otherwise send at once.
+		if (this.draining || this.cancelRetryTimer !== null) return;
 		if (this.pendingCount >= this.batchSize) {
 			void this.flush();
 			return;
 		}
-		if (this.cancelFlushTimer === null && this.cancelRetryTimer === null) {
-			this.armFlushTimer();
-		}
+		if (this.cancelFlushTimer === null) this.armFlushTimer();
+	}
+
+	private schedulePersist(): void {
+		this.cancelPersistTimer ??= this.schedule(() => {
+			this.persistQueue();
+			this.publishStatus();
+		}, DEFAULT_OTLP_PERSIST_DELAY_MS);
+	}
+
+	private storePendingWrites(): void {
+		if (this.cancelPersistTimer !== null) this.persistQueue();
+	}
+
+	/** Queued records always have a timer or a running drain behind them. */
+	private armFlushTimerIfIdle(): void {
+		if (!this.canAccept() || this.pendingCount === 0 || this.draining) return;
+		if (this.cancelFlushTimer === null && this.cancelRetryTimer === null) this.armFlushTimer();
 	}
 
 	private armFlushTimer(): void {
@@ -423,6 +456,15 @@ export class OtlpSink implements LogSink, TraceSink {
 	}
 
 	private async drain(): Promise<void> {
+		try {
+			await this.sendQueued();
+		} finally {
+			this.draining = false;
+			this.armFlushTimerIfIdle();
+		}
+	}
+
+	private async sendQueued(): Promise<void> {
 		while (this.canAccept() && this.pendingCount > 0) {
 			if (this.logQueue.length > 0) {
 				const batch = this.logQueue.slice(0, this.batchSize);
@@ -553,10 +595,13 @@ export class OtlpSink implements LogSink, TraceSink {
 		if (!stored) return;
 		this.logQueue = stored.logs.filter(isPersistedLogEntry);
 		this.spanQueue = stored.spans.filter(isPersistedSpanRecord);
+		this.droppedCount += stored.logs.length + stored.spans.length - this.pendingCount;
 		this.enforceQueueCap();
 	}
 
 	private persistQueue(): void {
+		this.cancelPersistTimer?.();
+		this.cancelPersistTimer = null;
 		for (let attempt = 0; attempt < 4; attempt++) {
 			try {
 				if (this.pendingCount === 0) {
