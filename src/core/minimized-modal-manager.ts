@@ -2,7 +2,8 @@ import {
 	ensureISOSuffix,
 	formatMsToHHMMSS,
 	formatMsToMMSS,
-	FrontmatterPatch,
+	frontmatterFields,
+	frontmatterOwnedChanges,
 	parseAsLocalDate,
 	toLocalISOString,
 } from "@real1ty/obsidian-plugins";
@@ -269,7 +270,7 @@ class MinimizedModalManagerClass {
 			if (Number.isFinite(numericBreak) && numericBreak > 0 && settings.breakProp) {
 				void this.bundle.fileRepository.automaticApplyFrontmatterPatch(
 					this.savedState.filePath,
-					FrontmatterPatch.fields({ [settings.breakProp]: numericBreak })
+					frontmatterFields({ [settings.breakProp]: numericBreak })
 				);
 			}
 		}
@@ -692,7 +693,7 @@ class MinimizedModalManagerClass {
 		try {
 			await this.bundle.fileRepository.applyFrontmatterPatch(
 				file.path,
-				FrontmatterPatch.owned([settings.startDateProp, settings.endDateProp, settings.allDayProp], (fm) => {
+				frontmatterOwnedChanges([settings.startDateProp, settings.endDateProp, settings.allDayProp], (fm) => {
 					fm[settings.startDateProp] = ensureISOSuffix(startIso);
 					fm[settings.endDateProp] = ensureISOSuffix(endIso);
 					if (settings.allDayProp && fm[settings.allDayProp]) {
@@ -865,7 +866,7 @@ class MinimizedModalManagerClass {
 			const previousTitle = getEventName(settings.titleProp, originalFrontmatter, filePath, settings.calendarTitleProp);
 			const draftTitle = formState.title && formState.title !== previousTitle ? formState.title : "";
 			const end = ensureISOSuffix(formatDateTimeForInput(now));
-			const patch = FrontmatterPatch.owned(
+			const patch = frontmatterOwnedChanges(
 				[settings.endDateProp, settings.breakProp, settings.titleProp].filter((key): key is string => Boolean(key)),
 				(fm) => {
 					fm[settings.endDateProp] = end;

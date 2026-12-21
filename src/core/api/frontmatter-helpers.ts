@@ -1,4 +1,9 @@
-import { ensureISOSuffix, FrontmatterPatch, toSafeString } from "@real1ty/obsidian-plugins";
+import {
+	ensureISOSuffix,
+	frontmatterOwnedChanges,
+	toSafeString,
+	type FrontmatterPatch,
+} from "@real1ty/obsidian-plugins";
 
 import type { Frontmatter } from "../../types";
 import { autoAssignCategories } from "../../utils/events/matching";
@@ -146,5 +151,5 @@ export function buildEditFrontmatterPatch(bundle: CalendarBundle, input: PrismaE
 			if (parsed) keys.add(parsed.key);
 		}
 	}
-	return FrontmatterPatch.owned(keys, (fm) => patchEditFrontmatter(fm, settings, bundle, supplied));
+	return frontmatterOwnedChanges(keys, (fm) => patchEditFrontmatter(fm, settings, bundle, supplied));
 }

@@ -1,4 +1,4 @@
-import { FrontmatterPatch, parseIntoList, serializeFrontmatterValue } from "@real1ty/obsidian-plugins";
+import { frontmatterFormChanges, parseIntoList, serializeFrontmatterValue } from "@real1ty/obsidian-plugins";
 import { openConfirmation, showReactModal } from "@real1ty/obsidian-plugins-react";
 import type { App } from "obsidian";
 
@@ -359,7 +359,7 @@ async function handleEditSubmit(
 		return false;
 	}
 
-	const patch = FrontmatterPatch.fromForm(baselineFrontmatter, saveData.preservedFrontmatter);
+	const patch = frontmatterFormChanges(baselineFrontmatter, saveData.preservedFrontmatter);
 	const updateData: UpdateEventData = {
 		...saveData,
 		filePath: saveData.filePath,

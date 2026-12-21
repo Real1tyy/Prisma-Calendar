@@ -1,6 +1,7 @@
 import {
+	applyFrontmatterPatch,
 	deepEqualJsonLike,
-	FrontmatterPatch,
+	frontmatterFields,
 	isDuplicateFrontmatterKeyError,
 	isFolderNote,
 	OPEN_SYNC_GATE,
@@ -10,6 +11,7 @@ import {
 	waitForFileCache,
 	type FrontmatterDiff,
 	type FrontmatterIntegrityStats,
+	type FrontmatterPatch,
 	type FrontmatterRepo,
 	type SpanHandle,
 	type SyncGate,
@@ -244,11 +246,11 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 	}
 
 	async applyFrontmatterPatch(filePath: string, patch: FrontmatterPatch): Promise<FrontmatterPatch> {
-		let inverse = FrontmatterPatch.fields({});
+		let inverse = frontmatterFields({});
 		await this.writeFrontmatter(
 			filePath,
 			(fm) => {
-				inverse = patch.applyTo(fm);
+				inverse = applyFrontmatterPatch(patch, fm);
 			},
 			{ skipCachedCheck: true }
 		);
@@ -257,7 +259,7 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 
 	async automaticApplyFrontmatterPatch(filePath: string, patch: FrontmatterPatch): Promise<void> {
 		await this.automaticWriteFrontmatter(filePath, (fm) => {
-			patch.applyTo(fm);
+			applyFrontmatterPatch(patch, fm);
 		});
 	}
 

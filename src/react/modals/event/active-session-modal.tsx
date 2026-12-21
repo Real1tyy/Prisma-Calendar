@@ -2,7 +2,7 @@ import {
 	ensureISOSuffix,
 	extractContentAfterFrontmatter,
 	formatMsToHHMMSS,
-	FrontmatterPatch,
+	frontmatterOwnedChanges,
 	toLocalISOString,
 } from "@real1ty/obsidian-plugins";
 import {
@@ -181,7 +181,7 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 				if (autoCategories.length > 0) {
 					await bundle.fileRepository.applyFrontmatterPatch(
 						resolvedPath,
-						FrontmatterPatch.owned([categoryProp], (fm) => {
+						frontmatterOwnedChanges([categoryProp], (fm) => {
 							fillEmptyCategories(fm, categoryProp, autoCategories);
 						})
 					);
