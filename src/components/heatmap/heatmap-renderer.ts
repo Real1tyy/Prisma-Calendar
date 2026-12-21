@@ -1,5 +1,7 @@
+import { schemaDefaults } from "@real1ty/obsidian-plugins";
 import { SVG, type Svg } from "@svgdotjs/svg.js";
 import { DateTime } from "luxon";
+import { z } from "zod";
 
 import { cls, tid } from "../../constants";
 import type { CalendarEvent } from "../../types/calendar";
@@ -22,12 +24,13 @@ export interface HeatmapGridCell {
 	element: SVGRectElement;
 }
 
-export interface HeatmapGrid {
-	cells: HeatmapGridCell[];
-	lookup: Map<string, HeatmapGridCell>;
-	maxRow: number;
-	maxCol: number;
-}
+export const HeatmapGridSchema = z.object({
+	cells: z.array(z.custom<HeatmapGridCell>()),
+	lookup: z.map(z.string(), z.custom<HeatmapGridCell>()),
+	maxRow: z.number(),
+	maxCol: z.number(),
+});
+export type HeatmapGrid = z.infer<typeof HeatmapGridSchema>;
 
 const DAYS_PER_WEEK = 7;
 
@@ -228,8 +231,7 @@ function renderYearly(container: HTMLElement, dataset: HeatmapDataset, options: 
 
 function renderMonthly(container: HTMLElement, dataset: HeatmapDataset, options: HeatmapRenderOptions): HeatmapGrid {
 	const { year, month, firstDayOfWeek, categoryColor, onDayClick } = options;
-	const emptyGrid: HeatmapGrid = { cells: [], lookup: new Map(), maxRow: 0, maxCol: 0 };
-	if (!month) return emptyGrid;
+	if (!month) return schemaDefaults(HeatmapGridSchema);
 
 	const cellSize = CELL_SIZE_MONTHLY;
 	const gap = CELL_GAP_MONTHLY;

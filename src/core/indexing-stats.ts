@@ -2,8 +2,10 @@ import {
 	classifyDateLikeString,
 	optionalDateTimeTransform,
 	optionalDateTransform,
+	schemaDefaults,
 	truncateText,
 } from "@real1ty/obsidian-plugins";
+import { z } from "zod";
 
 import type { Frontmatter, SingleCalendarConfig } from "../types";
 
@@ -14,7 +16,13 @@ import type { Frontmatter, SingleCalendarConfig } from "../types";
  */
 export type IndexedRowKind = "timed" | "allDay" | "untracked" | "dropped";
 
-export type DropReasonCategory = "unparseable-date" | "unmapped-date-prop" | "trailing-space-key";
+const DropReasonCountsSchema = z.object({
+	"unparseable-date": z.number(),
+	"unmapped-date-prop": z.number(),
+	"trailing-space-key": z.number(),
+});
+
+export type DropReasonCategory = keyof z.infer<typeof DropReasonCountsSchema>;
 
 export interface RowClassification {
 	kind: IndexedRowKind;
@@ -23,14 +31,15 @@ export interface RowClassification {
 	reasonCategory?: DropReasonCategory;
 }
 
-export interface IndexingTally {
-	total: number;
-	timed: number;
-	allDay: number;
-	untracked: number;
-	dropped: number;
-	dropReasons: Record<DropReasonCategory, number>;
-}
+export const IndexingTallySchema = z.object({
+	total: z.number(),
+	timed: z.number(),
+	allDay: z.number(),
+	untracked: z.number(),
+	dropped: z.number(),
+	dropReasons: DropReasonCountsSchema,
+});
+export type IndexingTally = z.infer<typeof IndexingTallySchema>;
 
 const MAX_VALUE_PREVIEW = 40;
 
@@ -129,10 +138,6 @@ export function classifyDropReason(frontmatter: Frontmatter, settings: SingleCal
 	return classifyRow(frontmatter, settings).reason ?? null;
 }
 
-function emptyDropReasons(): Record<DropReasonCategory, number> {
-	return { "unparseable-date": 0, "unmapped-date-prop": 0, "trailing-space-key": 0 };
-}
-
 /**
  * Tallies how a set of indexed rows resolved. Operates on the in-memory row
  * frontmatter — no disk reads, no parser dependency — so it is cheap enough to
@@ -142,14 +147,7 @@ export function tallyIndexedRows(
 	rows: ReadonlyArray<{ data: Frontmatter }>,
 	settings: SingleCalendarConfig
 ): IndexingTally {
-	const tally: IndexingTally = {
-		total: rows.length,
-		timed: 0,
-		allDay: 0,
-		untracked: 0,
-		dropped: 0,
-		dropReasons: emptyDropReasons(),
-	};
+	const tally: IndexingTally = { ...schemaDefaults(IndexingTallySchema), total: rows.length };
 
 	for (const row of rows) {
 		const classification = classifyRow(row.data, settings);

@@ -8,8 +8,6 @@ import type { CalendarBundle } from "../../core/calendar-bundle";
 import type CustomCalendarPlugin from "../../main";
 import { PrismaViewApp, type PrismaViewRef } from "./prisma-view-app";
 
-export type { PrismaViewRef } from "./prisma-view-app";
-
 export function registerPrismaReactView(
 	plugin: CustomCalendarPlugin,
 	bundle: CalendarBundle,

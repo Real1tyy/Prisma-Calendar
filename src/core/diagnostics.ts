@@ -7,6 +7,7 @@ import {
 	describeDebugEnvironment,
 	formatDoctorReport,
 	HealthCheckRegistry,
+	schemaDefaults,
 	type HealthCheck,
 } from "@real1ty/obsidian-plugins";
 import type { App } from "obsidian";
@@ -19,7 +20,7 @@ import {
 	buildFrontmatterIntegrityCheck,
 	EMPTY_INTEGRITY_STATS,
 } from "./frontmatter-integrity-reporting";
-import type { IndexingTally } from "./indexing-stats";
+import { IndexingTallySchema, type DropReasonCategory, type IndexingTally } from "./indexing-stats";
 
 /** Display name the debug bundle's header is titled with. */
 const PLUGIN_DISPLAY_NAME = "Prisma Calendar";
@@ -73,14 +74,7 @@ export function vaultPath(app: App): string | undefined {
 
 function totalTally(plugin: CustomCalendarPlugin): IndexingTally | null {
 	if (plugin.calendarBundles.length === 0) return null;
-	const total: IndexingTally = {
-		total: 0,
-		timed: 0,
-		allDay: 0,
-		untracked: 0,
-		dropped: 0,
-		dropReasons: { "unparseable-date": 0, "unmapped-date-prop": 0, "trailing-space-key": 0 },
-	};
+	const total = schemaDefaults(IndexingTallySchema);
 	for (const bundle of plugin.calendarBundles) {
 		const tally = bundle.getIndexingTally();
 		total.total += tally.total;
@@ -89,7 +83,7 @@ function totalTally(plugin: CustomCalendarPlugin): IndexingTally | null {
 		total.untracked += tally.untracked;
 		total.dropped += tally.dropped;
 		for (const [reason, count] of Object.entries(tally.dropReasons)) {
-			total.dropReasons[reason as keyof IndexingTally["dropReasons"]] += count;
+			total.dropReasons[reason as DropReasonCategory] += count;
 		}
 	}
 	return total;

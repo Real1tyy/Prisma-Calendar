@@ -1,4 +1,9 @@
-import { parseFrontmatterRecord, serializeFrontmatterValue, toLocalISOString } from "@real1ty/obsidian-plugins";
+import {
+	parseFrontmatterRecord,
+	schemaDefaults,
+	serializeFrontmatterValue,
+	toLocalISOString,
+} from "@real1ty/obsidian-plugins";
 import { useFocusOnMount, useHandleKeyDown, useSettingsFields, useZodForm } from "@real1ty/obsidian-plugins-react";
 import { Notice } from "obsidian";
 import { memo, useCallback, useMemo, useRef, useState, type RefObject } from "react";
@@ -7,6 +12,7 @@ import { useController, useWatch, type UseFormReturn } from "react-hook-form";
 import {
 	applyPresetToState,
 	createDefaultState,
+	EventFormMetadataSchema,
 	EventFormStateSchema,
 	type CustomPropertyEntry,
 	type EventFormState,
@@ -106,13 +112,9 @@ export const EventForm = memo(function EventForm({
 	const [contentDirty, setContentDirty] = useState(initialContentDirty);
 	const [contentChangedOnDisk, setContentChangedOnDisk] = useState(initialContentChangedOnDisk);
 
-	const [metadataValues, setMetadataValues] = useState<Record<string, unknown>>(() => ({
-		location: initialState?.location ?? "",
-		icon: initialState?.icon ?? "",
-		breakMinutes: initialState?.breakMinutes ?? "",
-		markAsDone: initialState?.markAsDone ?? false,
-		skip: initialState?.skip ?? false,
-	}));
+	const [metadataValues, setMetadataValues] = useState<Record<string, unknown>>(() =>
+		EventFormMetadataSchema.parse(initialState ?? {})
+	);
 
 	const categoriesApi = useEventFormCategories({
 		bundle,
@@ -182,13 +184,7 @@ export const EventForm = memo(function EventForm({
 	const handleClear = useCallback(() => {
 		const defaults = createDefaultState();
 		form.reset(defaults);
-		setMetadataValues({
-			location: "",
-			icon: "",
-			breakMinutes: "",
-			markAsDone: false,
-			skip: false,
-		});
+		setMetadataValues(schemaDefaults(EventFormMetadataSchema));
 		setSuppressAutoCategories(false);
 		setContentDirty(false);
 		setContentChangedOnDisk(false);
@@ -230,13 +226,7 @@ export const EventForm = memo(function EventForm({
 				customPropertiesDisplay: nextDisplay,
 				customPropertiesOther: nextOther,
 			});
-			setMetadataValues({
-				location: updated.location,
-				icon: updated.icon,
-				breakMinutes: updated.breakMinutes,
-				markAsDone: updated.markAsDone,
-				skip: updated.skip,
-			});
+			setMetadataValues(EventFormMetadataSchema.parse(updated));
 
 			if (preset.categories !== undefined) {
 				setSuppressAutoCategories(true);

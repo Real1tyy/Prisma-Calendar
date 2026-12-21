@@ -1,3 +1,6 @@
+import { schemaDefaults } from "@real1ty/obsidian-plugins";
+import { z } from "zod";
+
 import type { IntegrationDeletionTombstone } from "../../../types/integrations";
 import { IntegrationDeletionIndex } from "../deleted-event-tombstones";
 import type { CalDAVFetchedEvent } from "./client";
@@ -23,20 +26,23 @@ export type SyncPlanAction =
 	| { kind: "skip-filtered"; uid: string }
 	| { kind: "skip-user-deleted"; uid: string };
 
+export const SyncPlanSummarySchema = z.object({
+	create: z.number(),
+	/** Includes adoptions — they are applied as updates. */
+	update: z.number(),
+	/** Includes tracked events the filter now excludes. */
+	delete: z.number(),
+	skipUnchanged: z.number(),
+	skipMissingUid: z.number(),
+	skipTombstoneUntracked: z.number(),
+	skipForeignUid: z.number(),
+	skipFiltered: z.number(),
+});
+export type SyncPlanSummary = z.infer<typeof SyncPlanSummarySchema>;
+
 export interface SyncPlan {
 	actions: SyncPlanAction[];
-	summary: {
-		create: number;
-		/** Includes adoptions — they are applied as updates. */
-		update: number;
-		/** Includes tracked events the filter now excludes. */
-		delete: number;
-		skipUnchanged: number;
-		skipMissingUid: number;
-		skipTombstoneUntracked: number;
-		skipForeignUid: number;
-		skipFiltered: number;
-	};
+	summary: SyncPlanSummary;
 }
 
 export interface PlanInputs {
@@ -213,16 +219,7 @@ export function computeCaldavSyncPlan(inputs: PlanInputs): SyncPlan {
 		}
 	}
 
-	const summary = {
-		create: 0,
-		update: 0,
-		delete: 0,
-		skipUnchanged: 0,
-		skipMissingUid: 0,
-		skipTombstoneUntracked: 0,
-		skipForeignUid: 0,
-		skipFiltered: 0,
-	};
+	const summary = schemaDefaults(SyncPlanSummarySchema);
 	for (const action of actions) {
 		if (action.kind === "create") summary.create++;
 		// An adoption is applied as an update and counted as one.

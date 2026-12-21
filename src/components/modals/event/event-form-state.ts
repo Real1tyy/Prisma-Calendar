@@ -32,6 +32,9 @@ export const CustomPropertyEntrySchema = z.object({
 });
 export type CustomPropertyEntry = z.infer<typeof CustomPropertyEntrySchema>;
 
+export const EventFormMetadataSchema = EventEditableFormFieldsSchema.omit({ notifyBefore: true });
+export type EventFormMetadata = z.infer<typeof EventFormMetadataSchema>;
+
 export const EventFormStateSchema = z
 	.object({
 		title: z.string().default(""),
@@ -50,7 +53,7 @@ export const EventFormStateSchema = z
 		customPropertiesOther: z.array(CustomPropertyEntrySchema).default([]),
 		content: z.string().default(""),
 	})
-	.extend(EventEditableFormFieldsSchema.omit({ notifyBefore: true }).shape);
+	.extend(EventFormMetadataSchema.shape);
 
 export type EventFormState = z.infer<typeof EventFormStateSchema>;
 

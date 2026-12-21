@@ -16,6 +16,7 @@ import {
 import { DateTime } from "luxon";
 import type { App, WorkspaceLeaf } from "obsidian";
 import { createElement, memo, useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { z } from "zod";
 
 import { CalendarComponent } from "../../components/calendar-view";
 import { cls, CSS_PREFIX } from "../../constants";
@@ -68,13 +69,14 @@ const TABS_BEFORE_NEW_TAB_TRACKING: readonly string[] = [
 	"heatmap-monthly-stats",
 ];
 
-export interface PrismaViewRef {
-	calendarComponent: CalendarComponent | null;
-	tabbedHandle: TabbedContainerHandle | null;
-	pageHeaderHandle: PageHeaderHandle | null;
-	capacityIndicatorHandle: CapacityIndicatorHandle | null;
-	viewConfig: { displayText: string } | null;
-}
+export const PrismaViewRefSchema = z.object({
+	calendarComponent: z.custom<CalendarComponent>().nullable(),
+	tabbedHandle: z.custom<TabbedContainerHandle>().nullable(),
+	pageHeaderHandle: z.custom<PageHeaderHandle>().nullable(),
+	capacityIndicatorHandle: z.custom<CapacityIndicatorHandle>().nullable(),
+	viewConfig: z.object({ displayText: z.string() }).nullable(),
+});
+export type PrismaViewRef = z.infer<typeof PrismaViewRefSchema>;
 
 interface PrismaViewAppProps {
 	plugin: CustomCalendarPlugin;

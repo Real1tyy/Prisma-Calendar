@@ -1,6 +1,7 @@
 import {
 	activateView,
 	intoDate,
+	schemaDefaults,
 	TemplaterService,
 	type Command,
 	type HistoryStack,
@@ -11,7 +12,8 @@ import { distinctUntilChanged, filter, firstValueFrom, type Subscription } from 
 
 import { getCalendarViewType, tid } from "../constants";
 import type CustomCalendarPlugin from "../main";
-import { registerPrismaReactView, type PrismaViewRef } from "../react/views/register-prisma-view";
+import { PrismaViewRefSchema } from "../react/views/prisma-view-app";
+import { registerPrismaReactView } from "../react/views/register-prisma-view";
 import { registerUntrackedSidebarTab } from "../react/views/untracked-events-sidebar";
 import type { PrismaCalendarSettingsStore } from "../types";
 import type { CreateEventData, UpdateEventData } from "../types/event-boundaries";
@@ -108,13 +110,7 @@ export class CalendarBundle {
 	private destroyed = false;
 	private initPromise: Promise<void> | null = null;
 	private readonly subscriptions: Subscription[] = [];
-	public readonly viewRef: PrismaViewRef = {
-		calendarComponent: null,
-		tabbedHandle: null,
-		pageHeaderHandle: null,
-		capacityIndicatorHandle: null,
-		viewConfig: null,
-	};
+	public readonly viewRef = schemaDefaults(PrismaViewRefSchema);
 
 	constructor(
 		public readonly plugin: CustomCalendarPlugin,
