@@ -3,7 +3,7 @@ import { runProgressively, type RunProgress } from "@real1ty/obsidian-plugins";
 import { BehaviorSubject } from "rxjs";
 
 import type { FCPrismaEventInput } from "../../types/calendar";
-import { diffEvents, eventFingerprint } from "../../utils/events/diff";
+import { diffEvents, eventFingerprint, findRenderDrift } from "../../utils/events/diff";
 import { addEventsInBulk, eventIdsIn, removeEventsInBulk } from "./bulk-events";
 
 /** Up to this many new tiles draw too fast for filling in gradually to help. */
@@ -136,17 +136,18 @@ export class EventFeed {
 	}
 
 	/**
-	 * FullCalendar adds and removes events of its own when one is dragged between
-	 * two calendars. Such a stray is redrawn or erased; a missing event is drawn again.
+	 * FullCalendar adds and removes events of its own: when one is dragged between
+	 * two calendars, and when a drop merges back the copy taken at drag start. Such a
+	 * stray or second copy is redrawn or erased; a missing event is drawn again.
 	 */
 	private reconcile(): void {
 		const present = eventIdsIn(this.calendar);
+		const { stray, duplicated } = findRenderDrift(present, this.drawn);
+		const presentIds = new Set(present);
 		for (const id of [...this.drawn.keys()]) {
-			if (!present.has(id)) this.drawn.delete(id);
+			if (!presentIds.has(id)) this.drawn.delete(id);
 		}
-		for (const id of present) {
-			if (!this.drawn.has(id)) this.drawn.set(id, OUTDATED);
-		}
+		for (const id of [...stray, ...duplicated]) this.drawn.set(id, OUTDATED);
 	}
 
 	private erase(ids: readonly string[]): void {

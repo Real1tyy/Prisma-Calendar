@@ -50,8 +50,8 @@ export function removeEventsInBulk(calendar: Calendar, ids: ReadonlySet<string>)
 	});
 }
 
-/** The ids of every event the calendar holds, whoever put it there. */
-export function eventIdsIn(calendar: Calendar): Set<string> {
+/** The id of every event the calendar holds, whoever put it there; repeated when it holds copies. */
+export function eventIdsIn(calendar: Calendar): string[] {
 	const impl = calendar as unknown as CalendarImpl;
-	return new Set(Object.values(impl.getCurrentData().eventStore.defs).map((def) => def.publicId));
+	return Object.values(impl.getCurrentData().eventStore.defs).map((def) => def.publicId);
 }

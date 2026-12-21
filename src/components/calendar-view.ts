@@ -231,6 +231,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private isRefreshingEvents = false;
 	private calendarIconCache: Map<string, string | undefined> = new Map();
 	private pendingRefreshRequest = false;
+	private refreshDeferredByInteraction = false;
 	private stickyOffsetsRafId: number | null = null;
 	/** Pre-indexed map of date string → unique event colors, built during buildCalendarEvents(). */
 	private colorDotIndex = new Map<string, Set<string>>();
@@ -660,6 +661,8 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.dragGuards?.dispose();
 		this.dragGuards = installDragGuards(this.calendar, container);
 		this.mountEventFeed(this.calendar);
+		this.calendar.on("eventDragStop", this.flushRefreshDeferredByInteraction);
+		this.calendar.on("eventResizeStop", this.flushRefreshDeferredByInteraction);
 		this.calendar.render();
 
 		this.batchSelectionManager = new BatchSelectionManager(this.app, this.calendar, this.bundle);
@@ -793,11 +796,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	}
 
 	private mountEventFeed(calendar: Calendar): void {
-		const feed = new EventFeed(calendar, {
-			// Tiles arriving mid-drag would move the days under the pointer. A drag that
-			// paged to another range is the exception: that range starts out empty.
-			isPaused: () => this.isEventInteractionActive() && !this.dragNavigatedInterval,
-		});
+		const feed = new EventFeed(calendar, { isPaused: () => this.holdsEventsStill() });
 		this.eventFeed = feed;
 
 		this.register(mountEventLoadProgress(this.rootEl, feed, this.app));
@@ -1657,6 +1656,32 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		}
 	}
 
+	/**
+	 * FullCalendar snapshots the dragged event at drag start and merges that snapshot
+	 * back on drop, so a sync that replaces or removes that event mid-drag leaves a
+	 * ghost copy of it. Syncs therefore wait for the drag's end. One that paged to
+	 * another range still draws, and is replayed so the feed absorbs what the drop merged.
+	 */
+	private deferSyncDuringInteraction(): boolean {
+		if (!this.isEventInteractionActive()) return false;
+		this.refreshDeferredByInteraction = true;
+		return this.holdsEventsStill();
+	}
+
+	/**
+	 * Tiles changing mid-drag would move the days under the pointer. A drag that
+	 * paged to another range is the exception: that range starts out empty.
+	 */
+	private holdsEventsStill(): boolean {
+		return this.isEventInteractionActive() && !this.dragNavigatedInterval;
+	}
+
+	private flushRefreshDeferredByInteraction = (): void => {
+		if (!this.refreshDeferredByInteraction) return;
+		this.refreshDeferredByInteraction = false;
+		this.scheduleRefreshEvents();
+	};
+
 	private async refreshEvents(): Promise<void> {
 		const feed = this.eventFeed;
 		if (!this.calendar || !feed || !this.isIndexingComplete) {
@@ -1676,10 +1701,13 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			if (!signal.aborted) {
 				// Every day's dots at once: they outline a range whose tiles are still loading.
 				this.updateColorDots();
-				hasRedrawn = await feed.sync(calendarEvents, signal, {
-					onCleared: () => scroll.settle(),
-					onBatch: () => scroll.restore(),
-				});
+				// Checked after the build: a drag can begin while it awaits.
+				if (!this.deferSyncDuringInteraction()) {
+					hasRedrawn = await feed.sync(calendarEvents, signal, {
+						onCleared: () => scroll.settle(),
+						onBatch: () => scroll.restore(),
+					});
+				}
 			}
 		} catch (error) {
 			console.error("[CalendarView] Error refreshing calendar events:", error);
@@ -1951,6 +1979,10 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 		const filePath = getFilePath(event);
 		if (filePath) this.bundle.eventStore.invalidate(filePath);
+		// The store may never have held this event (a ghost FullCalendar re-inserted
+		// on a drop), so invalidating changes nothing and fires no refresh. Refresh
+		// anyway: the event feed's reconciliation is what removes it from the grid.
+		this.scheduleRefreshEvents();
 		new Notice("This event no longer exists — removing it from the calendar.");
 		return true;
 	}

@@ -97,3 +97,30 @@ export function diffEvents(previous: Map<string, string>, next: FCPrismaEventInp
 
 	return { added, removed, changed };
 }
+
+export interface RenderDrift {
+	/** Rendered ids the calendar should not hold at all. */
+	stray: string[];
+	/** Expected ids the calendar holds more than once. */
+	duplicated: string[];
+}
+
+/**
+ * Compares what FullCalendar actually holds against what the incremental diff
+ * believes it rendered. They drift apart when FullCalendar re-inserts an event on
+ * its own — a drop merges the event store snapshot taken at drag start, so an
+ * event a refresh removed mid-drag comes back as a ghost no later diff knows about.
+ */
+export function findRenderDrift(renderedIds: readonly string[], expected: ReadonlyMap<string, string>): RenderDrift {
+	const seen = new Set<string>();
+	const stray = new Set<string>();
+	const duplicated = new Set<string>();
+
+	for (const id of renderedIds) {
+		if (!expected.has(id)) stray.add(id);
+		else if (seen.has(id)) duplicated.add(id);
+		seen.add(id);
+	}
+
+	return { stray: [...stray], duplicated: [...duplicated] };
+}
