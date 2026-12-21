@@ -152,6 +152,26 @@ export const PrismaExportCalendarICSResultSchema = z.object({
 
 export type PrismaExportCalendarICSResult = z.infer<typeof PrismaExportCalendarICSResultSchema>;
 
+export const PrismaImportCalendarICSInputSchema = z.object({
+	calendarId: z.string().optional(),
+	filePath: z.string().optional(),
+	content: z.string().optional(),
+	timezone: z.string().optional(),
+	filterExpression: z.string().optional(),
+});
+
+export type PrismaImportCalendarICSInput = z.infer<typeof PrismaImportCalendarICSInputSchema>;
+
+export const PrismaImportCalendarICSResultSchema = z.object({
+	success: z.boolean(),
+	imported: z.number(),
+	failed: z.number(),
+	skipped: z.number(),
+	error: z.string().nullable(),
+});
+
+export type PrismaImportCalendarICSResult = z.infer<typeof PrismaImportCalendarICSResultSchema>;
+
 // ─── Modal-trigger Inputs ───────────────────────────────────────────
 
 export const PrismaActivateInputSchema = z.object({

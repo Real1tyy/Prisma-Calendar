@@ -59,3 +59,42 @@ webbrowser.open(f"obsidian://prisma-calendar?{params}")
 ```
 
 When the script needs the result (`filePath`, `eventCount`, `error`), call `window.PrismaCalendar.exportCalendarICS` from inside Obsidian instead — a Templater or QuickAdd script, or a plugin.
+
+## `importCalendarICS(input)`
+
+Creates an event note for each event in an `.ics` file, exactly like the import window does. Events already in the calendar — from an earlier import, a CalDAV account or an ICS subscription, matched by their UID — are skipped, so running the same import twice never duplicates anything.
+
+**Input:** pass exactly one of `filePath` or `content`.
+
+| Property           | Type   | Required | Description                                                                                                        |
+| ------------------ | ------ | -------- | ------------------------------------------------------------------------------------------------------------------ |
+| `calendarId`       | string | no       | Target calendar ID                                                                                                 |
+| `filePath`         | string | one of   | Vault path of the `.ics` file, e.g. `Inbox/work.ics`                                                               |
+| `content`          | string | one of   | The `.ics` text itself                                                                                             |
+| `timezone`         | string | no       | IANA timezone the event times are converted to, e.g. `Europe/Athens`. Default: `UTC`                               |
+| `filterExpression` | string | no       | Import only events whose resulting frontmatter matches, using the same [expression syntax](../../organization/filtering.md) as the calendar's filter |
+
+**Returns:**
+
+| Property   | Type           | Description                                                                          |
+| ---------- | -------------- | ------------------------------------------------------------------------------------ |
+| `success`  | boolean        | `true` when every matching event was imported or already present                     |
+| `imported` | number         | Event notes created                                                                  |
+| `failed`   | number         | Events that could not be written (details in the console)                            |
+| `skipped`  | number         | Events already in the calendar                                                       |
+| `error`    | string \| null | Why the import did not run, or how many events failed                                |
+
+**Example:**
+
+```javascript
+const result = await window.PrismaCalendar.importCalendarICS({ filePath: "Inbox/work.ics", timezone: "Europe/Athens" });
+console.log(`${result.imported} imported, ${result.skipped} already there`);
+```
+
+**URL:**
+
+```
+obsidian://prisma-calendar?call=importCalendarICS&filePath=Inbox/work.ics
+```
+
+Use `filePath` from a URL: a whole `.ics` file in `content` makes a very long URL.

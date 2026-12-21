@@ -17,7 +17,7 @@ import {
 	makeEventVirtual,
 	moveEventToCalendar,
 } from "./event-crud";
-import { exportCalendarICS } from "./import-export";
+import { exportCalendarICS, importCalendarICS } from "./import-export";
 import { activateLicense } from "./license-activation";
 import {
 	addZettelIdToActiveNote,
@@ -46,6 +46,8 @@ import {
 	PrismaExportCalendarICSResultSchema,
 	PrismaFilePathInputSchema,
 	PrismaGetEventsInputSchema,
+	PrismaImportCalendarICSInputSchema,
+	PrismaImportCalendarICSResultSchema,
 	PrismaMakeRealInputSchema,
 	PrismaMakeVirtualInputSchema,
 	PrismaMoveEventInputSchema,
@@ -312,6 +314,13 @@ export function buildActions(plugin: CustomCalendarPlugin): ActionDefMap {
 			input: PrismaExportCalendarICSInputSchema.optional(),
 			output: PrismaExportCalendarICSResultSchema,
 			handler: async (input) => await exportCalendarICS(plugin, input),
+		}),
+		importCalendarICS: defineAction({
+			description:
+				"Import events from an .ics file into the calendar, with no window. Pass exactly one of filePath (a vault path) or content (the .ics text). Events whose UID is already in the calendar are skipped. Returns the imported, failed and skipped counts, and an error message when the import could not run or some events failed.",
+			input: PrismaImportCalendarICSInputSchema,
+			output: PrismaImportCalendarICSResultSchema,
+			handler: async (input) => await importCalendarICS(plugin, input),
 		}),
 
 		// ── Settings ────────────────────────────────────────

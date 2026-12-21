@@ -32,7 +32,7 @@ The API is available on `window.PrismaCalendar` when Prisma Calendar is loaded a
 - Batch-process multiple events in a single undoable operation
 - Clone or move events with time offsets
 - Get calendar statistics for dashboards and reports
-- Export a calendar to `.ics` on a schedule, with no window to click through
+- Export a calendar to `.ics`, or import one, on a schedule, with no window to click through
 - Integrate with other plugins (e.g., Dataview, QuickAdd, Templater)
 - Automate workflows via URL protocol from external apps
 - Send natural-language AI queries and receive structured JSON responses
@@ -115,7 +115,7 @@ obsidian://prisma-calendar?call=getStatistics&date=2026-02-24&interval=week&mode
 
 ### Available URL actions
 
-The following actions are URL-accessible: `openCreateEventModal`, `openEditActiveNoteModal`, `createUntrackedEvent`, `createEvent`, `editEvent`, `deleteEvent`, `convertFileToEvent`, `addZettelIdToActiveNote`, `duplicateCurrentEvent`, `navigateToDate`, `markAsDone`, `markAsUndone`, `toggleSkip`, `cloneEvent`, `moveEvent`, `refreshCalendar`, `getStatistics`, `exportCalendarICS`, and `aiQuery`. The parameters match the corresponding JavaScript API — see the method documentation in each sub-page.
+The following actions are URL-accessible: `openCreateEventModal`, `openEditActiveNoteModal`, `createUntrackedEvent`, `createEvent`, `editEvent`, `deleteEvent`, `convertFileToEvent`, `addZettelIdToActiveNote`, `duplicateCurrentEvent`, `navigateToDate`, `markAsDone`, `markAsUndone`, `toggleSkip`, `cloneEvent`, `moveEvent`, `refreshCalendar`, `getStatistics`, `exportCalendarICS`, `importCalendarICS`, and `aiQuery`. The parameters match the corresponding JavaScript API — see the method documentation in each sub-page.
 
 Read operations (`getEvents`, `getAllEvents`, `getEventByPath`, etc.), settings operations (`getSettings`, `updateSettings`), and batch operations are window-API-only since they return data or accept complex objects that don't serialize well to URL query params.
 

@@ -1249,6 +1249,20 @@ export type PrismaCalendarGetUntrackedEventsOutput = {
 	type: "timed" | "allDay" | "untracked";
 	virtualKind: string;
 }[];
+export interface PrismaCalendarImportCalendarICSInput {
+	calendarId?: string;
+	content?: string;
+	filePath?: string;
+	filterExpression?: string;
+	timezone?: string;
+}
+export interface PrismaCalendarImportCalendarICSOutput {
+	error: string | null;
+	failed: number;
+	imported: number;
+	skipped: number;
+	success: boolean;
+}
 export type PrismaCalendarIsProOutput = boolean;
 export type PrismaCalendarListCalendarsOutput = {
 	calendarId: string;
@@ -2281,6 +2295,7 @@ export interface PrismaCalendarApi {
 	getSettings(input: PrismaCalendarGetSettingsInput): Promise<PrismaCalendarGetSettingsOutput>;
 	getStatistics(input: PrismaCalendarGetStatisticsInput): Promise<PrismaCalendarGetStatisticsOutput>;
 	getUntrackedEvents(input: PrismaCalendarGetUntrackedEventsInput): Promise<PrismaCalendarGetUntrackedEventsOutput>;
+	importCalendarICS(input: PrismaCalendarImportCalendarICSInput): Promise<PrismaCalendarImportCalendarICSOutput>;
 	isPro(): Promise<PrismaCalendarIsProOutput>;
 	listCalendars(): Promise<PrismaCalendarListCalendarsOutput>;
 	makeEventReal(input: PrismaCalendarMakeEventRealInput): Promise<PrismaCalendarMakeEventRealOutput>;
