@@ -9,6 +9,12 @@
  * or async — see docs/decisions/2026-05-15-external-apis-shared-emission.md.
  */
 
+export interface NotesManipulatorActivateInput {
+	/**
+	 * Licence key from the purchase email.
+	 */
+	key: string;
+}
 export interface NotesManipulatorExecutePresetInput {
 	/**
 	 * User-visible preset name. Matched case-sensitively against every preset list.
@@ -58,6 +64,7 @@ export type NotesManipulatorRedoOutput = boolean;
  */
 export type NotesManipulatorUndoOutput = boolean;
 export interface NotesManipulatorApi {
+	activate(input: NotesManipulatorActivateInput): Promise<void>;
 	executePreset(input: NotesManipulatorExecutePresetInput): Promise<NotesManipulatorExecutePresetOutput>;
 	listPresets(): Promise<NotesManipulatorListPresetsOutput>;
 	redo(): Promise<NotesManipulatorRedoOutput>;
