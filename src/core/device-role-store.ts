@@ -26,7 +26,7 @@ export class DeviceRoleStore {
 		this.kv = new LocalKV<boolean>({
 			namespace: NAMESPACE,
 			schema: ReadOnlySchema,
-			...(backend ? { backend } : {}),
+			backend,
 		});
 	}
 

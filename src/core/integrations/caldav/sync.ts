@@ -51,7 +51,7 @@ export class CalDAVSyncService extends BaseSyncService<CalDAVSyncResult> {
 		this.syncStateKV = new LocalKV<CalDAVCalendarSyncState>({
 			namespace: CALDAV_SYNC_STATE_NAMESPACE,
 			schema: CalDAVCalendarSyncStateSchema,
-			...(options.syncTokenBackend && { backend: options.syncTokenBackend }),
+			backend: options.syncTokenBackend,
 		});
 	}
 

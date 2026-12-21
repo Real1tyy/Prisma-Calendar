@@ -14,16 +14,19 @@ import {
 	formatLocaleMonthDay,
 	formatLocaleYearMonth,
 	IconEvaluator,
+	LocalKV,
 	MountableComponent,
 	parseDateInputValue,
 	perf,
 	roundToNearestHour,
 	toLocalISOString,
+	vaultStorage,
 } from "@real1ty/obsidian-plugins";
 import { renderReactInHost, renderReactInline } from "@real1ty/obsidian-plugins-react";
 import { Component, Menu, Notice, Platform, setIcon, TFile, type App, type WorkspaceLeaf } from "obsidian";
 import { createElement } from "react";
 import { BehaviorSubject } from "rxjs";
+import { z } from "zod";
 
 import {
 	addCls,
@@ -216,6 +219,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private viewsExpanded = false;
 	/** Mobile: is the Nav row (Today, Now, the date) revealed? Remembered per vault; survives collapsing the header. */
 	private navExpanded = false;
+	private readonly navRowMemory: LocalKV<boolean>;
 	private allDayMode: AllDayMode = DEFAULT_ALL_DAY_MODE;
 	private renderedEvents = new Map<string, string>();
 	private hasPerformedInitialLoad = false;
@@ -254,6 +258,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	) {
 		super();
 		this.app = app;
+		this.navRowMemory = new LocalKV({ namespace: "prisma-calendar", schema: z.boolean(), backend: vaultStorage(app) });
 		this.rootEl = rootEl;
 		this.hostEl = hostEl;
 		this.leaf = leaf;
@@ -411,7 +416,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.isMobileLayout = this.isMobileView();
 		this.mobileControlsCollapsed = this.isMobileLayout;
 		this.headerCollapsed = this.isMobileLayout;
-		this.navExpanded = this.app.loadLocalStorage(this.navExpandedStorageKey()) === true;
+		this.navExpanded = this.navRowMemory.getOrDefault(this.navRowScope(), false);
 		this.applyMobileControlsCollapsedState();
 		this.applyHeaderCollapsedState();
 
@@ -1379,13 +1384,13 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 	private setNavExpanded(expanded: boolean): void {
 		this.navExpanded = expanded;
-		this.app.saveLocalStorage(this.navExpandedStorageKey(), expanded);
+		this.navRowMemory.set(this.navRowScope(), expanded);
 		this.applyHeaderCollapsedState();
 	}
 
-	/** Per vault (Obsidian scopes it) and per calendar. */
-	private navExpandedStorageKey(): string {
-		return `prisma-calendar:${this.bundle.calendarId}:nav-row-expanded`;
+	/** One flag per calendar; the store keeps vaults apart. */
+	private navRowScope(): string {
+		return `${this.bundle.calendarId}:nav-row-expanded`;
 	}
 
 	private openStatusMenu(ev: MouseEvent): void {

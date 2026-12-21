@@ -12,14 +12,6 @@ const SCOPE = "device-id";
  * ([[decision-deterministic-automatic-writes-across-synced-devices]]).
  */
 export function loadTimeTrackerDeviceId(backend?: KVBackend): string {
-	const kv = new LocalKV<string>({
-		namespace: NAMESPACE,
-		schema: z.string().min(1),
-		...(backend ? { backend } : {}),
-	});
-	const existing = kv.get(SCOPE);
-	if (existing) return existing;
-	const created = crypto.randomUUID();
-	kv.set(SCOPE, created);
-	return created;
+	const ids = new LocalKV({ namespace: NAMESPACE, schema: z.string().min(1), backend });
+	return ids.getOrCreate(SCOPE, () => crypto.randomUUID());
 }
