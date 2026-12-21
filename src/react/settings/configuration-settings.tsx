@@ -18,7 +18,7 @@ interface ConfigurationSettingsProps {
 	settingsStore: CalendarSettingsStore;
 }
 
-const CONTEXT_MENU_HEADING_FIELDS = ["showContextMenuHeading", "showDurationInContextMenuHeading"];
+const CONTEXT_MENU_HEADING_FIELDS = ["showContextMenuHeading"];
 
 const TOOLBAR_WARNING = "\u26A0\uFE0F Reopen the calendar view for changes to take effect.";
 

@@ -46,7 +46,6 @@ import { openEventEditModal } from "../react/modals/event/event-edit-modal";
 import { toEventModalData } from "../react/modals/event/shared-modal-helpers";
 import { isTimedEvent } from "../types";
 import { isTimeUnitAllowedForAllDay, type CalendarEvent, type EventKind } from "../types/calendar";
-import type { SingleCalendarConfig } from "../types/settings";
 import { getEventKind, hasPhysicalRecurringSourceLink, isRecurringEventKind } from "../utils/events/classification";
 import { isEventDone, parseCustomDoneProperty } from "../utils/events/frontmatter";
 import { findAdjacentEvent } from "../utils/events/matching";
@@ -84,12 +83,11 @@ interface CommandMessages {
 const PINNED_REPLACES: Record<string, string> = { pinnedOpen: "openFile", pinnedEdit: "editEvent" };
 
 export function buildContextMenuHeading(
-	event: Pick<CalendarEventInfo, "title" | "start" | "end" | "allDay">,
-	settings: Pick<SingleCalendarConfig, "showDurationInContextMenuHeading">
+	event: Pick<CalendarEventInfo, "title" | "start" | "end" | "allDay">
 ): string | undefined {
 	const name = cleanupTitle(event.title).trim();
 	if (!name) return undefined;
-	if (!settings.showDurationInContextMenuHeading || event.allDay) return name;
+	if (event.allDay) return name;
 	const start = event.start ? intoDate(event.start) : null;
 	const end = event.end ? intoDate(event.end) : null;
 	if (!start || !end || end <= start) return name;
@@ -190,7 +188,7 @@ export class EventContextMenu {
 		if (mobile && kind !== "virtual") pinned.push(this.pinnedEditItem());
 		const pinnedIds = new Set(pinned.map((item) => PINNED_REPLACES[item.id]));
 
-		const heading = mobile || settings.showContextMenuHeading ? buildContextMenuHeading(event, settings) : undefined;
+		const heading = mobile || settings.showContextMenuHeading ? buildContextMenuHeading(event) : undefined;
 
 		this.handle.show(eOrPosition, {
 			pinned,

@@ -770,7 +770,6 @@ export type PrismaCalendarGetSettingsOutput = {
 	 * Display a duration field in the event creation/edit modal for quick editing — minutes for timed events, days for all-day events. Changes to duration automatically update the end, and vice versa.
 	 */
 	showDurationField: boolean;
-	showDurationInContextMenuHeading: ShowDurationInContextMenuHeading;
 	showDurationInTitle: ShowDurationInEventTitle;
 	showEventColorDots: ShowOverflowColorDots;
 	showFileMenuActions: ShowEventActionsInTheFileMenu;
@@ -1117,13 +1116,9 @@ export type RRuleSpecificationProperty = string;
  */
 export type RRuleUntilProperty = string;
 /**
- * Start the event context menu with the event's name, so you can see which event you're acting on. The phone menu always shows it.
+ * Start the event context menu with the event's name (and the duration of a timed event), so you can see which event you're acting on. The phone menu always shows it.
  */
 export type ShowEventNameInContextMenu = boolean;
-/**
- * Add the duration of a timed event after its name in the context menu heading (e.g., Workout · 1h 30m).
- */
-export type ShowDurationInContextMenuHeading = boolean;
 /**
  * Display event duration (e.g., 2h 30m) in parentheses after the event title for timed events
  */
@@ -1583,11 +1578,7 @@ export type PrismaCalendarToggleSkipOutput = boolean;
  */
 
 /**
- * Start the event context menu with the event's name, so you can see which event you're acting on. The phone menu always shows it.
- */
-
-/**
- * Add the duration of a timed event after its name in the context menu heading (e.g., Workout · 1h 30m).
+ * Start the event context menu with the event's name (and the duration of a timed event), so you can see which event you're acting on. The phone menu always shows it.
  */
 
 /**
@@ -2192,7 +2183,6 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 * Display a duration field in the event creation/edit modal for quick editing — minutes for timed events, days for all-day events. Changes to duration automatically update the end, and vice versa.
 		 */
 		showDurationField?: boolean;
-		showDurationInContextMenuHeading?: ShowDurationInContextMenuHeading;
 		showDurationInTitle?: ShowDurationInEventTitle;
 		showEventColorDots?: ShowOverflowColorDots;
 		showFileMenuActions?: ShowEventActionsInTheFileMenu;
