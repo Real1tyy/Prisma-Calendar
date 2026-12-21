@@ -1,27 +1,47 @@
-import { WALL_CLOCK_PARSE_OPTS } from "@real1ty/obsidian-plugins";
+import { LocalKV, vaultStorage, WALL_CLOCK_PARSE_OPTS } from "@real1ty/obsidian-plugins";
 import { DateTime } from "luxon";
 import type { App } from "obsidian";
+import { z } from "zod";
 
 import { eventDefaults, type CalendarEvent } from "../../types/calendar";
+import { HolidayTypeSchema } from "../../types/settings";
 import { DateHolidaysProvider } from "./date-holidays-provider";
 import type { HolidayConfig, HolidayEvent, HolidayProvider } from "./types";
 
-interface CachedHolidays {
-	year: number;
-	events: HolidayEvent[];
-	timestamp: number;
-}
+const STORAGE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+const CachedHolidaysSchema = z.object({
+	year: z.number(),
+	events: z.array(
+		z.object({
+			date: z.string(),
+			name: z.string(),
+			type: HolidayTypeSchema,
+			id: z.string(),
+		})
+	),
+	timestamp: z.number(),
+	/** What was asked for: entries for another selection, or from before this was kept, are stale. */
+	types: z.array(HolidayTypeSchema),
+});
+
+type CachedHolidays = z.infer<typeof CachedHolidaysSchema>;
 
 export class HolidayStore {
 	private provider: HolidayProvider;
 	private cache = new Map<number, CachedHolidays>();
-	private readonly CACHE_KEY_PREFIX = "holiday-cache";
+	private readonly stored: LocalKV<CachedHolidays>;
 
 	constructor(
-		private app: App,
+		app: App,
 		public config: HolidayConfig
 	) {
 		this.provider = new DateHolidaysProvider(config);
+		this.stored = new LocalKV({
+			namespace: "holiday-cache",
+			schema: CachedHolidaysSchema,
+			backend: vaultStorage(app),
+		});
 	}
 
 	updateConfig(config: HolidayConfig): boolean {
@@ -52,7 +72,7 @@ export class HolidayStore {
 			return cached.events;
 		}
 
-		const storedCache = await this.loadFromStorage(year);
+		const storedCache = this.loadFromStorage(year);
 		if (storedCache) {
 			this.cache.set(year, storedCache);
 			return storedCache.events;
@@ -63,10 +83,11 @@ export class HolidayStore {
 			year,
 			events,
 			timestamp: Date.now(),
+			types: this.config.types ?? [],
 		};
 
 		this.cache.set(year, entry);
-		this.saveToStorage(year, entry);
+		this.stored.set(this.storageScope(year), entry);
 		return events;
 	}
 
@@ -106,34 +127,14 @@ export class HolidayStore {
 		};
 	}
 
-	private getCacheKey(year: number): string {
-		return `${this.CACHE_KEY_PREFIX}:${this.config.country}:${this.config.state ?? ""}:${this.config.region ?? ""}:${year}`;
+	private storageScope(year: number): string {
+		return `${this.config.country}:${this.config.state ?? ""}:${this.config.region ?? ""}:${year}`;
 	}
 
-	private async loadFromStorage(year: number): Promise<CachedHolidays | null> {
-		try {
-			const key = this.getCacheKey(year);
-			const data: unknown = await this.app.loadLocalStorage(key);
-			if (typeof data === "string") {
-				const parsed = JSON.parse(data) as CachedHolidays;
-				// Cache for 30 days
-				if (Date.now() - parsed.timestamp < 30 * 24 * 60 * 60 * 1000) {
-					return parsed;
-				}
-			}
-		} catch (error) {
-			console.error("[HolidayStore] Error loading holiday cache:", error);
-		}
-		return null;
-	}
-
-	private saveToStorage(year: number, data: CachedHolidays): void {
-		try {
-			const key = this.getCacheKey(year);
-			this.app.saveLocalStorage(key, JSON.stringify(data));
-		} catch (error) {
-			console.error("[HolidayStore] Error saving holiday cache:", error);
-		}
+	private loadFromStorage(year: number): CachedHolidays | null {
+		const cached = this.stored.get(this.storageScope(year));
+		if (!cached || Date.now() - cached.timestamp >= STORAGE_TTL_MS) return null;
+		return JSON.stringify(cached.types) === JSON.stringify(this.config.types ?? []) ? cached : null;
 	}
 
 	clear(): void {

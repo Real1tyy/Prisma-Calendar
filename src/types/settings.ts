@@ -48,7 +48,7 @@ import {
 } from "./view";
 
 // Use library's HolidayType definition
-const HolidayTypeSchema = z.enum(["public", "bank", "school", "observance", "optional"]);
+export const HolidayTypeSchema = z.enum(["public", "bank", "school", "observance", "optional"]);
 
 const HolidaySettingsSchema = z
 	.object({
