@@ -157,7 +157,7 @@ const GeneralSettingsSchema = z
 			.boolean()
 			.catch(true)
 			.describe(
-				"After you create, edit or delete an event, the confirmation notice stays up a little longer and offers Open (the event's note in a new tab) and View in history (the operation in the Operation history). When off, the notice is a short plain message."
+				"After you create, edit or delete an event, the confirmation notice stays up a little longer and offers icon buttons to open the note in a new tab, undo, redo, or view the operation in Operation history. When off, the notice is a short plain message."
 			)
 			.meta({ title: "Show actions in event notices" }),
 		locale: z

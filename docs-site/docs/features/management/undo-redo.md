@@ -68,12 +68,14 @@ Open it from the clock-rewind button in the calendar toolbar, or run `Prisma Cal
 
 ### Notice links
 
-The notice that confirms an operation links straight back to it, and stays up for about 8 seconds so you have time to click:
+The notice that confirms an operation includes compact icon buttons and stays up for about 8 seconds so you have time to click:
 
 -   **Open** — opens the event's note in a new tab, next to the calendar. Shown after you create or edit an event; a deleted event has no note left to open.
--   **View in history** — opens Operation history for the planning system the operation happened in, with that operation's row scrolled into view and highlighted, so you can undo it from there.
+-   **Undo** — undoes the latest operation right from the notice.
+-   **Redo** — re-applies the last undone operation.
+-   **View in history** — opens Operation history for the planning system the operation happened in, with that operation's row scrolled into view and highlighted.
 
-Creating or editing an event from its modal shows both links; deleting, the other right-click actions and virtual events show **View in history**. To get short, plain notices instead, turn off **Show actions in event notices** in [General settings](../../configuration/general.md#calendar-directory).
+Creating or editing an event from its modal shows all four icons; deleting, the other right-click actions and virtual events show **Undo**, **Redo** and **View in history**. To get short, plain notices instead, turn off **Show actions in event notices** in [General settings](../../configuration/general.md#calendar-directory).
 
 ### What you see
 
