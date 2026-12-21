@@ -986,7 +986,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			if (this.healIfOrphanEvent(event)) {
 				return;
 			}
-			this.eventContextMenu.show(e, { event }, info.el, this.container, { pinOpen: this.isMobileView() });
+			this.eventContextMenu.show(e, { event }, info.el, this.container, { mobile: this.isMobileView() });
 		});
 
 		if (isFileBackedEvent(info.event)) {
@@ -2064,7 +2064,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.lastMobileTapTime = currentTime;
 		const rect = eventEl.getBoundingClientRect();
 		this.eventContextMenu.show({ x: rect.left + rect.width / 2, y: rect.top }, { event }, eventEl, this.container, {
-			pinOpen: true,
+			mobile: true,
 		});
 	}
 

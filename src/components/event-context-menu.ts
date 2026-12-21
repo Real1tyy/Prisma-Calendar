@@ -1,4 +1,5 @@
 import {
+	calculateDuration,
 	getObsidianLinkPath,
 	intoDate,
 	isObsidianLink,
@@ -45,10 +46,11 @@ import { openEventEditModal } from "../react/modals/event/event-edit-modal";
 import { toEventModalData } from "../react/modals/event/shared-modal-helpers";
 import { isTimedEvent } from "../types";
 import { isTimeUnitAllowedForAllDay, type CalendarEvent, type EventKind } from "../types/calendar";
+import type { SingleCalendarConfig } from "../types/settings";
 import { getEventKind, hasPhysicalRecurringSourceLink, isRecurringEventKind } from "../utils/events/classification";
 import { isEventDone, parseCustomDoneProperty } from "../utils/events/frontmatter";
 import { findAdjacentEvent } from "../utils/events/matching";
-import { getEventName } from "../utils/events/naming";
+import { cleanupTitle, getEventName } from "../utils/events/naming";
 import { getVirtualKind } from "../utils/frontmatter/extended-props";
 import {
 	emitHover,
@@ -76,6 +78,22 @@ interface CalendarEventInfo {
 interface CommandMessages {
 	success: string;
 	error: string;
+}
+
+/** The configurable item each pinned mobile item stands in for — shown once, never twice. */
+const PINNED_REPLACES: Record<string, string> = { pinnedOpen: "openFile", pinnedEdit: "editEvent" };
+
+export function buildContextMenuHeading(
+	event: Pick<CalendarEventInfo, "title" | "start" | "end" | "allDay">,
+	settings: Pick<SingleCalendarConfig, "showDurationInContextMenuHeading">
+): string | undefined {
+	const name = cleanupTitle(event.title).trim();
+	if (!name) return undefined;
+	if (!settings.showDurationInContextMenuHeading || event.allDay) return name;
+	const start = event.start ? intoDate(event.start) : null;
+	const end = event.end ? intoDate(event.end) : null;
+	if (!start || !end || end <= start) return name;
+	return `${name} · ${calculateDuration(start, end)}`;
 }
 
 export class EventContextMenu {
@@ -125,16 +143,18 @@ export class EventContextMenu {
 	// ─── Menu Display ─────────────────────────────────────────────
 
 	/**
-	 * `pinOpen`: the tap-opened (mobile) menu has no left-click to open the note, so
-	 * an **Open** item is fixed at the top and the configurable `openFile` is left out.
-	 * See [[spec-mobile-event-tap-opens-a-pinned-open-and-hold-drags]].
+	 * `mobile`: the tap-opened menu is a sheet that covers the event and has no
+	 * left-click to open the note, so it always names the event, and **Open** +
+	 * **Edit event** are fixed at the top (their configurable twins are left out).
+	 * See [[spec-mobile-event-tap-opens-a-pinned-open-and-hold-drags]] and
+	 * [[spec-event-context-menu-heading-and-pinned-mobile-edit]].
 	 */
 	show(
 		eOrPosition: MouseEvent | { x: number; y: number },
 		info: { event: CalendarEventInfo },
 		targetEl?: HTMLElement,
 		containerEl?: HTMLElement,
-		{ pinOpen = false }: { pinOpen?: boolean } = {}
+		{ mobile = false }: { mobile?: boolean } = {}
 	): void {
 		const event = info.event;
 		this.currentEvent = event;
@@ -165,13 +185,19 @@ export class EventContextMenu {
 			titleOverrides["triggerStopwatch"] = "Stop stopwatch";
 		}
 
-		const pinned = pinOpen && isNormal && filePath ? [this.pinnedOpenItem(filePath)] : [];
+		const pinned: PinnedContextMenuItem[] = [];
+		if (mobile && isNormal && filePath) pinned.push(this.pinnedOpenItem(filePath));
+		if (mobile && kind !== "virtual") pinned.push(this.pinnedEditItem());
+		const pinnedIds = new Set(pinned.map((item) => PINNED_REPLACES[item.id]));
+
+		const heading = mobile || settings.showContextMenuHeading ? buildContextMenuHeading(event, settings) : undefined;
 
 		this.handle.show(eOrPosition, {
 			pinned,
 			titleOverrides,
+			...(heading ? { heading } : {}),
 			filter: (id) => {
-				if (pinned.length > 0 && id === "openFile") return false;
+				if (pinnedIds.has(id)) return false;
 				switch (id) {
 					case "preview":
 						return isNormal && !!filePath && !!targetEl && !!containerEl;
@@ -241,6 +267,15 @@ export class EventContextMenu {
 			label: "Open",
 			icon: "file-text",
 			onAction: () => void this.app.workspace.openLinkText(filePath, "", "tab"),
+		};
+	}
+
+	private pinnedEditItem(): PinnedContextMenuItem {
+		return {
+			id: "pinnedEdit",
+			label: CONTEXT_MENU_BUTTON_LABELS.editEvent,
+			icon: "edit",
+			onAction: () => this.openEditModal(this.requireCurrentEvent()),
 		};
 	}
 

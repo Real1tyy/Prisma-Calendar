@@ -761,6 +761,7 @@ export type PrismaCalendarGetSettingsOutput = {
 	 * Show color indicator dots at the top of each day in month and year views
 	 */
 	showColorDots: boolean;
+	showContextMenuHeading: ShowEventNameInContextMenu;
 	/**
 	 * Display durations as decimal hours (e.g., 2.5h) instead of formatted (e.g., 2h 30m) in statistics modals. Can be temporarily toggled by clicking the duration in the statistics header.
 	 */
@@ -769,6 +770,7 @@ export type PrismaCalendarGetSettingsOutput = {
 	 * Display a duration field in the event creation/edit modal for quick editing — minutes for timed events, days for all-day events. Changes to duration automatically update the end, and vice versa.
 	 */
 	showDurationField: boolean;
+	showDurationInContextMenuHeading: ShowDurationInContextMenuHeading;
 	showDurationInTitle: ShowDurationInEventTitle;
 	showEventColorDots: ShowOverflowColorDots;
 	showFileMenuActions: ShowEventActionsInTheFileMenu;
@@ -1114,6 +1116,14 @@ export type RRuleSpecificationProperty = string;
  * Frontmatter property name for recurring event end date (inclusive last occurrence day)
  */
 export type RRuleUntilProperty = string;
+/**
+ * Start the event context menu with the event's name, so you can see which event you're acting on. The phone menu always shows it.
+ */
+export type ShowEventNameInContextMenu = boolean;
+/**
+ * Add the duration of a timed event after its name in the context menu heading (e.g., Workout · 1h 30m).
+ */
+export type ShowDurationInContextMenuHeading = boolean;
 /**
  * Display event duration (e.g., 2h 30m) in parentheses after the event title for timed events
  */
@@ -1570,6 +1580,14 @@ export type PrismaCalendarToggleSkipOutput = boolean;
 
 /**
  * Frontmatter property name for recurring event end date (inclusive last occurrence day)
+ */
+
+/**
+ * Start the event context menu with the event's name, so you can see which event you're acting on. The phone menu always shows it.
+ */
+
+/**
+ * Add the duration of a timed event after its name in the context menu heading (e.g., Workout · 1h 30m).
  */
 
 /**
@@ -2165,6 +2183,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 * Show color indicator dots at the top of each day in month and year views
 		 */
 		showColorDots?: boolean;
+		showContextMenuHeading?: ShowEventNameInContextMenu;
 		/**
 		 * Display durations as decimal hours (e.g., 2.5h) instead of formatted (e.g., 2h 30m) in statistics modals. Can be temporarily toggled by clicking the duration in the statistics header.
 		 */
@@ -2173,6 +2192,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 		 * Display a duration field in the event creation/edit modal for quick editing — minutes for timed events, days for all-day events. Changes to duration automatically update the end, and vice versa.
 		 */
 		showDurationField?: boolean;
+		showDurationInContextMenuHeading?: ShowDurationInContextMenuHeading;
 		showDurationInTitle?: ShowDurationInEventTitle;
 		showEventColorDots?: ShowOverflowColorDots;
 		showFileMenuActions?: ShowEventActionsInTheFileMenu;

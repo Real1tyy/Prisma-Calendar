@@ -2833,6 +2833,12 @@
 								"description": "Show color indicator dots at the top of each day in month and year views",
 								"type": "boolean"
 							},
+							"showContextMenuHeading": {
+								"default": true,
+								"description": "Start the event context menu with the event's name, so you can see which event you're acting on. The phone menu always shows it.",
+								"title": "Show event name in context menu",
+								"type": "boolean"
+							},
 							"showDecimalHours": {
 								"default": false,
 								"description": "Display durations as decimal hours (e.g., 2.5h) instead of formatted (e.g., 2h 30m) in statistics modals. Can be temporarily toggled by clicking the duration in the statistics header.",
@@ -2841,6 +2847,12 @@
 							"showDurationField": {
 								"default": true,
 								"description": "Display a duration field in the event creation/edit modal for quick editing — minutes for timed events, days for all-day events. Changes to duration automatically update the end, and vice versa.",
+								"type": "boolean"
+							},
+							"showDurationInContextMenuHeading": {
+								"default": true,
+								"description": "Add the duration of a timed event after its name in the context menu heading (e.g., Workout · 1h 30m).",
+								"title": "Show duration in context menu heading",
 								"type": "boolean"
 							},
 							"showDurationInTitle": {
@@ -3285,6 +3297,8 @@
 							"reflectionCollapseDisplayProperties",
 							"reflectionCollapseOtherProperties",
 							"contextMenuItems",
+							"showContextMenuHeading",
+							"showDurationInContextMenuHeading",
 							"fileMenuExplorerActions",
 							"fileMenuHeaderActions",
 							"showSourceRecurringMarker",
@@ -5716,6 +5730,12 @@
 								"description": "Show color indicator dots at the top of each day in month and year views",
 								"type": "boolean"
 							},
+							"showContextMenuHeading": {
+								"default": true,
+								"description": "Start the event context menu with the event's name, so you can see which event you're acting on. The phone menu always shows it.",
+								"title": "Show event name in context menu",
+								"type": "boolean"
+							},
 							"showDecimalHours": {
 								"default": false,
 								"description": "Display durations as decimal hours (e.g., 2.5h) instead of formatted (e.g., 2h 30m) in statistics modals. Can be temporarily toggled by clicking the duration in the statistics header.",
@@ -5724,6 +5744,12 @@
 							"showDurationField": {
 								"default": true,
 								"description": "Display a duration field in the event creation/edit modal for quick editing — minutes for timed events, days for all-day events. Changes to duration automatically update the end, and vice versa.",
+								"type": "boolean"
+							},
+							"showDurationInContextMenuHeading": {
+								"default": true,
+								"description": "Add the duration of a timed event after its name in the context menu heading (e.g., Workout · 1h 30m).",
+								"title": "Show duration in context menu heading",
 								"type": "boolean"
 							},
 							"showDurationInTitle": {

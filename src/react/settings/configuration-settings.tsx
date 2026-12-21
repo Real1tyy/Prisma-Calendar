@@ -11,10 +11,14 @@ import {
 } from "../../constants";
 import { FILE_MENU_ACTION_IDS, FILE_MENU_ACTION_LABELS } from "../../context-menu-items";
 import type { CalendarSettingsStore, ToolbarButtonsKey } from "../../core/settings-store";
+import { SingleCalendarConfigSchema } from "../../types/settings";
+import { PrismaSection } from "./_section";
 
 interface ConfigurationSettingsProps {
 	settingsStore: CalendarSettingsStore;
 }
+
+const CONTEXT_MENU_HEADING_FIELDS = ["showContextMenuHeading", "showDurationInContextMenuHeading"];
 
 const TOOLBAR_WARNING = "\u26A0\uFE0F Reopen the calendar view for changes to take effect.";
 
@@ -36,6 +40,12 @@ export const ConfigurationSettingsReact = memo(function ConfigurationSettingsRea
 				configKey="mobileToolbarButtons"
 			/>
 			<BatchSelectionSection settingsStore={settingsStore} />
+			<PrismaSection
+				store={settingsStore}
+				shape={SingleCalendarConfigSchema.shape}
+				heading="Event context menu"
+				fields={CONTEXT_MENU_HEADING_FIELDS}
+			/>
 			<FileMenuSection
 				settingsStore={settingsStore}
 				heading="File explorer menu"

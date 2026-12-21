@@ -39,6 +39,17 @@ Available buttons are the same as desktop: Previous/Next, Today, Now, Create Eve
 
 The context menu appears when you right-click any event. It is fully customizable — you can reorder, rename, change icons, pick colors, and show/hide individual items directly from the menu itself.
 
+### Event name heading
+
+The menu starts with the name of the event you clicked, so you always know which event you're acting on. For a timed event the duration follows the name — for example **Team Meeting · 1h 30m**. The heading is a label, not an action: clicking it does nothing, and it isn't listed in the item manager.
+
+Two settings in **Settings → Configuration → Event context menu** control it:
+
+- **Show event name in context menu** (on by default): turn it off to start the desktop menu straight with its items. The phone menu always shows the name, because the menu covers the event you tapped.
+- **Show duration in context menu heading** (on by default): turn it off to show only the name. All-day events never show a duration.
+
+On a phone, the heading is followed by **Open** and **Edit event**, fixed at the top — see [Mobile layout](../features/calendar/calendar-view.md#mobile-layout).
+
 ### Managing menu items
 
 Click **"Manage menu items..."** at the bottom of the context menu to open the item manager. From there you can:

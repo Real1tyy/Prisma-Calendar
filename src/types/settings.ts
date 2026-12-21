@@ -859,6 +859,20 @@ const CalendarSettingsSchema = z
 			.meta({ title: "Reflection tab: collapse other properties" }),
 		contextMenuItems: z.array(ContextMenuItemSchema).catch([...DEFAULT_CONTEXT_MENU_ITEMS]), // Legacy: simple list of enabled item IDs (kept for backward compatibility)
 		contextMenuState: ContextMenuStateSchema.optional().catch(undefined), // Persisted context menu state (order, renames, icons, colors)
+		showContextMenuHeading: z
+			.boolean()
+			.catch(true)
+			.describe(
+				"Start the event context menu with the event's name, so you can see which event you're acting on. The phone menu always shows it."
+			)
+			.meta({ title: "Show event name in context menu" }),
+		showDurationInContextMenuHeading: z
+			.boolean()
+			.catch(true)
+			.describe(
+				"Add the duration of a timed event after its name in the context menu heading (e.g., Workout · 1h 30m)."
+			)
+			.meta({ title: "Show duration in context menu heading" }),
 		ganttContextMenuState: ContextMenuStateSchema.optional().catch(undefined), // Persisted gantt bar context menu state
 		// Which Prisma actions appear in Obsidian's own file menu, per surface —
 		// the two entry points fire the same `file-menu` event and are told apart
