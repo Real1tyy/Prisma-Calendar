@@ -160,7 +160,14 @@ export class TimeTrackerSync {
 	 */
 	end(calendarId: string, filePath?: string): Promise<void> {
 		const slot = this.slotFor(calendarId);
-		if (!slot) return Promise.resolve();
+		if (!slot) {
+			this.options.onLog?.("info", "End skipped; Prisma.md is not bound for this calendar", {
+				calendarId,
+				filePath,
+				enabled: this.enabled,
+			});
+			return Promise.resolve();
+		}
 		this.clearPendingNoteListener(calendarId);
 		// Starting a session over a running one calls `publish` before this queued
 		// task runs. Forgetting whatever is known by then would drop the new session,
@@ -169,16 +176,20 @@ export class TimeTrackerSync {
 		return this.enqueue(slot, async () => {
 			const existing = slot.repo.get(calendarId)?.data;
 			if (!existing) {
-				this.options.onLog?.("debug", "End skipped; no synced session on disk", { calendarId });
+				this.options.onLog?.("info", "End skipped; no synced session on disk", { calendarId, filePath });
 				return;
 			}
 			if (filePath !== undefined && existing.filePath !== filePath) {
-				this.options.onLog?.("debug", "End skipped; synced session belongs to another note", { calendarId });
+				this.options.onLog?.("info", "End skipped; synced session belongs to another note", {
+					calendarId,
+					filePath,
+					syncedPath: existing.filePath,
+				});
 				return;
 			}
 			if (this.known.get(calendarId) === ending) this.known.delete(calendarId);
 			await slot.repo.delete(calendarId);
-			this.options.onLog?.("info", "Ended synced session", { calendarId });
+			this.options.onLog?.("info", "Ended synced session", { calendarId, filePath: existing.filePath });
 		});
 	}
 
