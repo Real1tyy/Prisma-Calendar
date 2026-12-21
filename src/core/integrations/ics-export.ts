@@ -413,7 +413,20 @@ export function selectEventsForExport(events: CalendarEvent[], selection: Export
 	return events.filter((e) => !(selection.excludeSkipped && e.skipped) && matches(e.meta));
 }
 
-export async function exportCalendarAsICS(app: App, options: ExportOptions): Promise<void> {
+export type ICSExportOutcome =
+	| { success: true; filePath: string; eventCount: number; error: null }
+	| { success: false; filePath: null; eventCount: number; error: string };
+
+function exportFailure(error: string, eventCount = 0): ICSExportOutcome {
+	return { success: false, filePath: null, eventCount, error };
+}
+
+/**
+ * The export itself, with no UI: the window's submit and the `exportCalendarICS` API
+ * action both land here, so a script gets exactly what the window writes. Every
+ * failure comes back as a message rather than a notice.
+ */
+export async function writeCalendarICS(app: App, options: ExportOptions): Promise<ICSExportOutcome> {
 	const { bundle, timezone } = options;
 	const settings = bundle.settingsStore.currentSettings;
 	const calendarName = settings.name;
@@ -425,13 +438,11 @@ export async function exportCalendarAsICS(app: App, options: ExportOptions): Pro
 			events = selectEventsForExport(bundle.eventStore.getAllEvents(), options);
 		} catch (error) {
 			if (!(error instanceof InvalidFilterExpressionError)) throw error;
-			new Notice(error.message);
-			return;
+			return exportFailure(error.message);
 		}
 
 		if (events.length === 0) {
-			new Notice("No events to export");
-			return;
+			return exportFailure("No events to export");
 		}
 
 		const noteContents = new Map<string, string>();
@@ -472,9 +483,8 @@ export async function exportCalendarAsICS(app: App, options: ExportOptions): Pro
 		});
 
 		if (!result.success || !result.content) {
-			new Notice(`Failed to generate ICS: ${result.error?.message || "Unknown error"}`);
 			log.error("export", "ICS generation failed", { calendar: calendarName, error: result.error });
-			return;
+			return exportFailure(`Failed to generate ICS: ${result.error?.message || "Unknown error"}`, events.length);
 		}
 
 		const exportFolder = settings.exportFolder;
@@ -487,9 +497,14 @@ export async function exportCalendarAsICS(app: App, options: ExportOptions): Pro
 
 		await app.vault.create(filePath, result.content);
 		log.info("export", "ICS export written", { calendar: calendarName, events: events.length, filePath });
-		new Notice(`Exported ${events.length} events to ${filePath}`);
+		return { success: true, filePath, eventCount: events.length, error: null };
 	} catch (error) {
 		log.error("export", "ICS export failed", { calendar: calendarName, error });
-		new Notice("Failed to export calendar. See console for details.");
+		return exportFailure("Failed to export calendar. See console for details.");
 	}
+}
+
+export async function exportCalendarAsICS(app: App, options: ExportOptions): Promise<void> {
+	const outcome = await writeCalendarICS(app, options);
+	new Notice(outcome.success ? `Exported ${outcome.eventCount} events to ${outcome.filePath}` : outcome.error);
 }

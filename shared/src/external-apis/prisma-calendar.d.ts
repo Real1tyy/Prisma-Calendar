@@ -152,6 +152,18 @@ export interface PrismaCalendarEditEventInput {
 	title?: string;
 }
 export type PrismaCalendarEditEventOutput = boolean;
+export interface PrismaCalendarExportCalendarICSInput {
+	calendarId?: string;
+	excludeSkipped?: boolean;
+	filterExpression?: string;
+	timezone?: string;
+}
+export interface PrismaCalendarExportCalendarICSOutput {
+	error: string | null;
+	eventCount: number;
+	filePath: string | null;
+	success: boolean;
+}
 export interface PrismaCalendarGetAllEventsInput {
 	calendarId?: string;
 }
@@ -2260,6 +2272,7 @@ export interface PrismaCalendarApi {
 		input: PrismaCalendarDuplicateCurrentEventInput
 	): Promise<PrismaCalendarDuplicateCurrentEventOutput>;
 	editEvent(input: PrismaCalendarEditEventInput): Promise<PrismaCalendarEditEventOutput>;
+	exportCalendarICS(input: PrismaCalendarExportCalendarICSInput): Promise<PrismaCalendarExportCalendarICSOutput>;
 	getAllEvents(input: PrismaCalendarGetAllEventsInput): Promise<PrismaCalendarGetAllEventsOutput>;
 	getCalendarInfo(input: PrismaCalendarGetCalendarInfoInput): Promise<PrismaCalendarGetCalendarInfoOutput>;
 	getCategories(input: PrismaCalendarGetCategoriesInput): Promise<PrismaCalendarGetCategoriesOutput>;

@@ -119,6 +119,7 @@ const sidebars: SidebarsConfig = {
 								"features/advanced/programmatic-api/status",
 								"features/advanced/programmatic-api/batch",
 								"features/advanced/programmatic-api/calendar",
+								"features/advanced/programmatic-api/import-export",
 								"features/advanced/programmatic-api/statistics",
 								"features/advanced/programmatic-api/settings",
 								"features/advanced/programmatic-api/ai",

@@ -1,0 +1,2 @@
+### Added
+- **Script `.ics` export without a window**: `window.PrismaCalendar.exportCalendarICS()` (and the `obsidian://prisma-calendar?call=exportCalendarICS` URL) exports a calendar to its export folder with no window to click through, so a scheduled job or an external script can run it on its own. It takes the same choices as the export window — calendar, timezone, skipped events, filter expression — and returns the written file's path and event count, or why nothing was written. See [Import & Export](./features/advanced/programmatic-api/import-export.md).

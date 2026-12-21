@@ -703,6 +703,64 @@
 				"path": "/edit-event"
 			}
 		},
+		"exportCalendarICS": {
+			"description": "Export the calendar's events as an .ics file into its export folder, with no window. Returns success, the written filePath, the exported eventCount, and an error message when nothing was written.",
+			"urlAccessible": true,
+			"input": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"additionalProperties": false,
+				"properties": {
+					"calendarId": {
+						"type": "string"
+					},
+					"excludeSkipped": {
+						"type": "boolean"
+					},
+					"filterExpression": {
+						"type": "string"
+					},
+					"timezone": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"additionalProperties": false,
+				"properties": {
+					"error": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"eventCount": {
+						"type": "number"
+					},
+					"filePath": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"success": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"success",
+					"filePath",
+					"eventCount",
+					"error"
+				],
+				"type": "object"
+			},
+			"http": {
+				"method": "POST",
+				"path": "/export-calendar-ics"
+			}
+		},
 		"getAllEvents": {
 			"description": "Return every event known to the calendar (tracked + untracked).",
 			"urlAccessible": true,

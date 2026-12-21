@@ -17,6 +17,7 @@ import {
 	makeEventVirtual,
 	moveEventToCalendar,
 } from "./event-crud";
+import { exportCalendarICS } from "./import-export";
 import { activateLicense } from "./license-activation";
 import {
 	addZettelIdToActiveNote,
@@ -41,6 +42,8 @@ import {
 	PrismaDeleteEventInputSchema,
 	PrismaEditEventInputSchema,
 	PrismaEventOutputSchema,
+	PrismaExportCalendarICSInputSchema,
+	PrismaExportCalendarICSResultSchema,
 	PrismaFilePathInputSchema,
 	PrismaGetEventsInputSchema,
 	PrismaMakeRealInputSchema,
@@ -299,6 +302,16 @@ export function buildActions(plugin: CustomCalendarPlugin): ActionDefMap {
 			input: PrismaStatisticsInputSchema,
 			output: PrismaStatisticsOutputSchema.nullable(),
 			handler: async (input) => await getStatistics(plugin, input),
+		}),
+
+		// ── Import / Export ─────────────────────────────────
+
+		exportCalendarICS: defineAction({
+			description:
+				"Export the calendar's events as an .ics file into its export folder, with no window. Returns success, the written filePath, the exported eventCount, and an error message when nothing was written.",
+			input: PrismaExportCalendarICSInputSchema.optional(),
+			output: PrismaExportCalendarICSResultSchema,
+			handler: async (input) => await exportCalendarICS(plugin, input),
 		}),
 
 		// ── Settings ────────────────────────────────────────
