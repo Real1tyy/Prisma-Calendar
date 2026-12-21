@@ -5,4 +5,5 @@ export * from "./keyboard";
 export * from "./reactive";
 export * from "./services";
 export * from "./settings";
+export * from "./storage";
 export * from "./styles";

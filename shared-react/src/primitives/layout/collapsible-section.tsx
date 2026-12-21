@@ -1,9 +1,10 @@
 import { buildCollapsibleStyles, LocalKV } from "@real1ty/obsidian-plugins";
-import { memo, useCallback, useState, type ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { z } from "zod";
 
 import { useScoped } from "../../contexts/theme-context";
 import { useActivatable } from "../../hooks/interaction/use-activatable";
+import { useLocalKVState } from "../../hooks/storage/use-local-kv";
 import { useScopedStyles } from "../../hooks/styles/use-styles";
 
 // ─── SectionHeader ───
@@ -71,39 +72,7 @@ export const SectionBody = memo(function SectionBody({ collapsed, children, test
 
 // ─── Persisted collapse state ───
 
-const COLLAPSED_NAMESPACE = "obsidian-plugins:collapsible";
-const CollapsedSchema = z.boolean();
-
-// `LocalKV`'s constructor resolves `window.localStorage`, so the store is built on
-// first use rather than at module scope — importing this file must stay safe in a
-// non-DOM environment.
-let collapsedStore: LocalKV<boolean> | undefined;
-const collapsedKV = (): LocalKV<boolean> =>
-	(collapsedStore ??= new LocalKV<boolean>({ namespace: COLLAPSED_NAMESPACE, schema: CollapsedSchema }));
-
-/**
- * Uncontrolled collapsed state, optionally persisted per device under `storageKey`.
- * `LocalKV` validates on read, so a corrupt or wrong-typed entry reads back as absent
- * and degrades to `defaultCollapsed` instead of throwing.
- */
-function usePersistedCollapsed(
-	storageKey: string | undefined,
-	defaultCollapsed: boolean
-): readonly [boolean, (next: boolean) => void] {
-	const [collapsed, setCollapsed] = useState(() =>
-		storageKey === undefined ? defaultCollapsed : (collapsedKV().get(storageKey) ?? defaultCollapsed)
-	);
-
-	const update = useCallback(
-		(next: boolean) => {
-			setCollapsed(next);
-			if (storageKey !== undefined) collapsedKV().set(storageKey, next);
-		},
-		[storageKey]
-	);
-
-	return [collapsed, update] as const;
-}
+const collapsedKV = new LocalKV<boolean>({ namespace: "obsidian-plugins:collapsible", schema: z.boolean() });
 
 // ─── CollapsibleSection ───
 
@@ -147,7 +116,7 @@ export const CollapsibleSection = memo(function CollapsibleSection({
 }: CollapsibleSectionProps) {
 	const { cls, tid } = useScopedStyles("collapsible", buildCollapsibleStyles);
 
-	const [uncontrolledCollapsed, setUncontrolledCollapsed] = usePersistedCollapsed(storageKey, defaultCollapsed);
+	const [uncontrolledCollapsed, setUncontrolledCollapsed] = useLocalKVState(collapsedKV, storageKey, defaultCollapsed);
 	const collapsed = controlledCollapsed ?? uncontrolledCollapsed;
 
 	const handleToggle = () => {

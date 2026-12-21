@@ -1,55 +1,15 @@
-import { LocalKV, type KVBackend } from "@real1ty/obsidian-plugins";
-import { useCallback, useLayoutEffect, useState } from "react";
+import { LocalKV } from "@real1ty/obsidian-plugins";
+import { useCallback, useLayoutEffect } from "react";
 import { z } from "zod";
 
 import { useModalHotkey } from "../hooks/keyboard/use-modal-hotkey";
+import { useLocalKVState } from "../hooks/storage/use-local-kv";
 import { useScopedStyles } from "../hooks/styles/use-styles";
 import { ObsidianIcon } from "../primitives/atoms/obsidian-icon";
 import { buildModalEnlargeStyles } from "./modal-enlarge-toggle.styles";
 
 const ENLARGE_HOTKEY_LABEL = "Ctrl/Cmd+Shift+F";
-const ENLARGED_NAMESPACE = "obsidian-plugins:modal-enlarged";
-const EnlargedSchema = z.boolean();
-
-function getLocalStorage(): Storage | undefined {
-	if (typeof window === "undefined") return undefined;
-	const win = window as { localStorage?: Storage };
-	return win.localStorage;
-}
-
-// Resolve `window.localStorage` per call so tests swapping storage never hit
-// a stale reference and restricted renderers degrade to in-memory state.
-const safeLocalStorageBackend: KVBackend = {
-	getItem: (key) => getLocalStorage()?.getItem(key) ?? null,
-	setItem: (key, value) => getLocalStorage()?.setItem(key, value),
-	removeItem: (key) => getLocalStorage()?.removeItem(key),
-};
-
-function createEnlargedKV(): LocalKV<boolean> {
-	return new LocalKV<boolean>({
-		namespace: ENLARGED_NAMESPACE,
-		schema: EnlargedSchema,
-		backend: safeLocalStorageBackend,
-	});
-}
-
-function readStoredEnlarged(storageKey: string | undefined): boolean {
-	if (!storageKey) return false;
-	try {
-		return createEnlargedKV().get(storageKey) ?? false;
-	} catch {
-		return false;
-	}
-}
-
-function writeStoredEnlarged(storageKey: string | undefined, enlarged: boolean): void {
-	if (!storageKey) return;
-	try {
-		createEnlargedKV().set(storageKey, enlarged);
-	} catch {
-		// Intentionally swallowed: private-mode / mobile renderers may throw on write.
-	}
-}
+const enlargedKV = new LocalKV<boolean>({ namespace: "obsidian-plugins:modal-enlarged", schema: z.boolean() });
 
 export interface ModalEnlargeToggleProps {
 	modalEl: HTMLElement;
@@ -69,18 +29,14 @@ export interface ModalEnlargeToggleProps {
  */
 export function ModalEnlargeToggle({ modalEl, storageKey }: ModalEnlargeToggleProps) {
 	const { cls, tid } = useScopedStyles("modal", buildModalEnlargeStyles);
-	const [enlarged, setEnlarged] = useState(() => readStoredEnlarged(storageKey));
+	const [enlarged, setEnlarged] = useLocalKVState(enlargedKV, storageKey, false);
 	const enlargedCls = cls("enlarged");
 
 	useLayoutEffect(() => {
 		modalEl.classList.toggle(enlargedCls, enlarged);
 	}, [modalEl, enlargedCls, enlarged]);
 
-	const toggle = useCallback(() => {
-		const next = !enlarged;
-		setEnlarged(next);
-		writeStoredEnlarged(storageKey, next);
-	}, [enlarged, storageKey]);
+	const toggle = useCallback(() => setEnlarged((prev) => !prev), [setEnlarged]);
 
 	useModalHotkey(["Mod", "Shift"], "f", toggle);
 

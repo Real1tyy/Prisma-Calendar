@@ -1,3 +1,4 @@
+import { getLocalStorage } from "@real1ty/obsidian-plugins";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useMediaQuery } from "../hooks/dom/use-media-query";
@@ -113,17 +114,4 @@ function writeStoredFlag(key: string, value: boolean): void {
 	} catch {
 		// Intentionally swallowed — see readStoredFlag.
 	}
-}
-
-/**
- * `lib.dom` types `window.localStorage` as always present, but it is absent
- * under SSR and in test envs that don't implement it — read it through a
- * nullable lens so the runtime guard stays honest instead of being optimised
- * away by `no-unnecessary-condition`. (Same shape as `getMatchMedia` in
- * `use-media-query`.)
- */
-function getLocalStorage(): Storage | undefined {
-	if (typeof window === "undefined") return undefined;
-	const win = window as { localStorage?: Storage };
-	return win.localStorage;
 }

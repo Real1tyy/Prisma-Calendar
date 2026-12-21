@@ -15,6 +15,8 @@ export interface NativeMarkdownEditor {
 	focus(): void;
 	/** True while Obsidian's Vim key bindings hold the editor in insert or visual mode. */
 	isInVimEditingMode(): boolean;
+	/** Puts Vim in insert mode at the cursor; a no-op without Vim key bindings. */
+	enterVimInsertMode(): void;
 	/** The element that receives keystrokes — where a test id belongs. */
 	readonly contentEl: HTMLElement | null;
 	destroy(): void;
@@ -45,11 +47,20 @@ interface VimState {
 	visualMode?: boolean;
 }
 
+interface VimAdapter {
+	state?: { vim?: VimState };
+}
+
+// Obsidian publishes its CodeMirror Vim adapter as a global (the Vimrc plugin relies on it).
+interface WindowWithVim {
+	CodeMirrorAdapter?: { Vim?: { enterInsertMode?(adapter: VimAdapter): void } };
+}
+
 interface InternalMarkdownEditor {
 	set(value: string, clear?: boolean): void;
 	get?(): string;
 	// `cm` is the CodeMirror view; with Vim on, its `cm` adapter carries the Vim state.
-	editor?: { getValue(): string; focus(): void; cm?: { cm?: { state?: { vim?: VimState } } } };
+	editor?: { getValue(): string; focus(): void; cm?: { cm?: VimAdapter } };
 	containerEl?: HTMLElement;
 	owner?: InternalEditorOwner;
 	unload?(): void;
@@ -158,6 +169,16 @@ export function createNativeMarkdownEditor(options: NativeMarkdownEditorOptions)
 		isInVimEditingMode() {
 			const vim = instance.editor?.cm?.cm?.state?.vim;
 			return Boolean(vim?.insertMode || vim?.visualMode);
+		},
+		enterVimInsertMode() {
+			const adapter = instance.editor?.cm?.cm;
+			if (!adapter?.state?.vim || adapter.state.vim.insertMode) return;
+			try {
+				// Called directly rather than by sending `i`, which a user may have remapped.
+				(window as WindowWithVim).CodeMirrorAdapter?.Vim?.enterInsertMode?.(adapter);
+			} catch {
+				// The internals moved: Vim stays in normal mode and the editor still works.
+			}
 		},
 		get contentEl() {
 			return options.container.querySelector<HTMLElement>(".cm-content");

@@ -76,6 +76,7 @@ export type { Paths, PathValue } from "./hooks/settings";
 export { type SchemaFieldBinding, type SettingsStorelike, useSchemaField } from "./hooks/settings";
 export { type SettingsFieldsPatch, type SettingsFieldsUpdater, useSettingsFields } from "./hooks/settings";
 export { type SettingsStorelike as SettingsStoreShape, type SettingsUpdater, useSettingsStore } from "./hooks/settings";
+export { type LocalKVUpdater, useLocalKVState } from "./hooks/storage";
 export { useInjectedStyles, useScopedStyles } from "./hooks/styles";
 
 // ─── Grid Layout (React wrapper + modal helpers + persisted-state hook + types) ───

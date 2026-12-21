@@ -36,6 +36,11 @@ export interface MarkdownNoteInputProps {
 	inputRef?: RefObject<HTMLElement | null> | undefined;
 	/** Height of the editing area before it grows with its content. */
 	minHeight?: string | undefined;
+	/**
+	 * With Obsidian's Vim key bindings on, open in insert mode so typing works at once — for
+	 * fields opened to write in. Off, Vim starts in normal mode, as in a note you read first.
+	 */
+	startInVimInsertMode?: boolean | undefined;
 }
 
 const MODE_LABELS: Record<MarkdownNoteInputMode, string> = { markdown: "Markdown", raw: "Raw" };
@@ -55,6 +60,7 @@ export const MarkdownNoteInput = memo(function MarkdownNoteInput({
 	testId,
 	inputRef,
 	minHeight = "8em",
+	startInVimInsertMode = false,
 }: MarkdownNoteInputProps) {
 	const app = useApp();
 	const modalScope = useModalScope();
@@ -97,6 +103,7 @@ export const MarkdownNoteInput = memo(function MarkdownNoteInput({
 			return;
 		}
 		editorRef.current = editor;
+		if (startInVimInsertMode) editor.enterVimInsertMode();
 		const contentEl = editor.contentEl;
 		if (contentEl && testId) contentEl.setAttribute("data-testid", testId);
 		if (inputRef) inputRef.current = contentEl;
@@ -105,7 +112,7 @@ export const MarkdownNoteInput = memo(function MarkdownNoteInput({
 			editorRef.current = null;
 			if (inputRef) inputRef.current = null;
 		};
-	}, [app, mode, sourcePath, testId, inputRef]);
+	}, [app, mode, sourcePath, testId, inputRef, startInVimInsertMode]);
 
 	// An outside change (a reload from disk, a reset) reaches the live editor
 	// without being reported back as the user's edit.

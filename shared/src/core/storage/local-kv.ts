@@ -46,13 +46,48 @@ export type MergePatch<T> = {
 	[K in keyof T]?: T[K] | undefined;
 };
 
-function resolveBackend(override: KVBackend | undefined): KVBackend {
-	if (override) return override;
-	// In-browser usage. Plugin renderer always has `window.localStorage`;
-	// headless test envs either pass `backend` explicitly or run in jsdom,
-	// which provides a compatible stub.
-	return window.localStorage;
+/**
+ * Returns `window.localStorage` when present, or `undefined` under SSR,
+ * non-DOM test environments, or renderers whose `localStorage` getter throws.
+ */
+export function getLocalStorage(): Storage | undefined {
+	if (typeof window === "undefined") return undefined;
+	try {
+		const win = window as { localStorage?: Storage };
+		return win.localStorage;
+	} catch {
+		return undefined;
+	}
 }
+
+/**
+ * Default browser `localStorage` backend. Resolves `window.localStorage` lazily
+ * per operation (safe at module top level and under tests that swap storage)
+ * and swallows storage exceptions from private-mode or quota-full renderers.
+ */
+export const browserLocalStorageBackend: KVBackend = {
+	getItem: (key) => {
+		try {
+			return getLocalStorage()?.getItem(key) ?? null;
+		} catch {
+			return null;
+		}
+	},
+	setItem: (key, value) => {
+		try {
+			getLocalStorage()?.setItem(key, value);
+		} catch {
+			// Private-mode or quota-full renderers must degrade to in-memory state.
+		}
+	},
+	removeItem: (key) => {
+		try {
+			getLocalStorage()?.removeItem(key);
+		} catch {
+			// See setItem.
+		}
+	},
+};
 
 /**
  * Device-local, schema-validated key-value store.
@@ -71,7 +106,7 @@ export class LocalKV<T> {
 	private readonly backend: KVBackend;
 
 	constructor(private readonly options: LocalKVOptions<T>) {
-		this.backend = resolveBackend(options.backend);
+		this.backend = options.backend ?? browserLocalStorageBackend;
 	}
 
 	private keyFor(scope: string): string {
@@ -91,8 +126,22 @@ export class LocalKV<T> {
 		return result.success ? result.data : null;
 	}
 
+	getOrDefault(scope: string, fallback: T): T {
+		return this.get(scope) ?? fallback;
+	}
+
+	has(scope: string): boolean {
+		return this.get(scope) !== null;
+	}
+
 	set(scope: string, value: T): void {
 		this.backend.setItem(this.keyFor(scope), JSON.stringify(value));
+	}
+
+	update(scope: string, updater: (current: T | null) => T): T {
+		const next = updater(this.get(scope));
+		this.set(scope, next);
+		return next;
 	}
 
 	delete(scope: string): void {
