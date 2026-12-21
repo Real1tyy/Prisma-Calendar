@@ -25,11 +25,11 @@ function resolveDocument(): Document {
  * click-anywhere dismiss. Deferred to a microtask so React never unmounts from
  * inside the MutationObserver callback that observed the removal.
  */
-function unmountWhenDetached(noticeEl: HTMLElement, root: Root): void {
+function unmountWhenDetached(noticeEl: HTMLElement | undefined, root: Root): void {
 	// The observer has to watch the notice CONTAINER, not the notice itself:
 	// hiding removes the whole notice element, which fires no childList
 	// mutation on any node inside it.
-	const parent = noticeEl.parentElement;
+	const parent = noticeEl?.parentElement;
 	if (!parent) {
 		root.unmount();
 		return;
@@ -58,7 +58,8 @@ export function showLinkNotice({
 }: ShowLinkNoticeOptions): Notice {
 	const doc = resolveDocument();
 	const fragment = createFragment();
-	const container = fragment.createDiv();
+	const container = doc.createElement("div");
+	fragment.appendChild(container);
 	const root = createRoot(container);
 	root.render(
 		<StrictMode>

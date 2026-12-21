@@ -2,6 +2,7 @@ import type { NoticeAction, NoticeLink } from "@real1ty/obsidian-plugins";
 import { memo } from "react";
 
 import { useScopedStyles } from "../hooks/styles/use-styles";
+import { ObsidianIcon } from "../primitives/atoms/obsidian-icon";
 import { OutboundLink } from "../primitives/atoms/outbound-link";
 import { buildLinkNoticeStyles } from "./link-notice.styles";
 
@@ -40,11 +41,13 @@ export const LinkNotice = memo(function LinkNotice({ message, links, actions }: 
 						<button
 							key={action.label}
 							type="button"
-							className={cls("action")}
+							className={action.icon ? `${cls("action")} ${cls("action-icon")}` : cls("action")}
 							data-testid={tid("action", labelSlug(action.label))}
+							aria-label={action.label}
+							title={action.label}
 							onClick={action.run}
 						>
-							{action.label}
+							{action.icon ? <ObsidianIcon icon={action.icon} /> : action.label}
 						</button>
 					))}
 					{links?.map((link) => (

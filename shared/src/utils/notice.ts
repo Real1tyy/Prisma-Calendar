@@ -9,9 +9,12 @@ export interface NoticeLink {
 	href: string;
 }
 
-/** An in-app follow-up offered by a notice — open a note, open a modal. */
+/** An in-app follow-up offered by a notice — open a note, open a modal, undo/redo. */
 export interface NoticeAction {
+	/** Accessible label (shown as text unless `icon` is set, in which case used as `aria-label` / `title`). */
 	label: string;
+	/** Optional Obsidian icon name; when set, renders the icon instead of `label` text. */
+	icon?: string;
 	run: () => void;
 }
 

@@ -15,9 +15,13 @@ export interface OperationNoticeConfig {
 	show: ShowLinkNotice;
 	/** Absent ⇒ no **Open** action. */
 	openFile?: (filePath: string) => void;
+	/** Absent ⇒ no **Undo** action. */
+	undo?: () => void;
+	/** Absent ⇒ no **Redo** action. */
+	redo?: () => void;
 	/** Absent ⇒ no **View in history** action. */
 	openHistory?: (entryId: string) => void;
-	labels?: { open?: string; history?: string };
+	labels?: { open?: string; undo?: string; redo?: string; history?: string };
 	durationMs?: number;
 }
 
@@ -45,12 +49,22 @@ export function createOperationNotifier(config: OperationNoticeConfig): Operatio
 		}
 
 		const actions: NoticeAction[] = [];
-		const { openFile, openHistory } = config;
+		const { openFile, undo, redo, openHistory } = config;
 		if (filePath && openFile) {
-			actions.push({ label: config.labels?.open ?? "Open", run: () => openFile(filePath) });
+			actions.push({ label: config.labels?.open ?? "Open", icon: "external-link", run: () => openFile(filePath) });
+		}
+		if (undo) {
+			actions.push({ label: config.labels?.undo ?? "Undo", icon: "undo-2", run: () => undo() });
+		}
+		if (redo) {
+			actions.push({ label: config.labels?.redo ?? "Redo", icon: "redo-2", run: () => redo() });
 		}
 		if (entry && openHistory) {
-			actions.push({ label: config.labels?.history ?? "View in history", run: () => openHistory(entry.id) });
+			actions.push({
+				label: config.labels?.history ?? "View in history",
+				icon: "history",
+				run: () => openHistory(entry.id),
+			});
 		}
 
 		if (actions.length === 0) {
