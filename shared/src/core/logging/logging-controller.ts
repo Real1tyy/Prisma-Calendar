@@ -1,8 +1,9 @@
 import { describeError } from "../../utils/errors";
 import { ConsoleSink } from "./console-sink";
 import type { LogService } from "./log-service";
+import type { OtlpRuntimeConfig, OtlpTestResult } from "./otlp-contracts";
 import type { OtlpDeviceStore } from "./otlp-device";
-import type { OtlpRuntimeConfig, OtlpSink, OtlpTestResult } from "./otlp-sink";
+import type { OtlpSink } from "./otlp-sink";
 import { DEFAULT_FILE_LOG_LEVEL, type LoggingSettings } from "./settings";
 import { isAtLeast, type LogLevel, type LogSink } from "./types";
 

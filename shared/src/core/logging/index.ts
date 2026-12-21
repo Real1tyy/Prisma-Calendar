@@ -55,22 +55,41 @@ export {
 	type OtlpSinkFactory,
 } from "./logging-controller";
 export { DEFAULT_DEBUG_LOG_CAPACITY, DEFAULT_LOG_CAPACITY, MemorySink, type MemorySinkOptions } from "./memory-sink";
-export { OtlpDeviceStore, type OtlpDeviceSnapshot, type OtlpDeviceStoreOptions } from "./otlp-device";
+export { OtlpClient } from "./otlp-client";
 export {
 	DEFAULT_OTLP_BATCH_SIZE,
 	DEFAULT_OTLP_FLUSH_INTERVAL_MS,
 	DEFAULT_OTLP_MAX_QUEUE_SIZE,
+	DEFAULT_OTLP_PERSIST_DELAY_MS,
 	DEFAULT_OTLP_RETRY_BASE_MS,
 	DEFAULT_OTLP_RETRY_MAX_MS,
 	OTLP_INTERNAL_SCOPE,
-	OtlpSink,
+	type OtlpClientOptions,
+	type OtlpEndpointPath,
+	type OtlpPayload,
 	type OtlpRuntimeConfig,
+	type OtlpSendOutcome,
+	type OtlpSendResult,
 	type OtlpSinkOptions,
 	type OtlpSinkStatus,
 	type OtlpStaticIdentity,
 	type OtlpTestResult,
-} from "./otlp-sink";
+} from "./otlp-contracts";
+export { OtlpDeviceStore, type OtlpDeviceSnapshot, type OtlpDeviceStoreOptions } from "./otlp-device";
 export { parseOtlpHeaders, validateOtlpEndpoint, type OtlpEndpointValidation } from "./otlp-endpoint";
+export { OtlpQueue, type OtlpQueueOptions, type OtlpQueuedBatch } from "./otlp-queue";
+export { OtlpSink } from "./otlp-sink";
+export {
+	buildOtlpResourceIdentity,
+	buildOtlpTestProbe,
+	computeBackoffDelayMs,
+	defaultOtlpSchedule,
+	isPersistedLogEntry,
+	isPersistedSpanRecord,
+	parseRetryAfterMs,
+	resolveOtlpSecret,
+	sanitizeOtlpErrorText,
+} from "./otlp-utils";
 export {
 	buildOtlpResourceAttributes,
 	encodeOtlpLogsPayload,
