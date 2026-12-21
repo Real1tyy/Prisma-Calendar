@@ -16,11 +16,11 @@ import type { Frontmatter } from "../../../types";
 import type { UpdateEventData } from "../../../types/event-boundaries";
 import type { SingleCalendarConfig } from "../../../types/settings";
 import { isWeekdaySupported, parseRecurrenceType } from "../../../utils/dates/recurring";
-import { isAllDayEvent } from "../../../utils/events/frontmatter";
 import { getEventName } from "../../../utils/events/naming";
 import { extractInstanceDate, extractZettelId, removeZettelId } from "../../../utils/events/zettel-id";
 import { categorizeProperties, formatDateOnly, formatDateTimeForInput } from "../../../utils/format";
 import { getVirtualKind } from "../../../utils/frontmatter/extended-props";
+import { allDaySpanOf, temporalKindOf } from "../../../utils/frontmatter/predicates";
 import { getInternalProperties } from "../../../utils/frontmatter/props";
 import { getFileAndFrontmatter } from "../../../utils/obsidian";
 import { buildEventSaveData } from "../../event-form/build-event-save-data";
@@ -98,10 +98,11 @@ export function deriveEditFormState(
 			: restoreState
 				? (getEventName(settings.titleProp, originalFrontmatter, filePath, settings.calendarTitleProp) ?? displayTitle)
 				: displayTitle;
-	const allDay =
-		useNoteFields && settings.allDayProp in originalFrontmatter
-			? isAllDayEvent(originalFrontmatter[settings.allDayProp])
-			: (eventData.allDay ?? false);
+	const noteTemporalKind = useNoteFields ? temporalKindOf(originalFrontmatter, settings) : "untracked";
+	const allDay = noteTemporalKind === "untracked" ? (eventData.allDay ?? false) : noteTemporalKind === "allDay";
+	const allDaySpan = useNoteFields ? allDaySpanOf(originalFrontmatter, settings) : null;
+	const startDay = allDaySpan?.start ?? originalFrontmatter[settings.startDayProp];
+	const endDay = allDaySpan ? allDaySpan.end : originalFrontmatter[settings.endDayProp];
 	const temporalFields = useNoteFields
 		? {
 				startDate: originalFrontmatter[settings.startDateProp]
@@ -110,12 +111,8 @@ export function deriveEditFormState(
 				endDate: originalFrontmatter[settings.endDateProp]
 					? formatDateTimeForInput(String(originalFrontmatter[settings.endDateProp]))
 					: "",
-				startDay: originalFrontmatter[settings.startDayProp]
-					? formatDateOnly(String(originalFrontmatter[settings.startDayProp]))
-					: "",
-				endDay: originalFrontmatter[settings.endDayProp]
-					? formatDateOnly(String(originalFrontmatter[settings.endDayProp]))
-					: "",
+				startDay: startDay ? formatDateOnly(String(startDay)) : "",
+				endDay: endDay ? formatDateOnly(String(endDay)) : "",
 			}
 		: toTemporalFormFields(eventData);
 	const baselineState: EventFormState = {
