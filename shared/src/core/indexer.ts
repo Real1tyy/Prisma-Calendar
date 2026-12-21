@@ -585,9 +585,6 @@ export class Indexer {
 		// CRITICAL: Use mergeMap instead of switchMap to prevent cancellation
 		// switchMap would cancel in-flight buildEvent() when new intents arrive,
 		// causing events to be lost. mergeMap processes all intents concurrently.
-		// Unbounded on purpose: every branch is synchronous except a rename waiting
-		// for the metadata cache, and a cap would let those waiters stall every
-		// other live event for up to PENDING_CACHE_INACTIVITY_MS.
 		return intents$.pipe(
 			mergeMap((intent) => {
 				if (intent.kind === "deleted") {
@@ -614,70 +611,13 @@ export class Indexer {
 
 				try {
 					const event = this.buildEvent(intent.file, intent.oldPath);
-					if (event) return of(event);
-					if (intent.oldPath !== undefined) {
-						return this.waitForRenamedFileCache(intent.file, intent.oldPath);
-					}
-					return EMPTY;
+					return event ? of(event) : EMPTY;
 				} catch (error) {
 					console.error(`Error building event for ${intent.path}:`, error);
 					return EMPTY;
 				}
-			})
+			}, this.config.scanConcurrency)
 		);
-	}
-
-	/**
-	 * When `vault.on("rename")` fires before Obsidian's metadata cache has
-	 * populated an entry for the new path (common on mobile or under load),
-	 * `metadataCache` does not emit `"changed"` on its own for renames. Wait for
-	 * `"changed"` or `"resolved"` so the renamed note is emitted with `oldPath`
-	 * instead of being silently dropped after `file-deleted(isRename: true)`.
-	 */
-	private waitForRenamedFileCache(file: TFile, oldPath: string): Observable<IndexerEvent> {
-		return new Observable<IndexerEvent>((subscriber) => {
-			let settled = false;
-			const tryEmit = (): void => {
-				if (settled) return;
-				const cache = this.metadataCache.getFileCache(file);
-				if (!cache) return;
-				settled = true;
-				cleanup();
-				const event = this.buildEvent(file, oldPath);
-				if (event) {
-					subscriber.next(event);
-				}
-				subscriber.complete();
-			};
-
-			const changedRef = this.metadataCache.on("changed", (changedFile: TFile) => {
-				if (changedFile.path === file.path) tryEmit();
-			});
-			const resolvedRef = this.metadataCache.on("resolved", tryEmit);
-			const deletedRef = this.metadataCache.on("deleted", (deletedFile: TFile) => {
-				if (deletedFile.path === file.path && !settled) {
-					settled = true;
-					cleanup();
-					subscriber.complete();
-				}
-			});
-			const timeoutId = window.setTimeout(() => {
-				if (!settled) {
-					settled = true;
-					cleanup();
-					subscriber.complete();
-				}
-			}, PENDING_CACHE_INACTIVITY_MS);
-
-			const cleanup = (): void => {
-				this.metadataCache.offref(changedRef);
-				this.metadataCache.offref(resolvedRef);
-				this.metadataCache.offref(deletedRef);
-				window.clearTimeout(timeoutId);
-			};
-
-			return cleanup;
-		});
 	}
 
 	/**

@@ -967,16 +967,7 @@ export class VaultTable<
 		// - Creates: row was eagerly inserted → indexer would see it as update, not create
 		// - Deletes: row was eagerly removed → indexer finds nothing to emit
 		// - The dedup here prevents double-emission from the indexer path.
-		//
-		// A rename event is never a duplicate: its oldPath is the only link
-		// consumers have from the old note to this row, and a caller that ingests
-		// right after renaming (CalendarBundle.updateEvent) inserts the row first.
-		if (
-			event.oldPath === undefined &&
-			existingRow &&
-			existingRow.mtime === mtime &&
-			deepEqualJsonLike(existingRow.data, parsed)
-		) {
+		if (existingRow && existingRow.mtime === mtime && deepEqualJsonLike(existingRow.data, parsed)) {
 			return Promise.resolve();
 		}
 
@@ -1021,6 +1012,8 @@ export class VaultTable<
 			// ingested from disk, or created by the table's own CRUD — whose parse
 			// Obsidian's cache then disagrees with; consumers must see the cache's view.
 			const dataChanged = !deepEqualJsonLike(oldRow.data, data);
+			// A caller that ingests right after renaming can insert the row first; the
+			// rename must still reach consumers, who find the old note only by its oldPath.
 			if (event.frontmatterDiff || contentChanged || dataChanged || event.oldPath !== undefined) {
 				this.eventsSubject.next({
 					type: "row-updated",
