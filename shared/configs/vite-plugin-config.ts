@@ -4,6 +4,7 @@ import path from "node:path";
 
 import type { Plugin, UserConfig } from "vite";
 
+import { createChangelogVersionIndex } from "../src/utils/string/changelog-parser";
 import {
 	describeBudget,
 	evaluateBundleBudget,
@@ -194,9 +195,8 @@ const CHANGELOG_SUFFIX = "/docs-site/docs/changelog.md";
 const RELEASE_HEADING_RE = /^##\s+\d+\.\d+\.\d+/;
 
 /**
- * Keep only the latest `maxReleases` `## X.Y.Z` release sections so `main.js`
- * stays bounded regardless of total changelog length. Preamble and
- * `## Unreleased` are dropped (Unreleased is fetched live from the docs site).
+ * Older notes dominate bundle size; retain only recent bodies and a version-only
+ * index for accurate offline totals. Unreleased is fetched live rather than bundled.
  */
 export function sliceChangelog(markdown: string, maxReleases = DEFAULT_BUNDLED_CHANGELOG_RELEASES): string {
 	if (markdown === "" || maxReleases <= 0) return "";
@@ -225,7 +225,7 @@ export function sliceChangelog(markdown: string, maxReleases = DEFAULT_BUNDLED_C
 		}
 	}
 
-	return kept.length === 0 ? "" : `${kept.join("\n")}\n`;
+	return kept.length === 0 ? "" : `${createChangelogVersionIndex(markdown)}${kept.join("\n")}\n`;
 }
 
 // Sourcemap builds also record Rolldown's per-module rendered (pre-minify) lengths

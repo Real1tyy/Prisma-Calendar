@@ -81,6 +81,24 @@ export function getChangelogSince(changelogContent: string, fromVersion: string,
 	});
 }
 
+const VERSION_INDEX_PREFIX = "<!-- changelog-versions: ";
+const VERSION_INDEX_RE = /^<!-- changelog-versions: (\d+\.\d+\.\d+(?:,\d+\.\d+\.\d+)*) -->$/m;
+
+// Keep this before the first release heading so the markdown parser never treats
+// build metadata as a release's visible notes.
+export function createChangelogVersionIndex(changelogContent: string): string {
+	const versions = [...changelogContent.matchAll(/^##\s+(\d+\.\d+\.\d+)/gm)].map((match) => match[1]);
+	return versions.length === 0 ? "" : `${VERSION_INDEX_PREFIX}${[...new Set(versions)].join(",")} -->\n`;
+}
+
+export function getChangelogVersionCount(changelogContent: string, fromVersion: string, toVersion: string): number {
+	const index = changelogContent.match(VERSION_INDEX_RE)?.[1];
+	const versions = index?.split(",") ?? parseChangelog(changelogContent).map((section) => section.version);
+	return versions.filter(
+		(version) => compareVersions(version, fromVersion) > 0 && compareVersions(version, toVersion) <= 0
+	).length;
+}
+
 const ADMONITION_TYPE_MAP: Record<string, string> = {
 	note: "info",
 	tip: "tip",

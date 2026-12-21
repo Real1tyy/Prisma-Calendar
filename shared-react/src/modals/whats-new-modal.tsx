@@ -6,6 +6,7 @@ import {
 	formatChangelogBody,
 	FULL_CHANGELOG_FROM_VERSION,
 	getChangelogSince,
+	getChangelogVersionCount,
 	initialVersionIndex,
 	resolveRelativeDocLinks,
 	type ArchivedChangelog,
@@ -181,6 +182,10 @@ export const WhatsNewContent = memo(function WhatsNewContent({
 	const isFullChangelog = fromVersion === FULL_CHANGELOG_FROM_VERSION;
 	const bundledSections = useMemo(
 		() => getChangelogSince(config.changelogContent, fromVersion, toVersion),
+		[config.changelogContent, fromVersion, toVersion]
+	);
+	const totalVersions = useMemo(
+		() => getChangelogVersionCount(config.changelogContent, fromVersion, toVersion),
 		[config.changelogContent, fromVersion, toVersion]
 	);
 	const [archiveState, setArchiveState] = useState<ArchiveState>({ status: "idle" });
@@ -384,7 +389,12 @@ export const WhatsNewContent = memo(function WhatsNewContent({
 			) : (
 				<>
 					<div className={cls("version-header")}>
-						<VersionNavigator sections={changelogSections} index={versionIndex} onSelect={setVersionIndex} />
+						<VersionNavigator
+							sections={changelogSections}
+							totalVersions={Math.max(totalVersions, changelogSections.length)}
+							index={versionIndex}
+							onSelect={setVersionIndex}
+						/>
 						<div className={cls("scroll-buttons")}>
 							<button
 								type="button"

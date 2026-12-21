@@ -6,6 +6,7 @@ import { useScoped } from "../contexts/theme-context";
 interface VersionNavigatorProps {
 	/** Newest first, as the changelog lists them. */
 	sections: readonly { readonly version: string }[];
+	totalVersions: number;
 	index: number;
 	onSelect: (index: number) => void;
 }
@@ -16,7 +17,12 @@ interface VersionNavigatorProps {
  * the middle doubles as a search: focus it, type part of a version, and pick
  * from the filtered list (Enter takes the highlighted match).
  */
-export const VersionNavigator = memo(function VersionNavigator({ sections, index, onSelect }: VersionNavigatorProps) {
+export const VersionNavigator = memo(function VersionNavigator({
+	sections,
+	totalVersions,
+	index,
+	onSelect,
+}: VersionNavigatorProps) {
 	const { cls, tid } = useScoped("whats-new");
 	const [query, setQuery] = useState<string | null>(null);
 	const [highlight, setHighlight] = useState(0);
@@ -123,7 +129,7 @@ export const VersionNavigator = memo(function VersionNavigator({ sections, index
 					)}
 				</div>
 				<span className={cls("nav-position")} data-testid={tid("nav-position")}>
-					{index + 1} of {sections.length}
+					{index + 1} of {totalVersions}
 				</span>
 			</div>
 			<button

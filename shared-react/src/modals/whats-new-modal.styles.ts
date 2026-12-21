@@ -1,6 +1,6 @@
 export function buildWhatsNewStyles(p: string): string {
 	return `
-.modal-container.mod-dim .modal.${p}whats-new-modal {
+.modal-container.mod-dim .modal.${p}whats-new-modal:not(.${p}modal-enlarged) {
 	max-width: 1100px;
 	width: 92%;
 	height: 88vh;
@@ -15,10 +15,12 @@ export function buildWhatsNewStyles(p: string): string {
 .${p}whats-new-modal .modal-content {
 	display: flex;
 	flex-direction: column;
+	flex: 1;
+	min-height: 0;
 	overflow: hidden;
 	height: 100%;
 }
-.${p}whats-new-modal .modal-content > [data-testid] {
+.${p}whats-new-modal .modal-content > div[data-testid] {
 	display: flex;
 	flex-direction: column;
 	flex: 1;
@@ -378,7 +380,7 @@ export function buildWhatsNewStyles(p: string): string {
 	width: 100%;
 }
 .${p}whats-new-buttons button {
-	flex: 1;
+	flex: 1 1 8rem;
 	min-width: 0;
 	padding: 0.5rem 1rem;
 	border-radius: 4px;

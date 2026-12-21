@@ -27,9 +27,8 @@ export interface ReactModalBaseConfig {
 	 */
 	testIdPrefix?: string | undefined;
 	/**
-	 * Opt in to the enlarge/restore toggle (button + Ctrl/Cmd+Shift+F). Off by default:
-	 * only modals whose content benefits from the room (long notes, wide forms)
-	 * should carry it.
+	 * Enlarge/restore toggle (button + Ctrl/Cmd+Shift+F), enabled by default.
+	 * Set false only when the modal must keep a fixed size.
 	 */
 	enlargeable?: boolean | undefined;
 	/**
@@ -74,6 +73,7 @@ export interface ShelledModalConfig {
 	cssPrefix: string;
 	name: string;
 	title?: string | undefined;
+	enlargeable?: boolean | undefined;
 	render: (close: () => void) => ReactNode;
 }
 
@@ -97,7 +97,8 @@ class ReactModal extends Modal {
 		if (this.options.testId) modalEl.setAttribute("data-testid", this.options.testId);
 
 		const testIdPrefix = this.options.testIdPrefix ?? this.options.cssPrefix;
-		const enlargeStorageKey = this.options.enlargeable ? resolveEnlargeStorageKey(this.options) : undefined;
+		const enlargeable = this.options.enlargeable !== false;
+		const enlargeStorageKey = enlargeable ? resolveEnlargeStorageKey(this.options) : undefined;
 
 		this.root = createRoot(contentEl);
 		this.root.render(
@@ -109,7 +110,7 @@ class ReactModal extends Modal {
 							testIdPrefix={testIdPrefix}
 							ownerDocument={contentEl.ownerDocument}
 						>
-							{this.options.enlargeable && <ModalEnlargeToggle modalEl={modalEl} storageKey={enlargeStorageKey} />}
+							{enlargeable && <ModalEnlargeToggle modalEl={modalEl} storageKey={enlargeStorageKey} />}
 							{this.renderContent(() => this.close())}
 						</SharedReactThemeProvider>
 					</ModalScopeContext>
@@ -145,6 +146,7 @@ export function showShelledModal(app: App, config: ShelledModalConfig): void {
 		cssPrefix: config.cssPrefix,
 		testIdPrefix: config.cssPrefix,
 		cls: `${config.cssPrefix}${config.name}-modal`,
+		enlargeable: config.enlargeable,
 		...(config.title !== undefined ? { title: config.title } : {}),
 		render: config.render,
 	});

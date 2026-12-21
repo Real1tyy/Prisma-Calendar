@@ -62,7 +62,7 @@ export function createCustomizableContextMenu(config: CustomizableContextMenuCon
 	function show(eOrPosition: MouseEvent | { x: number; y: number }, options: ContextMenuShowOptions = {}): void {
 		if (destroyed) return;
 		hide();
-		const { filter, titleOverrides, pinned = [] } = options;
+		const { filter, titleOverrides, pinned = [], heading } = options;
 
 		const menu = new Menu();
 		openMenu = menu;
@@ -70,6 +70,15 @@ export function createCustomizableContextMenu(config: CustomizableContextMenuCon
 		const snapshot = store.getSnapshot();
 		let lastSection: string | undefined;
 
+		if (heading) {
+			menu.addItem((menuItem) => {
+				menuItem.setTitle(heading).setIsLabel(true);
+				getMenuItemDom(menuItem)?.setAttribute("data-testid", `${testIdPrefix}heading`);
+			});
+			lastSection = "\u0000heading";
+		}
+
+		if (pinned.length > 0 && lastSection !== undefined) menu.addSeparator();
 		for (const item of pinned) {
 			menu.addItem((menuItem) => {
 				menuItem.setTitle(item.label).onClick(() => item.onAction());

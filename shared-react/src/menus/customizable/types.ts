@@ -58,6 +58,8 @@ export interface ContextMenuShowOptions {
 	titleOverrides?: Record<string, string>;
 	/** Rendered first, then a separator, ahead of the configured items. */
 	pinned?: readonly PinnedContextMenuItem[];
+	/** Non-clickable label above everything else (e.g. the subject's name), then a separator. */
+	heading?: string;
 }
 
 export interface CustomizableContextMenuHandle {

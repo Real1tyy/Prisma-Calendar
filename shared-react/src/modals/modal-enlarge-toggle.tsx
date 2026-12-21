@@ -22,7 +22,7 @@ export interface ModalEnlargeToggleProps {
 }
 
 /**
- * Enlarge/restore control rendered by `showReactModal({ enlargeable: true })`.
+ * Enlarge/restore control rendered by shared React modals unless opted out.
  * Toggles `${prefix}modal-enlarged` on the modal element and remembers the state
  * per modal in `localStorage` when `storageKey` is set. Ctrl/Cmd+F stays free
  * for finding text in a modal.

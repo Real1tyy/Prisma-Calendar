@@ -21,10 +21,12 @@ export function buildHelpCenterStyles(p: string): string {
 .${p}help-center-modal .modal-content {
 	display: flex;
 	flex-direction: column;
+	flex: 1;
+	min-height: 0;
 	overflow: hidden;
 	height: 100%;
 }
-.${p}help-center-modal .modal-content > [data-testid] {
+.${p}help-center-modal .modal-content > div[data-testid] {
 	display: flex;
 	flex-direction: column;
 	flex: 1;
