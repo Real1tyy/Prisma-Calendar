@@ -57,6 +57,7 @@ All notable changes to this project will be documented here.
 - **`obsidian://prisma-calendar` links follow the Pro plan again**: as the [Free vs Pro](./features/free-vs-pro.md) page says, running Programmatic API actions from a link (for example `createEvent` from an iOS Shortcut) needs Pro, just like `window.PrismaCalendar`. Without Pro, such a link now shows a notice with links to the docs and to Pro instead of running. The activation link from your purchase email still works for everyone.
 - **Changing Holiday types takes effect right away**: picking different types under **Settings → Integrations** now updates the holidays on your calendar at once, instead of showing the earlier selection for up to 30 days. See [Holidays](./features/calendar/holidays.md).
 - **+N more popover in a scrolled week or day**: clicking **+N more** in the pinned all-day row after scrolling down opens the popover just below the toolbar, with its date, ✕ and first events in view, and it stays there while you keep scrolling. Before, its top opened off-screen and you had to scroll back up to see it.
+- **Saving a new event title could fail**: Renaming an event in the edit modal, or redoing that rename, could stop with "Failed to update event". Both now save.
 
 ---
 
