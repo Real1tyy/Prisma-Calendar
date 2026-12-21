@@ -1,0 +1,17 @@
+// Where the shared LoadingProgress indicators sit over the calendar. The
+// indicators themselves are styled in shared-react.
+
+// The bare MountImperative tab host that wraps `.prisma-calendar-container`.
+// Made a containing block so the absolutely-positioned overlay covers the grid.
+.prisma-calendar-tab-host {
+	position: relative;
+}
+
+// Takes no space, and stays in view however far the year is scrolled. The mount
+// raises `top` to the height of the toolbar above it.
+.prisma-event-load-progress-mount {
+	position: sticky;
+	top: 0;
+	z-index: 50;
+	height: 0;
+}

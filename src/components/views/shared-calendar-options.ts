@@ -47,6 +47,7 @@ import { eventTileClassNames } from "../event-tile-classes";
 import { showEventPreviewModal } from "../modals";
 import { buildEventOverlapRule, type FindCalendarEvent } from "./event-overlap-rule";
 import { applyOverlapLayout } from "./overlap-layout";
+import { installStableDayRows } from "./stable-day-rows";
 
 export interface ModalContext {
 	app: App;
@@ -115,6 +116,7 @@ export function buildCoreCalendarOptions(
 	settings: SingleCalendarConfig,
 	findCalendarEvent: FindCalendarEvent
 ): Partial<CalendarOptions> {
+	installStableDayRows();
 	return {
 		locales: allLocales,
 		locale: settings.locale,

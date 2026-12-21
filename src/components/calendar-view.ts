@@ -117,13 +117,14 @@ import {
 	type ClassifiableEvent,
 } from "../utils/events/classification";
 import { resolveAllEventColors, resolveEventColor } from "../utils/events/color";
-import { diffEvents, eventFingerprint, hashFrontmatter } from "../utils/events/diff";
+import { hashFrontmatter } from "../utils/events/diff";
 import { getCommonCategories } from "../utils/events/frontmatter";
 import { findAdjacentEvent, getSourceEventInfoFromVirtual } from "../utils/events/matching";
 import { invalidatePropertyExtractionCache } from "../utils/filters/expressions";
 import { getFilePath, getVirtualKind } from "../utils/frontmatter/extended-props";
 import { emitHover, getFileByPathOrThrow } from "../utils/obsidian";
 import { shouldUseMobileLayout } from "../utils/responsive";
+import { ScrollKeeper } from "../utils/scroll-keeper";
 import { applyTrackingColors } from "../utils/tracking-colors";
 import { findUntrackedGroupAt, type UntrackedGroupValue } from "../utils/untracked-groups";
 import { findUntrackedSidebarPanel } from "../utils/untracked-sidebar";
@@ -151,6 +152,8 @@ import { showEventPreviewModal, showIntervalEventsModal, type PreviewEventData }
 import { PrerequisiteSelectionManager } from "./prerequisite-selection-manager";
 import { createStickyBanner, type StickyBannerHandle } from "./sticky-banner";
 import { mountExpressionFilter, mountSearchFilter, type ToolbarFilterHandle } from "./toolbar-filter-mount";
+import { EventFeed } from "./views/event-feed";
+import { mountEventLoadProgress } from "./views/event-load-progress-mount";
 import { buildEventOverlapRule, type FindCalendarEvent } from "./views/event-overlap-rule";
 import { applyOverlapLayout, refreshOverlapLayout } from "./views/overlap-layout";
 import {
@@ -159,6 +162,7 @@ import {
 	toLiveEvent,
 	type DragGuards,
 } from "./views/shared-calendar-options";
+import { installStableDayRows } from "./views/stable-day-rows";
 
 /** What pins over the top of the time grid while it scrolls (toolbar, day headers, all-day row). */
 const STICKY_GRID_COVERS =
@@ -221,8 +225,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private navExpanded = false;
 	private readonly navRowMemory: LocalKV<boolean>;
 	private allDayMode: AllDayMode = DEFAULT_ALL_DAY_MODE;
-	private renderedEvents = new Map<string, string>();
-	private hasPerformedInitialLoad = false;
+	private eventFeed: EventFeed | null = null;
 	private previousEventRenderingKey: string | null = null;
 	private previousIntegrationColorKey: string | null = null;
 	private isRefreshingEvents = false;
@@ -395,7 +398,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			this.stickyOffsetsRafId = null;
 		}
 
-		this.clearRenderedEventsCache();
+		this.redrawAllEventsOnNextRefresh();
 		this.calendar?.destroy();
 		this.calendar = null;
 		this.colorEvaluator.destroy();
@@ -422,6 +425,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 		this.rebuildCalendarIconCache();
 
+		installStableDayRows();
 		this.calendar = new Calendar(container, {
 			plugins: [dayGridPlugin, timeGridPlugin, listPlugin, multiMonthPlugin, interactionPlugin],
 
@@ -552,7 +556,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				// refresh does a full reload and avoids duplicate rendering.
 				if (this.dragNavigatedInterval) {
 					this.dragNavigatedInterval = false;
-					this.clearRenderedEventsCache();
+					this.redrawAllEventsOnNextRefresh();
 				}
 
 				void this.handleEventDrop(info);
@@ -621,6 +625,8 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 				this.recordNavigationState();
 
+				// Whatever was still loading belongs to the range just left.
+				this.cancelEventLoad();
 				this.scheduleRefreshEvents();
 				void afterRender().then(() => {
 					this.mountZoomControl();
@@ -643,10 +649,8 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			},
 
 			eventsSet: () => {
-				this.batchSelectionManager?.refreshSelectionStyling();
-				if (this.showConnections) this.renderConnections();
-				this.updateUpcomingEventHighlight();
-				this.updateTrackedEventHighlight();
+				// Each pass walks every event, so a long load gets one at its end.
+				if (!this.eventFeed?.isLoading) this.decorateEvents();
 			},
 
 			height: "auto",
@@ -655,6 +659,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 		this.dragGuards?.dispose();
 		this.dragGuards = installDragGuards(this.calendar, container);
+		this.mountEventFeed(this.calendar);
 		this.calendar.render();
 
 		this.batchSelectionManager = new BatchSelectionManager(this.app, this.calendar, this.bundle);
@@ -752,7 +757,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			// Invalidate cached color rule property extraction since rules may have changed
 			invalidatePropertyExtractionCache();
 			// Force remount so event-level CSS variables (like text color) are re-applied.
-			this.clearRenderedEventsCache();
+			this.redrawAllEventsOnNextRefresh();
 			this.scheduleRefreshEvents();
 		}
 	}
@@ -785,6 +790,17 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				component.init();
 			}
 		}
+	}
+
+	private mountEventFeed(calendar: Calendar): void {
+		const feed = new EventFeed(calendar, {
+			// Tiles arriving mid-drag would move the days under the pointer. A drag that
+			// paged to another range is the exception: that range starts out empty.
+			isPaused: () => this.isEventInteractionActive() && !this.dragNavigatedInterval,
+		});
+		this.eventFeed = feed;
+
+		this.register(mountEventLoadProgress(this.rootEl, feed, this.app));
 	}
 
 	private mountIndexingOverlay(): void {
@@ -1431,10 +1447,13 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	 */
 	private handleViewTypeChange(previousViewType: string, viewType: string): void {
 		if (!this.calendar) return;
-		this.applyAllDayOptions();
-		if (isAllDayCapableView(previousViewType) !== isAllDayCapableView(viewType)) {
-			this.updateToolbar();
-		}
+		// Every option that changes redraws the whole grid, so they change together.
+		this.calendar.batchRendering(() => {
+			this.applyAllDayOptions();
+			if (isAllDayCapableView(previousViewType) !== isAllDayCapableView(viewType)) {
+				this.updateToolbar();
+			}
+		});
 	}
 
 	private cycleAllDayMode(): void {
@@ -1639,53 +1658,62 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	}
 
 	private async refreshEvents(): Promise<void> {
-		if (!this.calendar || !this.isIndexingComplete) {
+		const feed = this.eventFeed;
+		if (!this.calendar || !feed || !this.isIndexingComplete) {
 			this.releaseRefreshLock();
 			return;
 		}
 
-		const { view } = this.calendar;
-
-		// Capture scroll position before touching events (needed for structural changes)
-		const viewContent = this.hostEl.querySelector(".prisma-tab-content") ?? this.hostEl.querySelector(".view-content");
-		const innerScroller = this.container.querySelector(".fc-scroller");
-		const viewContentScrollTop = viewContent?.scrollTop ?? 0;
-		const innerScrollTop = innerScroller?.scrollTop ?? 0;
-
-		let hasStructuralChanges = false;
+		const signal = feed.begin();
+		const scroll = new ScrollKeeper([
+			this.hostEl.querySelector(".prisma-tab-content") ?? this.hostEl.querySelector(".view-content"),
+			this.container.querySelector(".fc-scroller"),
+		]);
+		let hasRedrawn = false;
 
 		try {
-			const calendarEvents = await this.buildCalendarEvents(view);
-
-			if (!this.hasPerformedInitialLoad) {
-				this.performInitialLoad(calendarEvents);
-				hasStructuralChanges = true;
-			} else {
-				hasStructuralChanges = this.performIncrementalUpdate(calendarEvents);
+			const calendarEvents = await this.buildCalendarEvents(this.calendar.view);
+			if (!signal.aborted) {
+				// Every day's dots at once: they outline a range whose tiles are still loading.
+				this.updateColorDots();
+				hasRedrawn = await feed.sync(calendarEvents, signal, {
+					onCleared: () => scroll.settle(),
+					onBatch: () => scroll.restore(),
+				});
 			}
 		} catch (error) {
 			console.error("[CalendarView] Error refreshing calendar events:", error);
 		}
 
-		if (hasStructuralChanges) {
-			window.requestAnimationFrame(() => {
-				const viewContentRestored =
-					this.hostEl.querySelector(".prisma-tab-content") ?? this.hostEl.querySelector(".view-content");
-				const inner = this.container.querySelector(".fc-scroller");
-
-				if (viewContentRestored) {
-					viewContentRestored.scrollTop = viewContentScrollTop;
-				}
-
-				if (inner) {
-					inner.scrollTop = innerScrollTop;
-				}
-
-				this.releaseRefreshLock();
-			});
-		} else {
+		if (!hasRedrawn || signal.aborted) {
 			this.releaseRefreshLock();
+			return;
 		}
+		this.decorateEvents();
+		window.requestAnimationFrame(() => {
+			scroll.restore();
+			this.releaseRefreshLock();
+		});
+	}
+
+	/** Stops filling in events; a refresh that still needs them is queued. */
+	private cancelEventLoad(): void {
+		this.eventFeed?.cancel();
+		if (this.isRefreshingEvents) this.pendingRefreshRequest = true;
+	}
+
+	private redrawAllEventsOnNextRefresh(): void {
+		this.cancelEventLoad();
+		this.eventFeed?.invalidate();
+		this.colorDotSnapshot = "";
+	}
+
+	/** Re-applies the highlights Prisma lays over FullCalendar's own tiles. */
+	private decorateEvents(): void {
+		this.batchSelectionManager?.refreshSelectionStyling();
+		if (this.showConnections) this.renderConnections();
+		this.updateUpcomingEventHighlight();
+		this.updateTrackedEventHighlight();
 	}
 
 	private async buildCalendarEvents(view: { activeStart: Date; activeEnd: Date }): Promise<FCPrismaEventInput[]> {
@@ -1766,104 +1794,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				className: classNames.join(" "),
 			} as FCPrismaEventInput;
 		});
-	}
-
-	// Internal render/navigation helpers below run only after the calendar is
-	// initialized; assert that invariant once instead of asserting at each call.
-	private requireCalendar(): Calendar {
-		if (!this.calendar) {
-			throw new Error("Calendar operation invoked before initialization");
-		}
-		return this.calendar;
-	}
-
-	private performInitialLoad(calendarEvents: FCPrismaEventInput[]): void {
-		this.requireCalendar().removeAllEvents();
-
-		this.requireCalendar().batchRendering(() => {
-			for (const ev of calendarEvents) {
-				this.requireCalendar().addEvent(ev);
-			}
-		});
-		this.populateRenderedEventsCache(calendarEvents);
-		this.hasPerformedInitialLoad = true;
-		this.updateColorDots();
-	}
-
-	/**
-	 * Diff against currently rendered events and apply only the changes.
-	 * Returns true if structural changes (adds/removes) occurred.
-	 */
-	private performIncrementalUpdate(calendarEvents: FCPrismaEventInput[]): boolean {
-		const diff = diffEvents(this.renderedEvents, calendarEvents);
-
-		if (diff.added.length === 0 && diff.removed.length === 0 && diff.changed.length === 0) {
-			this.updateColorDots();
-			return false;
-		}
-
-		// When a large fraction of events changed (e.g., month→week switch),
-		// a single removeAllEvents + batch add is faster than N individual removes.
-		const totalChurn = diff.added.length + diff.removed.length + diff.changed.length;
-		const renderedCount = this.renderedEvents.size;
-		if (renderedCount > 0 && totalChurn / renderedCount > 0.5) {
-			this.performInitialLoad(calendarEvents);
-			return true;
-		}
-
-		for (const id of diff.removed) {
-			this.removeAllFCEventsById(id);
-		}
-		for (const ev of diff.changed) {
-			this.removeAllFCEventsById(ev.id as string);
-		}
-
-		// Add events inside batchRendering to consolidate into one render pass
-		this.requireCalendar().batchRendering(() => {
-			for (const ev of diff.changed) {
-				this.requireCalendar().addEvent(ev);
-			}
-
-			for (const ev of diff.added) {
-				this.requireCalendar().addEvent(ev);
-			}
-		});
-
-		for (const id of diff.removed) {
-			this.renderedEvents.delete(id);
-		}
-		for (const ev of [...diff.added, ...diff.changed]) {
-			this.renderedEvents.set(ev.id as string, eventFingerprint(ev));
-		}
-
-		this.updateColorDots();
-		return diff.added.length > 0 || diff.removed.length > 0;
-	}
-
-	/**
-	 * Remove ALL FullCalendar events with the given ID.
-	 * FC allows duplicates — getEventById only returns the first,
-	 * so we loop until none remain.
-	 */
-	private removeAllFCEventsById(id: string): void {
-		let fcEvent = this.requireCalendar().getEventById(id);
-		while (fcEvent) {
-			fcEvent.remove();
-			fcEvent = this.requireCalendar().getEventById(id);
-		}
-	}
-
-	private populateRenderedEventsCache(events: FCPrismaEventInput[]): void {
-		this.renderedEvents.clear();
-		for (const ev of events) {
-			this.renderedEvents.set(ev.id as string, eventFingerprint(ev));
-		}
-	}
-
-	private clearRenderedEventsCache(): void {
-		this.renderedEvents.clear();
-		this.hasPerformedInitialLoad = false;
-		this.colorDotSnapshot = "";
 	}
 
 	// ─── Event Rendering ─────────────────────────────────────────
@@ -1961,7 +1891,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		const shouldRender = settings.showColorDots && (viewType === "dayGridMonth" || viewType === "multiMonthYear");
 
 		// Build a snapshot string from the index to detect changes cheaply
-		const snapshot = shouldRender ? this.buildColorDotSnapshot() : "";
+		const snapshot = shouldRender ? `${viewType}|${this.buildColorDotSnapshot()}` : "";
 		if (snapshot === this.colorDotSnapshot) return;
 		this.colorDotSnapshot = snapshot;
 
@@ -2652,12 +2582,12 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 	navigateBack(): boolean {
 		if (!this.calendar) return false;
-		return this.navigationHistory.navigate("back", (e) => this.requireCalendar().changeView(e.viewType, e.date));
+		return this.navigationHistory.navigate("back", (e) => this.calendar?.changeView(e.viewType, e.date));
 	}
 
 	navigateForward(): boolean {
 		if (!this.calendar) return false;
-		return this.navigationHistory.navigate("forward", (e) => this.requireCalendar().changeView(e.viewType, e.date));
+		return this.navigationHistory.navigate("forward", (e) => this.calendar?.changeView(e.viewType, e.date));
 	}
 
 	scrollToNow(): void {

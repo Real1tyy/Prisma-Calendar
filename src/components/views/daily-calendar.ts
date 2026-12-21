@@ -2,7 +2,7 @@ import { Calendar } from "@fullcalendar/core";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import timeGridPlugin from "@fullcalendar/timegrid";
-import { ColorEvaluator, IconEvaluator, toLocalISOString } from "@real1ty/obsidian-plugins";
+import { ColorEvaluator, deepEqualJsonLike, IconEvaluator, toLocalISOString } from "@real1ty/obsidian-plugins";
 import type { App } from "obsidian";
 import { merge, type Subscription } from "rxjs";
 
@@ -17,6 +17,8 @@ import { parseFCExtendedProps } from "../../utils/frontmatter/extended-props";
 import type { CalendarHost } from "../calendar-host";
 import { EventContextMenu } from "../event-context-menu";
 import { mountSearchFilter } from "../toolbar-filter-mount";
+import { EventFeed } from "./event-feed";
+import { mountEventLoadProgress } from "./event-load-progress-mount";
 import {
 	applyContainerStyles,
 	buildCalendarIconCache,
@@ -247,6 +249,8 @@ export function createDailyCalendar(
 		datesSet: () => {
 			cachedNow = new Date();
 			cachedTodayStart = new Date(cachedNow.getFullYear(), cachedNow.getMonth(), cachedNow.getDate());
+			// Whatever was still loading belongs to the range just left.
+			eventFeed.cancel();
 			config?.onDateChange?.(calendar.getDate());
 			scheduleRefresh();
 		},
@@ -256,6 +260,8 @@ export function createDailyCalendar(
 
 	const eventDidMountCallback = buildSharedEventDidMount(deps, eventContextMenu, () => null);
 
+	const eventFeed = new EventFeed(calendar, { isPaused: () => dragGuards.isActive() });
+	const unmountLoadProgress = mountEventLoadProgress(container, eventFeed, app);
 	const dragGuards = installDragGuards(calendar, calendarContainer);
 	calendar.render();
 
@@ -303,6 +309,7 @@ export function createDailyCalendar(
 			return;
 		}
 
+		const signal = eventFeed.begin();
 		try {
 			const { activeStart, activeEnd } = calendar.view;
 			const start = toLocalISOString(activeStart);
@@ -313,12 +320,7 @@ export function createDailyCalendar(
 				.filter((event) => searchFilter.shouldInclude({ meta: event.meta, title: event.title }))
 				.map((event) => mapEventToPrismaInput(event, bundle, colorEvaluator));
 
-			calendar.removeAllEvents();
-			calendar.batchRendering(() => {
-				for (const ev of visibleEvents) {
-					calendar.addEvent(ev);
-				}
-			});
+			await eventFeed.sync(visibleEvents, signal);
 		} catch (error) {
 			console.error("[DailyCalendar] Error refreshing events:", error);
 		}
@@ -346,14 +348,19 @@ export function createDailyCalendar(
 		if (nextKey !== previousRenderingKey) {
 			previousRenderingKey = nextKey;
 			invalidatePropertyExtractionCache();
+			eventFeed.invalidate();
 			scheduleRefresh();
 		}
 	});
 	subscriptions.push(settingsSub);
 
-	const mainSettingsSub = bundle.settingsStore.mainSettingsStore.settings$.subscribe(
-		() => (calendarIconCache = buildCalendarIconCache(bundle))
-	);
+	const mainSettingsSub = bundle.settingsStore.mainSettingsStore.settings$.subscribe(() => {
+		const nextIcons = buildCalendarIconCache(bundle);
+		if (deepEqualJsonLike([...nextIcons], [...calendarIconCache])) return;
+		calendarIconCache = nextIcons;
+		eventFeed.invalidate();
+		scheduleRefresh();
+	});
 	subscriptions.push(mainSettingsSub);
 
 	return {
@@ -362,6 +369,10 @@ export function createDailyCalendar(
 		prev: () => calendar.prev(),
 		next: () => calendar.next(),
 		destroy: () => {
+			eventFeed.cancel();
+			unmountLoadProgress();
+			// A refresh already queued must not touch the destroyed calendar.
+			isIndexingComplete = false;
 			resizeObserver.disconnect();
 			if (refreshRafId !== null) {
 				window.cancelAnimationFrame(refreshRafId);

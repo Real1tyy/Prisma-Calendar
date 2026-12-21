@@ -1,0 +1,2 @@
+### Improved
+- **Year and month open right away in large vaults**: the grid appears at once and fills in with a progress bar under the toolbar, instead of freezing Obsidian until every event is drawn. In my test with 4,000 events the year appears in under half a second instead of six, and you can switch away mid-load to cancel it. **Monthly + Stats** fills in the same way. See [Calendar View](./features/calendar/calendar-view.md#loading-busy-ranges).

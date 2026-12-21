@@ -1,8 +1,8 @@
-import { useObservable } from "@real1ty/obsidian-plugins-react";
+import { LoadingProgress, useObservable } from "@real1ty/obsidian-plugins-react";
 import { memo, useEffect, useRef } from "react";
 import type { Observable } from "rxjs";
 
-import { cls, tid } from "../../constants";
+import { tid } from "../../constants";
 
 export const INITIAL_INDEXING_TEXT = "Indexing calendar events…";
 export const REINDEXING_TEXT = "Re-indexing calendar events…";
@@ -13,8 +13,8 @@ interface IndexingOverlayProps {
 
 /**
  * Full-bleed overlay shown over the calendar while events are being indexed.
- * Stacks above the grid (see `_indexing-overlay.scss`) so the spinner is
- * impossible to miss, unlike the old inline loader that scrolled off the bottom.
+ * Stacks above the grid so it is impossible to miss, unlike the old inline
+ * loader that scrolled off the bottom.
  */
 export const IndexingOverlay = memo(function IndexingOverlay({ indexingComplete$ }: IndexingOverlayProps) {
 	const isComplete = useObservable(indexingComplete$, false);
@@ -28,10 +28,5 @@ export const IndexingOverlay = memo(function IndexingOverlay({ indexingComplete$
 
 	const text = hasCompletedOnce.current ? REINDEXING_TEXT : INITIAL_INDEXING_TEXT;
 
-	return (
-		<div className={cls("indexing-overlay")} data-testid={tid("indexing-overlay")} role="status" aria-live="polite">
-			<div className={cls("indexing-overlay-spinner")} aria-hidden="true" />
-			<div className={cls("indexing-overlay-text")}>{text}</div>
-		</div>
-	);
+	return <LoadingProgress label={text} placement="overlay" testId={tid("indexing-overlay")} />;
 });

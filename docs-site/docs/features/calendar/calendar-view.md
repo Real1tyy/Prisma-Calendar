@@ -322,6 +322,12 @@ When you open the calendar, Prisma scans your vault to build its event index. Wh
 
 The same overlay reappears (labelled **Re-indexing calendar events…**) if Prisma needs to rebuild the index later — for example after a bulk change to your vault.
 
+## Loading Busy Ranges
+
+A range with many events, usually a year or a busy month, opens right away as an empty grid and fills in from its first day onwards. A progress bar under the toolbar counts the events drawn so far, and [color dots](#other-visual-options) mark the days that have events before their tiles arrive.
+
+You can keep using Prisma while it fills. Switch to another view or step to another period and the rest of the load is cancelled, so a click on **year** by mistake costs you nothing. When notes change in the background, their tiles are updated in place.
+
 ## Mobile layout
 
 On a phone — or any pane narrower than 768px — the calendar adapts so every view stays usable:
