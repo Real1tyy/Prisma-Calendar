@@ -798,6 +798,9 @@ button[class*=prisma-]:focus-visible {
   display: flex;
   flex-direction: column;
 }
+.prisma-calendar-container .fc-popover[data-prisma-pinned] {
+  position: fixed;
+}
 .prisma-calendar-container .fc-popover-header {
   background: var(--background-secondary);
   padding: 8px 12px;

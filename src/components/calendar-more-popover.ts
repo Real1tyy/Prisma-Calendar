@@ -28,6 +28,9 @@ export const POPOVER_MIN_HEIGHT_PX = 240;
 /** Read by `.fc-popover` in `_fullcalendar-2.scss`. */
 export const POPOVER_MAX_HEIGHT_VAR = "--prisma-popover-max-height";
 
+/** Switches `.fc-popover` to `position: fixed` in `_fullcalendar-2.scss`. */
+export const POPOVER_PINNED_ATTR = "data-prisma-pinned";
+
 export interface MorePopoverLayout {
 	/** Viewport-relative top the popover should end up at. */
 	top: number;
@@ -82,8 +85,8 @@ export function expandMorePopover(popoverEl: HTMLElement, context: MorePopoverCo
 	const natural = popoverEl.getBoundingClientRect();
 	const { top, maxHeight } = computeMorePopoverLayout(natural.top, context);
 
-	// Inline rather than a class: FullCalendar owns `className` and rewrites it on re-render.
-	if (context.pinned) popoverEl.style.setProperty("position", "fixed");
+	// An attribute rather than a class: FullCalendar owns `className` and may rewrite it on re-render.
+	popoverEl.toggleAttribute(POPOVER_PINNED_ATTR, context.pinned);
 
 	// FullCalendar writes `top`/`left` inline, relative to the containing block —
 	// and `fixed` just changed which one that is (not reliably the window: an
