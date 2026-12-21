@@ -80,6 +80,8 @@ export function buildActions(plugin: CustomCalendarPlugin): ActionDefMap {
 		activate: defineAction({
 			description: "Activate the Pro license by key. Persists the key to plugin settings.",
 			input: PrismaActivateInputSchema,
+			// The purchase email's activation link must work before Pro.
+			free: true,
 			handler: async (input) => {
 				await activateLicense(plugin, input.key);
 			},
@@ -87,6 +89,7 @@ export function buildActions(plugin: CustomCalendarPlugin): ActionDefMap {
 		isPro: defineAction({
 			description: "Return true if the Pro license is currently active.",
 			output: BooleanResult,
+			free: true,
 			handler: () => plugin.isProEnabled,
 		}),
 		openCreateEventModal: defineAction({

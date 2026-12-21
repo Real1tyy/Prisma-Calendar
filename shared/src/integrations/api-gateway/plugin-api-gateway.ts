@@ -41,6 +41,7 @@ export class PluginApiGateway<TActions extends ActionDefMap> {
 	private readonly protocolKey: string | undefined;
 	private readonly actions: TActions;
 	private readonly httpConfig: PluginApiGatewayOptions<TActions>["http"];
+	private readonly onLockedAction: PluginApiGatewayOptions<TActions>["onLockedAction"];
 	private api: InferWindowApi<TActions> | null = null;
 	private httpServer: HttpApiServerLike | null = null;
 	private isExposed = false;
@@ -54,14 +55,15 @@ export class PluginApiGateway<TActions extends ActionDefMap> {
 		this.protocolKey = options.protocolKey;
 		this.actions = options.actions;
 		this.httpConfig = options.http;
+		this.onLockedAction = options.onLockedAction;
 	}
 
 	// ─── Public API ──────────────────────────────────────────────
 
 	/**
-	 * Registers the `obsidian://protocolKey` handler independently of
-	 * `expose()`. Call this on plugin load so protocol URLs work
-	 * regardless of Pro/window-API state. No-op if already registered.
+	 * Registers the `obsidian://protocolKey` handler independently of `expose()`. Call this on
+	 * plugin load so `free` actions (licence activation) work before Pro; every other action
+	 * still waits for `expose()`. No-op if already registered.
 	 */
 	registerProtocol(): void {
 		if (this.isProtocolRegistered || !this.protocolKey) return;
@@ -285,6 +287,13 @@ export class PluginApiGateway<TActions extends ActionDefMap> {
 		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- actionDef can be undefined at runtime (noUncheckedIndexedAccess disabled)
 		if (!actionDef) {
 			new Notice(`Unknown action: ${call}`);
+			return;
+		}
+
+		// [[decision-every-plugin-api-transport-is-pro-gated-only-pre-pro-actions-are-free]]
+		if (!this.isExposed && !actionDef.free) {
+			if (this.onLockedAction) this.onLockedAction(call);
+			else new Notice(`Action "${call}" is not available`);
 			return;
 		}
 

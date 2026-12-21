@@ -28,6 +28,7 @@ export function defineAction<TInput, TOutput>(def: {
 	handler: (params: TInput) => TOutput | Promise<TOutput>;
 	parseParams?: (raw: Record<string, string>) => TInput;
 	http?: HttpActionConfig;
+	free?: boolean;
 }): ActionDef<TInput, TOutput> {
 	const action: ActionDef<TInput, TOutput> = {
 		description: def.description,
@@ -37,5 +38,6 @@ export function defineAction<TInput, TOutput>(def: {
 	if (def.output !== undefined) action.output = def.output;
 	if (def.parseParams !== undefined) action.parseParams = def.parseParams;
 	if (def.http !== undefined) action.http = def.http;
+	if (def.free !== undefined) action.free = def.free;
 	return action;
 }

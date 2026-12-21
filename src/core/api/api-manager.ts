@@ -1,6 +1,8 @@
 import { PluginApiGateway, type ActionDefMap } from "@real1ty/obsidian-plugins";
 
 import type CustomCalendarPlugin from "../../main";
+import { PRO_FEATURES } from "../license";
+import { getProGateUrls } from "../pro-feature-previews";
 import { buildActions, GLOBAL_KEY } from "./action-definitions";
 
 export class PrismaCalendarApiManager {
@@ -14,6 +16,9 @@ export class PrismaCalendarApiManager {
 			globalKey: GLOBAL_KEY,
 			protocolKey: "prisma-calendar",
 			actions: buildActions(this.plugin),
+			onLockedAction: () => {
+				plugin.licenseManager.requirePro(PRO_FEATURES.PROGRAMMATIC_API, getProGateUrls("PROGRAMMATIC_API"));
+			},
 		});
 	}
 

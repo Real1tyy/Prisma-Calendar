@@ -24,6 +24,12 @@ export interface ActionDef<TParams = void, TReturn = void> {
 	description?: string;
 	input?: z.ZodType<TParams>;
 	output?: z.ZodType<TReturn>;
+	/**
+	 * Runs from an `obsidian://` link before `expose()` (i.e. without Pro). Only for actions that
+	 * must work before Pro, such as licence activation.
+	 * See [[decision-every-plugin-api-transport-is-pro-gated-only-pre-pro-actions-are-free]].
+	 */
+	free?: boolean;
 }
 
 /**
@@ -71,6 +77,11 @@ export interface PluginApiGatewayOptions<TActions extends ActionDefMap> {
 	globalKey: string;
 	protocolKey?: string;
 	actions: TActions;
+	/**
+	 * Called instead of the handler when a link names a non-`free` action while the API is not
+	 * exposed. The plugin shows its Pro-required notice here.
+	 */
+	onLockedAction?: (call: string) => void;
 	/**
 	 * Opt-in HTTP transport. `createServer` is required rather than defaulted to
 	 * `HttpApiServer` on purpose: the implementation imports `node:http`, so a
