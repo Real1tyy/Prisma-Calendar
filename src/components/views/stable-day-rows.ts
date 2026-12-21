@@ -50,7 +50,7 @@ function keepUnchangedRows(split: SplitByRow): SplitByRow {
 	let previous: TableSeg[][] = [];
 	return (segs, rowCount) => {
 		const rows = split(segs, rowCount).map((row, index) => {
-			const before = previous[index];
+			const before = previous.at(index);
 			const unchanged = before?.length === row.length && row.every((seg, i) => drawsTheSame(before[i], seg));
 			return unchanged ? before : row;
 		});
@@ -75,7 +75,7 @@ export function installStableDayRows(): void {
 	if (installed) return;
 	const prototype = TableRows.prototype as unknown as TableRowsInternals;
 	const render = prototype.render;
-	const wrapped = new WeakSet<object>();
+	const wrapped = new WeakSet();
 
 	prototype.render = function (this: TableRowsInternals): unknown {
 		if (!wrapped.has(this)) {

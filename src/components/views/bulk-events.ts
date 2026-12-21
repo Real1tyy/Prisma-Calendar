@@ -39,7 +39,7 @@ export function removeEventsInBulk(calendar: Calendar, ids: ReadonlySet<string>)
 		if (def.sourceId) (isRemoved ? emptied : occupied).add(def.sourceId);
 	}
 	for (const [instanceId, instance] of Object.entries(instances)) {
-		if (removed.defs[instance.defId]) removed.instances[instanceId] = instance;
+		if (instance.defId in removed.defs) removed.instances[instanceId] = instance;
 	}
 
 	calendar.batchRendering(() => {
