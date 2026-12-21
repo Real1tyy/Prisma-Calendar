@@ -20,11 +20,13 @@ import type { UpdateEventData } from "../types/event-boundaries";
 import type { EventPreset, SingleCalendarConfig } from "../types/settings";
 import { getEventName } from "../utils/events/naming";
 import { formatDateTimeForInput } from "../utils/format";
+import { writeMetadataToFrontmatter } from "../utils/frontmatter/writer";
 import { getCategoriesFromFilePath } from "../utils/obsidian";
 import { findBundleById } from "./api/bundle-resolver";
 import type { CalendarBundle } from "./calendar-bundle";
 import { assignCategories } from "./commands/frontmatter-update-command";
 import type { EventSourceEvent } from "./event-source-view";
+import { log } from "./logging";
 import type { SyncedSession } from "./time-tracker-session/session-record";
 import type { TimeTrackerSync } from "./time-tracker-session/time-tracker-sync";
 
@@ -817,7 +819,7 @@ class MinimizedModalManagerClass {
 			...state.formState,
 			endDate: formatDateTimeForInput(now),
 			breakMinutes,
-			content: state.contentDirty ? state.formState.content : "",
+			content: !filePath || state.contentDirty ? state.formState.content : "",
 		};
 
 		const values: EventFormValues = {
@@ -842,10 +844,33 @@ class MinimizedModalManagerClass {
 		if (filePath) void this.sessionSync?.end(state.calendarId, filePath);
 
 		if (modalType === "edit" && filePath) {
-			const updateData: UpdateEventData = { ...saveData, filePath };
-			bundle
-				.updateEvent(updateData, { ensureZettelId: true })
-				.catch((error: unknown) => console.error("[MinimizedModal] silent stop & save (edit) failed:", error));
+			const previousTitle = getEventName(settings.titleProp, originalFrontmatter, filePath, settings.calendarTitleProp);
+			const draftTitle = formState.title && formState.title !== previousTitle ? formState.title : "";
+			const end = ensureISOSuffix(formatDateTimeForInput(now));
+			const mutateFrontmatter = (fm: Frontmatter): void => {
+				fm[settings.endDateProp] = end;
+				writeMetadataToFrontmatter(fm, settings, { breakMinutes: Number(breakMinutes) || 0 });
+				if (draftTitle && settings.titleProp) fm[settings.titleProp] = draftTitle;
+			};
+			const updateData: UpdateEventData = {
+				...saveData,
+				filePath,
+				// Empty means no rename, even if an external title edit has not been indexed.
+				title: draftTitle,
+				end,
+				...(state.contentDirty ? { content: formState.content } : {}),
+			};
+			void log
+				.withSpan("time-tracker", "prisma.time-tracker.stop", async (span) => {
+					span.setAttribute("filePath", filePath);
+					await bundle.updateEvent(updateData, { ensureZettelId: true, mutateFrontmatter });
+					span.debug("Saved session-owned fields", {
+						filePath,
+						titleDraft: Boolean(draftTitle),
+						contentDraft: Boolean(state.contentDirty),
+					});
+				})
+				.catch((error: unknown) => log.error("time-tracker", "Stop and save failed", { error }));
 			return;
 		}
 

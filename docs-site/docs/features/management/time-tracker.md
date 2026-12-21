@@ -25,7 +25,7 @@ Dedicated stopwatch and active-session control for live time tracking, automatic
 3. For a new stopwatch event, the **Active Session** modal opens with the cursor in **Event name**. Type a name — title suggestions appear as you type, just like in the event modal — then click **Done** (or press `Enter` or `Ctrl/Cmd+Enter`) while tracking continues in the background. Reopening the modal later puts the cursor in **Note content**.
 4. Watch the live ticking clock button in the Prisma Calendar header and the ring around the tracked event on the calendar grid.
 5. Click the header session button at any time to open the **Active Session** modal, toggle **⏸ break** / **▶ continue**, edit the event name or note content, assign **Categories** (`Ctrl/Cmd+Shift+C`), open the full **Edit Event** modal, or **Delete** the event.
-6. Click **⏹ stop** inside the **Active Session** modal — or right-click the tracked event and choose **Stop stopwatch** — to finish tracking, update the End Date to the current time, and write accumulated break minutes to the Break property.
+6. Click **⏹ stop** inside the **Active Session** modal — or right-click the tracked event and choose **Stop stopwatch** — to finish tracking, update the End Date to the current time, and write accumulated break minutes to the Break property. Category assignments and removals, location, participants, and other changes made to the note while tracking are kept.
 
 ## Active Session Header Indicator
 

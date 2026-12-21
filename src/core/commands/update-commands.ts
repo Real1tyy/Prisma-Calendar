@@ -28,7 +28,8 @@ export class EditEventCommand implements Command {
 		private app: App,
 		private repo: EventFileRepository,
 		private filePath: string,
-		private newEventData: EventData
+		private newEventData: EventData,
+		private mutateFrontmatter?: (fm: Frontmatter) => void
 	) {}
 
 	async execute(): Promise<void> {
@@ -38,19 +39,23 @@ export class EditEventCommand implements Command {
 			if (this.newEventData.content !== undefined)
 				this.originalBodySnapshot = extractContentAfterFrontmatter(snapshot.content);
 		}
-		const diff = compareFrontmatter(this.originalFrontmatter, this.newEventData.preservedFrontmatter);
-
-		await this.repo.updateFrontmatterByPath(this.filePath, (fm: Frontmatter) => {
-			for (const change of diff.deleted) {
-				Reflect.deleteProperty(fm, change.key);
-			}
-			for (const change of diff.modified) {
-				fm[change.key] = change.newValue;
-			}
-			for (const change of diff.added) {
-				fm[change.key] = change.newValue;
-			}
-		});
+		if (this.mutateFrontmatter) {
+			// Mutations run inside the per-file queue against the latest disk contents.
+			await this.repo.writeFrontmatter(this.filePath, this.mutateFrontmatter);
+		} else {
+			const diff = compareFrontmatter(this.originalFrontmatter, this.newEventData.preservedFrontmatter);
+			await this.repo.updateFrontmatterByPath(this.filePath, (fm: Frontmatter) => {
+				for (const change of diff.deleted) {
+					Reflect.deleteProperty(fm, change.key);
+				}
+				for (const change of diff.modified) {
+					fm[change.key] = change.newValue;
+				}
+				for (const change of diff.added) {
+					fm[change.key] = change.newValue;
+				}
+			});
+		}
 
 		if (this.newEventData.content !== undefined)
 			await this.repo.replaceBodyByPath(this.filePath, this.newEventData.content ?? "");
