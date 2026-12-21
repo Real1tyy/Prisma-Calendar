@@ -174,14 +174,14 @@ When you want cross-device logs and execution traces (for example to follow a sy
 It starts **off** on every device, has no built-in endpoint and no default key, and sends nothing until you configure your own endpoint and switch it on for that device:
 
 - **Enable on this device**: turns OTLP forwarding on or off on this device only. Because this flag lives in device-local storage (`LocalKV`, outside `data.json`), syncing your vault never turns sending on silently on another computer or phone.
-- **Device name**: identifies this device via the `device.name` resource attribute (stored on this device only, alongside the device-local `service.instance.id`). Leave it blank to fall back to the device platform and id.
-- **Endpoint**: base URL of your OTLP/HTTP JSON collector (vault-synced). Public hosts must use `https://`; plain `http://` is restricted to `localhost`, loopback, and private network addresses.
-- **Secret**: entry selected from Obsidian's **SecretStorage** (never written to `data.json`, log files, or debug bundles).
-- **Headers**: optional extra HTTP headers as `Key=Value` lines (one per line). Any `${secret}` placeholder is replaced with the chosen SecretStorage value; otherwise, when a secret is selected without an explicit `Authorization` header, the sink sends `Authorization: <secret>`.
+- **Device name**: identifies this device via the `device.name` resource attribute (stored on this device only, alongside the device-local `service.instance.id`). Leave it blank to use the platform name, such as `iOS` or `Windows Desktop`.
+- **Endpoint URL**: base URL of your OTLP/HTTP JSON collector (vault-synced). Public hosts must use `https://`; plain `http://` is restricted to `localhost`, loopback, and private network addresses.
+- **Secret key**: entry selected from Obsidian's **SecretStorage** (never written to `data.json`, log files, or debug bundles).
+- **Headers**: optional extra HTTP headers as `Name: value`, one per line. Any `${secret}` placeholder is replaced with the chosen SecretStorage value; otherwise, when a secret is selected without an explicit `Authorization` header, the sink sends `Authorization: <secret>`.
 - **Environment**: stamped as `deployment.environment.name` (default `prod`).
 - **Lowest level**: minimum log severity to export (`Debug`, `Info` default, `Warn`, or `Error`).
-- **Include**: send **Logs and traces** (default) or **Logs only**.
-- **Include full detail**: off by default, so note paths, folder paths, frontmatter values, and note text are replaced with stable tokens and types before leaving the device (see [Privacy & diagnostics](../privacy#what-diagnostics-contain)). Turn this on only when sending to a private collector you control; secrets and authorization headers are stripped in every mode.
+- **What to include**: **Logs and traces** (default), **Logs only**, or **Traces only**.
+- **Include full detail**: off by default, so note paths, event titles, calendar names, frontmatter values, and note text are replaced with stable tokens and types before leaving the device (see [Privacy & diagnostics](../privacy#what-diagnostics-contain)). Turn this on only when sending to a private collector you control; secrets and authorization headers are stripped in every mode.
 - **Test connection**: validates the URL, reads your SecretStorage entry, and sends a single probe log record so you can verify connectivity right away.
 
 **Batching, offline queue, and traces.** Records flush every 10 seconds, at 200 queued items, and when Obsidian moves to the background. Rate-limit (`429`), gateway (`502`, `503`, `504`), and network failures retry with increasing delays; unsent records stay queued in device-local storage up to a fixed cap (dropping the oldest records first and reporting the dropped count) so logs recorded offline on a phone arrive in order after reconnecting without duplicating succeeded batches. When **Logs and traces** is selected, Prisma emits OTLP spans for plugin startup and bundle initialization, vault indexing, sync-gate wait, CalDAV/ICS sync runs, and recurring instance generation batches, and log entries logged inside an active span carry its `traceId` and `spanId`.
@@ -191,13 +191,9 @@ It starts **off** on every device, has no built-in endpoint and no default key, 
 To collect phone and desktop logs in your own SigNoz instance:
 
 1. Store your ingest credential (for example `Basic <base64-user-password>` or `Bearer <ingest-key>`) in Obsidian's **SecretStorage** under a name such as `signoz-otlp-key`.
-2. In **Settings → General → Logging → Send to OpenTelemetry**, set **Endpoint** to your OTLP/HTTP JSON gateway (for example `https://otel.example.com` or `https://otel.matejvavro.com`), set **Environment** (e.g. `prod`), and pick `signoz-otlp-key` in **Secret**.
+2. In **Settings → General → Logging → Send to OpenTelemetry**, set **Endpoint URL** to your OTLP/HTTP JSON gateway (for example `https://otel.example.com`), set **Environment** (e.g. `prod`), and pick `signoz-otlp-key` in **Secret key**.
 3. Give this device a clear **Device name** such as `Phone`, click **Test connection**, and toggle **Enable on this device** on.
-4. In SigNoz, filter logs or traces by `service.name = prisma-calendar` and `device.name = Phone`. When querying a SigNoz setup wired to the monorepo CLI tasks, you can also filter by device from a terminal:
-
-```bash
-mise run obs:logs --namespace all --env prod --service prisma-calendar --attr resource.device.name=Phone
-```
+4. In SigNoz, filter logs or traces by `service.name = prisma-calendar` and `device.name = Phone`.
 
 ### Reading the logs
 

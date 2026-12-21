@@ -20,6 +20,13 @@ export const LOG_DIR_NAME = "logs";
 const DEVICE_ID_NAMESPACE = "prisma-calendar:logging";
 
 /**
+ * Log fields that carry an event title, a bare note name or a calendar name.
+ * Nothing in the text marks it as the user's, so the redactor has to be told.
+ * Only for OTLP: a debug bundle's health checks use `label` for their own text.
+ */
+const USER_TEXT_LOG_FIELDS = ["title", "label", "summary", "basename", "calendar", "subscription"] as const;
+
+/**
  * The plugin-wide logger every module writes to: `log.warn("recurring", …)`
  * in place of `console.warn`. Bound to the plugin's `LogService` in `onload`
  * and unbound in `onunload`; a no-op in between sessions and under unit tests.
@@ -118,7 +125,10 @@ export function createPrismaLogging(plugin: LoggingHost, options: PrismaLoggingO
 					const base = vaultPath(plugin.app);
 					return {
 						...(base !== undefined ? { vaultPath: base } : {}),
-						sensitiveKeys: plugin.calendarBundles ? sensitiveKeys({ calendarBundles: plugin.calendarBundles }) : [],
+						sensitiveKeys: [
+							...USER_TEXT_LOG_FIELDS,
+							...(plugin.calendarBundles ? sensitiveKeys({ calendarBundles: plugin.calendarBundles }) : []),
+						],
 					};
 				},
 				now,
