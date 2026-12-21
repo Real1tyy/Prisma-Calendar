@@ -654,7 +654,7 @@ export class CalendarBundle {
 
 	async updateEvent(
 		eventData: UpdateEventData,
-		options?: { ensureZettelId?: boolean; mutateFrontmatter?: (fm: Frontmatter) => void }
+		options: { ensureZettelId?: boolean; mutateFrontmatter: (fm: Frontmatter) => void }
 	): Promise<string | null> {
 		const { filePath } = eventData;
 
@@ -672,7 +672,7 @@ export class CalendarBundle {
 				file: zettelFile,
 				path: zettelPath,
 				command: zettelIdCommand,
-			} = await this.ensureZettelId(file, finalFilePath, options?.ensureZettelId ?? false);
+			} = await this.ensureZettelId(file, finalFilePath, options.ensureZettelId ?? false);
 			file = zettelFile;
 			finalFilePath = zettelPath;
 
@@ -701,11 +701,10 @@ export class CalendarBundle {
 				end: eventData.end ?? undefined,
 			};
 			const editCommand = new EditEventCommand(
-				this.app,
 				this.fileRepository,
 				finalFilePath,
 				eventDataForCommand,
-				options?.mutateFrontmatter
+				options.mutateFrontmatter
 			);
 
 			let entry: HistoryEntry;
