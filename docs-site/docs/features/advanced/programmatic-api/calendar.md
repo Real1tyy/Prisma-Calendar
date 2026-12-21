@@ -65,7 +65,7 @@ window.PrismaCalendar.refreshCalendar();
 
 ## `normalizePropertyOrder(input?)`
 
-Does what the **Normalize property order** command does, without its confirmation window: every event file, in every calendar, whose Prisma properties are out of the configured order is rewritten into that order. Only Prisma's own properties move — your other keys keep their values and their order relative to each other. Run it on one device and let sync carry the result to the others.
+Does what the **Normalize property order** command does, without its confirmation window: every event file, in every calendar, whose Prisma properties are out of the configured order is rewritten into that order. Only Prisma's own properties move — your other keys keep their values and their order relative to each other. Run it on one device and let sync carry the result to the others. If any file cannot be rewritten, Obsidian shows a notice with the count.
 
 **Input:**
 

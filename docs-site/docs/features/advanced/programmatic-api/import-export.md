@@ -4,7 +4,7 @@
 The Programmatic API requires [Prisma Calendar Pro](../../free-vs-pro.md).
 :::
 
-These actions do what the **Export calendar as .ics** and **Import .ics file** commands do, without opening a window. Use them from a script that runs on its own (a scheduled job, a Python script driving the Obsidian CLI, a Templater or QuickAdd macro): each one waits until the work is finished and tells you what happened.
+These actions do what the **Export calendar as .ics** and **Import .ics file** commands do, without opening a window. Use them from a script that runs on its own (a scheduled job, a Python script driving the Obsidian CLI, a Templater or QuickAdd macro): each one waits until the work is finished and tells you what happened. When a run fails, Obsidian also shows a notice with the reason, so a run started from a URL never fails silently; a successful run shows nothing.
 
 ## `exportCalendarICS(input?)`
 
@@ -48,7 +48,7 @@ obsidian://prisma-calendar?call=exportCalendarICS&calendarId=default&timezone=Eu
 
 ### From a script outside Obsidian
 
-A Python (or any other) script starts the export by opening the URL; Obsidian must be running. The URL route returns nothing to the script, so look for the new file in the export folder:
+A Python (or any other) script starts the export by opening the URL; Obsidian must be running. The URL route returns nothing to the script: look for the new file in the export folder, and if the export fails, Obsidian shows a notice saying why:
 
 ```python
 import webbrowser

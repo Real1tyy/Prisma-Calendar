@@ -87,6 +87,8 @@ export async function normalizePropertyOrder(
 
 	const { updated, failed } = await applyPropertyOrder(plugin.app, deviations);
 	log.info("api", "Normalized property order", { updated, failed });
+	// Shown, not only returned: a run started from an `obsidian://` link has no other way to report it.
+	if (failed > 0) new Notice(`Prisma Calendar: normalize property order failed on ${failed} file(s) — see the console`);
 	return { filePaths, updated, failed };
 }
 

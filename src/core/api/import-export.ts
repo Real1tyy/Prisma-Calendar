@@ -1,5 +1,5 @@
 import { describeError } from "@real1ty/obsidian-plugins";
-import { TFile } from "obsidian";
+import { Notice, TFile } from "obsidian";
 
 import type CustomCalendarPlugin from "../../main";
 import { writeCalendarICS } from "../integrations/ics-export";
@@ -22,9 +22,26 @@ import type {
 const DEFAULT_TIMEZONE = "UTC";
 const PLANNING_SYSTEM_NOT_FOUND = "Planning system not found";
 
+/**
+ * A failure is also shown, not only returned: the `obsidian://` gateway drops the result, so
+ * without this a link-driven run that did nothing would be invisible. Success stays quiet so a
+ * scheduled script does not pop a notice on every run.
+ */
+function showFailure<T extends { success: boolean; error: string | null }>(operation: string, result: T): T {
+	if (!result.success && result.error) new Notice(`Prisma Calendar: ${operation} failed — ${result.error}`);
+	return result;
+}
+
 export async function exportCalendarICS(
 	plugin: CustomCalendarPlugin,
 	input: PrismaExportCalendarICSInput = {}
+): Promise<PrismaExportCalendarICSResult> {
+	return showFailure("export", await runExport(plugin, input));
+}
+
+async function runExport(
+	plugin: CustomCalendarPlugin,
+	input: PrismaExportCalendarICSInput
 ): Promise<PrismaExportCalendarICSResult> {
 	const bundle = resolveBundle(plugin, input.calendarId);
 	if (!bundle) {
@@ -60,6 +77,13 @@ async function readICSSource(
 }
 
 export async function importCalendarICS(
+	plugin: CustomCalendarPlugin,
+	input: PrismaImportCalendarICSInput
+): Promise<PrismaImportCalendarICSResult> {
+	return showFailure("import", await runImport(plugin, input));
+}
+
+async function runImport(
 	plugin: CustomCalendarPlugin,
 	input: PrismaImportCalendarICSInput
 ): Promise<PrismaImportCalendarICSResult> {
