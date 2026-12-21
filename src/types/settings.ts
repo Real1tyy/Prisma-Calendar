@@ -153,6 +153,13 @@ const GeneralSettingsSchema = z
 				"Comma-separated values always shown as groups, in this order, even when empty — so you can drag events onto them. Other values found in your notes follow."
 			)
 			.meta({ title: "Group values" }),
+		showOperationNoticeActions: z
+			.boolean()
+			.catch(true)
+			.describe(
+				"After you create, edit or delete an event, the confirmation notice stays up a little longer and offers Open (the event's note in a new tab) and View in history (the operation in the Operation history). When off, the notice is a short plain message."
+			)
+			.meta({ title: "Show actions in event notices" }),
 		locale: z
 			.enum(LOCALE_KEYS)
 			.catch("en")

@@ -1060,10 +1060,13 @@ export class EventContextMenu {
 	private async runCommand(createCommand: () => unknown, messages: CommandMessages): Promise<void> {
 		try {
 			const command = createCommand();
-			await this.bundle.commandManager.executeCommand(
+			const entry = await this.bundle.commandManager.executeCommand(
 				command as Parameters<typeof this.bundle.commandManager.executeCommand>[0]
 			);
-			new Notice(messages.success);
+			// No Open here: across these actions the note may be gone (delete),
+			// duplicated (clone) or a different instance — only the history row is
+			// unambiguous.
+			this.bundle.operationNotices({ message: messages.success, entry });
 		} catch (error) {
 			console.error(messages.error, error);
 			new Notice(messages.error);

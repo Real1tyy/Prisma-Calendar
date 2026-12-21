@@ -10332,6 +10332,10 @@ div.vis-tooltip {
   flex-shrink: 0;
   gap: 0.4rem;
 }
+.prisma-history-entry-focused {
+  background: var(--background-modifier-hover);
+  box-shadow: inset 3px 0 0 var(--interactive-accent);
+}
 .prisma-history-entry-applied .prisma-history-entry-state {
   background: var(--background-modifier-success);
   color: var(--text-on-accent);

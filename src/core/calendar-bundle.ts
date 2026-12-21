@@ -4,7 +4,9 @@ import {
 	schemaDefaults,
 	TemplaterService,
 	type Command,
+	type HistoryEntry,
 	type HistoryStack,
+	type OperationNotifier,
 	type SidebarTabHandle,
 } from "@real1ty/obsidian-plugins";
 import { Notice, TFile, type App } from "obsidian";
@@ -48,6 +50,7 @@ import { log } from "./logging";
 import type { NameSeriesTracker } from "./name-series-tracker";
 import { createNavigationHistory, type NavigationEntry } from "./navigation-history-manager";
 import type { NotificationManager } from "./notification-manager";
+import { createEventOperationNotifier } from "./operation-notices";
 import type { Parser } from "./parser";
 import type { PrerequisiteTracker } from "./prerequisite-tracker";
 import type { RecurringEventManager } from "./recurring-event-manager";
@@ -91,6 +94,7 @@ export class CalendarBundle {
 	public readonly viewStateManager: CalendarViewStateManager;
 	public readonly navigationHistory: HistoryStack<NavigationEntry>;
 	public readonly commandManager: CommandManager;
+	public readonly operationNotices: OperationNotifier;
 	public readonly caldavSyncStateManager: CalDAVSyncStateManager;
 	public readonly icsSubscriptionSyncStateManager: ICSSubscriptionSyncStateManager;
 	public readonly holidayStore: HolidayStore;
@@ -162,6 +166,7 @@ export class CalendarBundle {
 		);
 		this.viewStateManager = new CalendarViewStateManager();
 		this.navigationHistory = createNavigationHistory();
+		this.operationNotices = createEventOperationNotifier(plugin, this);
 		this.commandManager = new CommandManager({
 			sequencer: this.plugin.commandSequencer,
 			// Scoped per calendar so two planning systems never share an
@@ -539,14 +544,16 @@ export class CalendarBundle {
 
 	// ─── Command Execution ───────────────────────────────────────
 
+	/** `noticeFilePath` names the note the notice's **Open** action should show. */
 	private async runCommand<T extends Command>(
 		command: T,
 		successMessage: string,
-		errorMessage: string
+		errorMessage: string,
+		noticeFilePath?: (command: T) => string | null
 	): Promise<T | null> {
 		try {
-			await this.commandManager.executeCommand(command);
-			new Notice(successMessage);
+			const entry = await this.commandManager.executeCommand(command);
+			this.operationNotices({ message: successMessage, entry, filePath: noticeFilePath?.(command) ?? null });
 			return command;
 		} catch (error) {
 			log.error("commands", errorMessage, { calendarId: this.calendarId, error });
@@ -571,7 +578,8 @@ export class CalendarBundle {
 		const command = await this.runCommand(
 			this.buildCreateEventCommand(eventData),
 			"Event created successfully",
-			"Failed to create event"
+			"Failed to create event",
+			(created) => created.getCreatedFilePath()
 		);
 		return command?.getCreatedFilePath() ?? null;
 	}
@@ -691,11 +699,12 @@ export class CalendarBundle {
 			};
 			const editCommand = new EditEventCommand(this.app, this.fileRepository, finalFilePath, eventDataForCommand);
 
+			let entry: HistoryEntry;
 			if (zettelIdCommand || pathBeforeTitleRename) {
 				await editCommand.execute();
 				const titleRenameOldPath = pathBeforeTitleRename;
 				const titleRenameNewPath = finalFilePath;
-				await this.commandManager.registerExecutedCommand({
+				entry = await this.commandManager.registerExecutedCommand({
 					execute: async () => {
 						if (zettelIdCommand) await zettelIdCommand.execute();
 						if (titleRenameOldPath) {
@@ -723,10 +732,10 @@ export class CalendarBundle {
 					canUndo: () => true,
 				});
 			} else {
-				await this.commandManager.executeCommand(editCommand);
+				entry = await this.commandManager.executeCommand(editCommand);
 			}
 
-			new Notice("Event updated successfully");
+			this.operationNotices({ message: "Event updated successfully", entry, filePath: finalFilePath });
 			return finalFilePath;
 		} catch (error) {
 			log.error("commands", "Failed to update event", { calendarId: this.calendarId, error });

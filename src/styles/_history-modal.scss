@@ -111,6 +111,13 @@
 		gap: 0.4rem;
 	}
 
+	// Inset shadow, not a border: a border would shift this row's height and
+	// throw off the virtualizer's measured offsets for every row below it.
+	&-focused {
+		background: var(--background-modifier-hover);
+		box-shadow: inset 3px 0 0 var(--interactive-accent);
+	}
+
 	&-applied &-state {
 		background: var(--background-modifier-success);
 		color: var(--text-on-accent);

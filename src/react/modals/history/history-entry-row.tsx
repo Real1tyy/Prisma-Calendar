@@ -8,13 +8,21 @@ export interface HistoryEntryRowProps {
 	entry: HistoryEntry;
 	/** A replay is in flight somewhere in the list; every row's actions are inert. */
 	busy: boolean;
+	/** The entry a notice's "View in history" pointed at. */
+	focused?: boolean;
 	onToggle: (entry: HistoryEntry) => void;
 	onSpan: (entry: HistoryEntry) => void;
 }
 
 const RESTORED_HINT = "Recorded in a previous session — the operation can no longer be replayed.";
 
-export const HistoryEntryRow = memo(function HistoryEntryRow({ entry, busy, onToggle, onSpan }: HistoryEntryRowProps) {
+export const HistoryEntryRow = memo(function HistoryEntryRow({
+	entry,
+	busy,
+	focused = false,
+	onToggle,
+	onSpan,
+}: HistoryEntryRowProps) {
 	const handleToggle = useCallback(() => onToggle(entry), [onToggle, entry]);
 	const handleSpan = useCallback(() => onSpan(entry), [onSpan, entry]);
 
@@ -22,8 +30,13 @@ export const HistoryEntryRow = memo(function HistoryEntryRow({ entry, busy, onTo
 
 	return (
 		<div
-			className={cls("history-entry", entry.applied ? "history-entry-applied" : "history-entry-undone")}
+			className={cls(
+				"history-entry",
+				entry.applied ? "history-entry-applied" : "history-entry-undone",
+				focused ? "history-entry-focused" : ""
+			)}
 			data-testid={tid("history-entry", entry.id)}
+			data-focused={focused}
 			data-applied={entry.applied}
 			data-replayable={entry.replayable}
 		>

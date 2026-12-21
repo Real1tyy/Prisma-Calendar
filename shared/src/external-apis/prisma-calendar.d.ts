@@ -772,6 +772,7 @@ export type PrismaCalendarGetSettingsOutput = {
 	showDurationInTitle: ShowDurationInEventTitle;
 	showEventColorDots: ShowOverflowColorDots;
 	showFileMenuActions: ShowEventActionsInTheFileMenu;
+	showOperationNoticeActions: ShowActionsInEventNotices;
 	/**
 	 * Display a marker indicator on physical recurring instance events (actual instances created from source).
 	 */
@@ -1125,6 +1126,10 @@ export type ShowOverflowColorDots = boolean;
  * Add Prisma actions (edit, time tracker, mark done, skip) to Obsidian's own right-click menu for notes that are events in this planning system. Notes that aren't events are never touched.
  */
 export type ShowEventActionsInTheFileMenu = boolean;
+/**
+ * After you create, edit or delete an event, the confirmation notice stays up a little longer and offers Open (the event's note in a new tab) and View in history (the operation in the Operation history). When off, the notice is a short plain message.
+ */
+export type ShowActionsInEventNotices = boolean;
 /**
  * Show the untracked events panel in a sidebar while this calendar, or a Bases calendar set to it, is open. It is removed when you switch to anything else.
  */
@@ -1577,6 +1582,10 @@ export type PrismaCalendarToggleSkipOutput = boolean;
 
 /**
  * Add Prisma actions (edit, time tracker, mark done, skip) to Obsidian's own right-click menu for notes that are events in this planning system. Notes that aren't events are never touched.
+ */
+
+/**
+ * After you create, edit or delete an event, the confirmation notice stays up a little longer and offers Open (the event's note in a new tab) and View in history (the operation in the Operation history). When off, the notice is a short plain message.
  */
 
 /**
@@ -2167,6 +2176,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 		showDurationInTitle?: ShowDurationInEventTitle;
 		showEventColorDots?: ShowOverflowColorDots;
 		showFileMenuActions?: ShowEventActionsInTheFileMenu;
+		showOperationNoticeActions?: ShowActionsInEventNotices;
 		/**
 		 * Display a marker indicator on physical recurring instance events (actual instances created from source).
 		 */

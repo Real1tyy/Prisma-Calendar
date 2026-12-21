@@ -1,7 +1,7 @@
 import type { CommandManager, HistoryEntry } from "@real1ty/obsidian-plugins";
-import { VirtualList } from "@real1ty/obsidian-plugins-react";
+import { VirtualList, type VirtualListHandle } from "@real1ty/obsidian-plugins-react";
 import { Notice } from "obsidian";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { cls, tid } from "../../../constants";
 import { HistoryEntryRow } from "./history-entry-row";
@@ -12,16 +12,29 @@ export interface OperationHistoryContentProps {
 	manager: CommandManager;
 	/** Calendar name, shown so a multi-calendar vault knows whose log this is. */
 	calendarName: string;
+	/** Entry to scroll into view and mark on open — set by a notice's "View in history". */
+	focusEntryId?: string | undefined;
 }
 
-export function OperationHistoryContent({ manager, calendarName }: OperationHistoryContentProps) {
+export function OperationHistoryContent({ manager, calendarName, focusEntryId }: OperationHistoryContentProps) {
 	const [entries, setEntries] = useState<readonly HistoryEntry[]>(() => manager.getHistory());
 	const [newestFirst, setNewestFirst] = useState(true);
+	const listRef = useRef<VirtualListHandle>(null);
 
 	// External undo/redo (Ctrl+Z with the modal open) has to land in the list too.
 	useEffect(() => manager.onHistoryChange(() => setEntries(manager.getHistory())), [manager]);
 
 	const rows = useMemo(() => (newestFirst ? [...entries].reverse() : [...entries]), [entries, newestFirst]);
+
+	// Once, on open: later history changes must not yank the list back to it.
+	const scrolledToFocus = useRef(false);
+	useEffect(() => {
+		if (scrolledToFocus.current || focusEntryId === undefined) return;
+		const index = rows.findIndex((row) => row.id === focusEntryId);
+		if (index < 0) return;
+		scrolledToFocus.current = true;
+		listRef.current?.scrollToIndex(index, { align: "center" });
+	}, [rows, focusEntryId]);
 
 	// The manager serializes replays anyway, but a second click lands while the
 	// first is still in flight and reads the row's pre-flip state — reporting
@@ -95,7 +108,16 @@ export function OperationHistoryContent({ manager, calendarName }: OperationHist
 					estimateSize={ROW_HEIGHT}
 					getKey={(entry) => entry.id}
 					className={cls("history-modal-list")}
-					renderItem={(entry) => <HistoryEntryRow entry={entry} busy={busy} onToggle={toggle} onSpan={span} />}
+					ref={listRef}
+					renderItem={(entry) => (
+						<HistoryEntryRow
+							entry={entry}
+							focused={entry.id === focusEntryId}
+							busy={busy}
+							onToggle={toggle}
+							onSpan={span}
+						/>
+					)}
 				/>
 			)}
 		</div>
