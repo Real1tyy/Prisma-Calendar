@@ -19,6 +19,7 @@ import type { Frontmatter } from "../types";
 import type { UpdateEventData } from "../types/event-boundaries";
 import type { EventPreset, SingleCalendarConfig } from "../types/settings";
 import { getEventName } from "../utils/events/naming";
+import { removeZettelId } from "../utils/events/zettel-id";
 import { formatDateTimeForInput } from "../utils/format";
 import { getCategoriesFromFilePath } from "../utils/obsidian";
 import { findBundleById } from "./api/bundle-resolver";
@@ -472,16 +473,29 @@ class MinimizedModalManagerClass {
 				return;
 			}
 
-			// A dateless note has no times to restore; refreshing the snapshot from it
-			// would blank the form a restore reads while the note is mid-edit.
-			if (event.source.isUntracked) return;
-
 			const settings = bundle.settingsStore.currentSettings;
 			const frontmatter = event.source.frontmatter;
 			const metadata = event.source.metadata;
+			const isRename = event.filePath !== this.savedState.filePath;
+			const resolvedTitle = getEventName(settings.titleProp, frontmatter, event.filePath, settings.calendarTitleProp);
+			const nextFormTitle = resolvedTitle ? removeZettelId(resolvedTitle) : this.savedState.formState.title;
+
+			// A dateless note has no times to restore; refreshing the snapshot from it
+			// would blank the form a restore reads while the note is mid-edit. Still
+			// rebind filePath/title if the note was renamed so tracking follows it.
+			if (event.source.isUntracked) {
+				if (isRename) {
+					this.patchState((prev) => ({
+						filePath: event.filePath,
+						originalFrontmatter: frontmatter,
+						title: resolvedTitle,
+						formState: { ...prev.formState, title: nextFormTitle },
+					}));
+				}
+				return;
+			}
 
 			// Refresh form data from the file; stopwatch state stays intact.
-			const resolvedTitle = getEventName(settings.titleProp, frontmatter, event.filePath, settings.calendarTitleProp);
 			this.patchState((prev) => {
 				// The session's name field holds whatever was typed but not saved. A
 				// write that leaves the note's name as it was (a break, a category
@@ -490,8 +504,9 @@ class MinimizedModalManagerClass {
 					? getEventName(settings.titleProp, prev.originalFrontmatter, prev.filePath, settings.calendarTitleProp)
 					: "";
 				const renamedOnDisk = resolvedTitle !== previousTitle;
+				const diskTitle = isRename ? nextFormTitle : resolvedTitle;
 				const draftTitle =
-					resolvedTitle && (renamedOnDisk || !prev.formState.title) ? resolvedTitle : prev.formState.title;
+					diskTitle && (renamedOnDisk || !prev.formState.title) ? diskTitle : prev.formState.title;
 				return {
 					filePath: event.filePath,
 					originalFrontmatter: frontmatter,

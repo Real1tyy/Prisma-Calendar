@@ -678,6 +678,13 @@ export class CalendarBundle {
 				}
 			}
 
+			// If ensureZettelId or renameFileForTitle renamed the file, VaultTable's
+			// async buildAndUpsertRow may not have inserted the new path yet when
+			// EditEventCommand.snapshotByPath runs. Eagerly ingest so the row exists.
+			if (finalFilePath !== filePath) {
+				await this.fileRepository.ingestFile(file);
+			}
+
 			const eventDataForCommand = {
 				...eventData,
 				end: eventData.end ?? undefined,

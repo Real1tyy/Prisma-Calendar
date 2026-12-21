@@ -144,6 +144,11 @@ export function openEventEditModal(
 		titleHadInstanceDate,
 	} = deriveEditFormState(app, bundle, eventData, options.restoreState);
 
+	// Track the latest path and frontmatter so Minimize and unmount-with-active-stopwatch
+	// persist the post-save path if handleEditSubmit renamed or updated the file before close().
+	let currentFilePath = eventData.extendedProps?.filePath ?? null;
+	let currentOriginalFrontmatter = originalFrontmatter;
+
 	const restoreState = options.restoreState;
 
 	options.onBeforeOpen?.();
@@ -169,29 +174,27 @@ export function openEventEditModal(
 				initialContentDirty={restoreState?.contentDirty}
 				initialContentChangedOnDisk={restoreState?.contentChangedOnDisk}
 				onSubmit={async (values) => {
-					const saved = await handleEditSubmit(
+					const result = await handleEditSubmit(
 						app,
 						bundle,
 						eventData,
 						values,
-						originalFrontmatter,
+						currentOriginalFrontmatter,
 						originalCustomPropertyKeys,
 						originalZettelId,
 						instanceDateStr,
 						titleHadInstanceDate,
 						ensureZettelIdOnSave
 					);
-					if (saved) close();
+					if (result.saved) {
+						currentFilePath = result.filePath;
+						currentOriginalFrontmatter = result.preservedFrontmatter;
+						close();
+					}
 				}}
 				onCancel={close}
 				onMinimize={(values) => {
-					saveMinimizedModalState(
-						values,
-						"edit",
-						eventData.extendedProps?.filePath ?? null,
-						originalFrontmatter,
-						bundle
-					);
+					saveMinimizedModalState(values, "edit", currentFilePath, currentOriginalFrontmatter, bundle);
 					close();
 				}}
 				onSavePreset={(state, customProps) => openSavePresetFlow(app, bundle, state, customProps)}
@@ -238,6 +241,12 @@ function extractTitleMetadata(rawTitle: string, filePath: string | null): TitleM
 	return { originalZettelId, instanceDateStr, titleHadInstanceDate, displayTitle };
 }
 
+interface EditSubmitResult {
+	saved: boolean;
+	filePath: string | null;
+	preservedFrontmatter: Frontmatter;
+}
+
 async function handleEditSubmit(
 	app: App,
 	bundle: CalendarBundle,
@@ -249,7 +258,7 @@ async function handleEditSubmit(
 	instanceDateStr: string | null,
 	titleHadInstanceDate: boolean,
 	ensureZettelIdOnSave: boolean
-): Promise<boolean> {
+): Promise<EditSubmitResult> {
 	const settings = bundle.settingsStore.currentSettings;
 	const saveData = buildEventSaveData(
 		values,
@@ -275,7 +284,9 @@ async function handleEditSubmit(
 			cancelLabel: "Keep editing",
 			destructive: true,
 		});
-		if (confirmed === null) return false;
+		if (confirmed === null) {
+			return { saved: false, filePath: saveData.filePath, preservedFrontmatter: originalFrontmatter };
+		}
 	}
 	if (contentDecision === "skip") {
 		Reflect.deleteProperty(saveData, "content");
@@ -288,22 +299,22 @@ async function handleEditSubmit(
 
 	if (saveData.virtual && wasManualVirtual && virtualEventId) {
 		void bundle.virtualEventStore.updateFromEventData(virtualEventId, saveData);
-		return true;
+		return { saved: true, filePath: saveData.filePath, preservedFrontmatter: saveData.preservedFrontmatter };
 	}
 
 	if (saveData.virtual && !wasManualVirtual && saveData.filePath) {
 		void bundle.convertToVirtual(saveData.filePath);
-		return true;
+		return { saved: true, filePath: saveData.filePath, preservedFrontmatter: saveData.preservedFrontmatter };
 	}
 
 	if (!saveData.virtual && wasManualVirtual && virtualEventId) {
 		void bundle.convertToReal(virtualEventId);
-		return true;
+		return { saved: true, filePath: saveData.filePath, preservedFrontmatter: saveData.preservedFrontmatter };
 	}
 
 	if (!saveData.filePath) {
 		console.error("[EventEdit] Broken invariant: updateEvent reached without filePath.");
-		return false;
+		return { saved: false, filePath: null, preservedFrontmatter: originalFrontmatter };
 	}
 
 	const updateData: UpdateEventData = { ...saveData, filePath: saveData.filePath };
@@ -321,10 +332,14 @@ async function handleEditSubmit(
 				MinimizedModalManager.updateSessionDetails({ filePath: newFilePath, title: values.formState.title });
 			}
 		}
-		return newFilePath !== null;
+		return {
+			saved: newFilePath !== null,
+			filePath: newFilePath ?? saveData.filePath,
+			preservedFrontmatter: saveData.preservedFrontmatter,
+		};
 	} catch (error) {
 		console.error("[EventEdit] Error updating event:", error);
-		return false;
+		return { saved: false, filePath: saveData.filePath, preservedFrontmatter: originalFrontmatter };
 	}
 }
 
