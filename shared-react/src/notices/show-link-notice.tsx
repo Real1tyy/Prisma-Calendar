@@ -51,6 +51,7 @@ function unmountWhenDetached(noticeEl: HTMLElement, root: Root): void {
 export function showLinkNotice({
 	message,
 	links,
+	actions,
 	durationMs = DEFAULT_LINK_NOTICE_MS,
 	cssPrefix,
 	testIdPrefix,
@@ -62,7 +63,7 @@ export function showLinkNotice({
 	root.render(
 		<StrictMode>
 			<SharedReactThemeProvider cssPrefix={cssPrefix} testIdPrefix={testIdPrefix ?? cssPrefix} ownerDocument={doc}>
-				<LinkNotice message={message} links={links} />
+				<LinkNotice message={message} links={links} actions={actions} />
 			</SharedReactThemeProvider>
 		</StrictMode>
 	);

@@ -1,5 +1,6 @@
 import type { App, TFile } from "obsidian";
 
+import type { ShowLinkNotice } from "../../utils/notice";
 import type { CommandManager } from "../commands/command-manager";
 import type { FrontmatterDiff } from "../frontmatter/frontmatter-diff";
 import type { SerializableSchema } from "./create-mapped-schema";
@@ -76,10 +77,31 @@ export function defineChildren<T extends VaultTableDefMap>(defs: T): T {
 export const HISTORY_MAX_SIZE = 50;
 export const HISTORY_SHOW_NOTICES = false;
 
+export type VaultTableOperation = "create" | "update" | "delete";
+
+/**
+ * Opt-in success notices for history-recorded writes, each linking to the
+ * row's note (**Open**, new tab) and its operation-history entry (**View in
+ * history**). The table also serves automatic writers, so `describe` decides
+ * per write: return `null` to stay silent.
+ */
+export interface VaultTableOperationNoticeConfig {
+	/** Feature flag, read per write. Defaults to always on. */
+	enabled?: () => boolean;
+	show: ShowLinkNotice;
+	describe: (operation: VaultTableOperation, filePath: string) => string | null;
+	/** Absent ⇒ no **View in history** action. */
+	openHistory?: (entryId: string) => void;
+	/** Defaults to opening the note in a new tab. */
+	openFile?: (filePath: string) => void;
+	labels?: { open?: string; history?: string };
+}
+
 export interface VaultTableHistoryConfig {
 	maxSize?: number;
 	showNotices?: boolean;
 	commandManager?: CommandManager;
+	operationNotices?: VaultTableOperationNoticeConfig;
 }
 
 export type VaultTableConfig<

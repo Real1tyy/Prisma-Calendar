@@ -9,9 +9,17 @@ export interface NoticeLink {
 	href: string;
 }
 
+/** An in-app follow-up offered by a notice — open a note, open a modal. */
+export interface NoticeAction {
+	label: string;
+	run: () => void;
+}
+
 export interface LinkNoticeOptions {
 	message: string;
 	links?: readonly NoticeLink[];
+	/** Rendered before `links`; clicking one runs it and dismisses the notice. */
+	actions?: readonly NoticeAction[];
 	/** `0` keeps the notice up until the user dismisses it. */
 	durationMs?: number;
 }

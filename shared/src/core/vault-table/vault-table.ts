@@ -4,6 +4,8 @@ import { BehaviorSubject, filter, firstValueFrom, Subject, take, type Observable
 import { AsyncBarrier } from "../../utils/async/async-barrier";
 import { deepEqualJsonLike } from "../../utils/deep-equal";
 import { CommandManager } from "../commands/command-manager";
+import type { HistoryEntry } from "../commands/history-entry";
+import { createOperationNotifier, type OperationNotifier } from "../commands/operation-notice";
 import type { Repository } from "../data-access/repository";
 import {
 	extractFileName,
@@ -40,6 +42,8 @@ import {
 	type VaultTableDefMap,
 	type VaultTableEvent,
 	type VaultTableHistoryConfig,
+	type VaultTableOperation,
+	type VaultTableOperationNoticeConfig,
 } from "./types";
 import {
 	CreateRowCommand,
@@ -138,6 +142,7 @@ export class VaultTable<
 	private readonly childCacheByPath = new Map<string, Map<string, AnyVaultTable>>();
 
 	private readonly commandManager: CommandManager | null;
+	private readonly operationNotices: { config: VaultTableOperationNoticeConfig; notify: OperationNotifier } | null;
 	private readonly ops: VaultTableOps<TData>;
 	/**
 	 * Per-row write chains. Every mutation of one row runs after the previous
@@ -189,6 +194,7 @@ export class VaultTable<
 		this.templatePath = config.templatePath;
 
 		this.commandManager = this.buildCommandManager(config.history);
+		this.operationNotices = this.buildOperationNotices(config.history);
 		this.ops = {
 			create: (insert) => this.doCreate(insert),
 			update: (key, data) => this.doUpdate(key, data),
@@ -243,6 +249,28 @@ export class VaultTable<
 			maxHistorySize: history.maxSize ?? HISTORY_MAX_SIZE,
 			showNotices: history.showNotices ?? HISTORY_SHOW_NOTICES,
 		});
+	}
+
+	private buildOperationNotices(
+		history: VaultTableHistoryConfig | undefined
+	): { config: VaultTableOperationNoticeConfig; notify: OperationNotifier } | null {
+		const config = history?.operationNotices;
+		if (!config) return null;
+		const notify = createOperationNotifier({
+			enabled: config.enabled ?? (() => true),
+			show: config.show,
+			openFile: config.openFile ?? ((filePath) => void this.app.workspace.openLinkText(filePath, "", "tab")),
+			...(config.openHistory && { openHistory: config.openHistory }),
+			...(config.labels && { labels: config.labels }),
+		});
+		return { config, notify };
+	}
+
+	private announce(operation: VaultTableOperation, filePath: string, entry: HistoryEntry): void {
+		if (!this.operationNotices) return;
+		const message = this.operationNotices.config.describe(operation, filePath);
+		if (message === null) return;
+		this.operationNotices.notify({ message, filePath: operation === "delete" ? null : filePath, entry });
 	}
 
 	setTemplatePath(path: string | undefined): void {
@@ -513,13 +541,22 @@ export class VaultTable<
 			await this.doDelete(key);
 			return;
 		}
-		await this.commandManager.executeCommand(new DeleteRowCommand(key, this.ops));
+		const filePath = this.get(key)?.filePath;
+		const entry = await this.commandManager.executeCommand(new DeleteRowCommand(key, this.ops));
+		if (filePath) this.announce("delete", filePath, entry);
 	}
 
-	private async executeWithHistory<T>(cmd: CommandWithResult<T>, raw: () => Promise<T>): Promise<T> {
+	private async executeWithHistory(
+		cmd: CommandWithResult<VaultRow<TData>>,
+		raw: () => Promise<VaultRow<TData>>
+	): Promise<VaultRow<TData>> {
 		if (!this.commandManager) return raw();
-		await this.commandManager.executeCommand(cmd);
-		return cmd.getResult();
+		const entry = await this.commandManager.executeCommand(cmd);
+		const row = cmd.getResult();
+		// Asked of the command after it ran, not of the call site: an upsert only
+		// knows whether it created or updated once it has run.
+		this.announce(cmd.getType() === "vault-table:create" ? "create" : "update", row.filePath, entry);
+		return row;
 	}
 
 	// =========================================================================

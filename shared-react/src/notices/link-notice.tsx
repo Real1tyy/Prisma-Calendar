@@ -1,4 +1,4 @@
-import type { NoticeLink } from "@real1ty/obsidian-plugins";
+import type { NoticeAction, NoticeLink } from "@real1ty/obsidian-plugins";
 import { memo } from "react";
 
 import { useScopedStyles } from "../hooks/styles/use-styles";
@@ -8,6 +8,7 @@ import { buildLinkNoticeStyles } from "./link-notice.styles";
 export interface LinkNoticeProps {
 	message: string;
 	links?: readonly NoticeLink[] | undefined;
+	actions?: readonly NoticeAction[] | undefined;
 }
 
 function labelSlug(label: string): string {
@@ -18,20 +19,35 @@ function labelSlug(label: string): string {
 }
 
 /**
- * Body of a notice that ends in one or more outbound links. Renders each link
- * as its label only — the href (UTM params and all) is never shown as text,
- * because a raw tracking URL in a toast is unreadable and, since a notice is
- * not selectable, not even copyable.
+ * Body of a notice that ends in in-app actions and/or outbound links. Renders
+ * each link as its label only — the href (UTM params and all) is never shown
+ * as text, because a raw tracking URL in a toast is unreadable and, since a
+ * notice is not selectable, not even copyable.
  */
-export const LinkNotice = memo(function LinkNotice({ message, links }: LinkNoticeProps) {
+export const LinkNotice = memo(function LinkNotice({ message, links, actions }: LinkNoticeProps) {
 	const { cls, tid } = useScopedStyles("link-notice", buildLinkNoticeStyles);
+	const hasActions = actions !== undefined && actions.length > 0;
+	const hasLinks = links !== undefined && links.length > 0;
 
 	return (
 		<div className={cls()} data-testid={tid()}>
 			<div className={cls("message")}>{message}</div>
-			{links && links.length > 0 && (
+			{(hasActions || hasLinks) && (
 				<div className={cls("actions")}>
-					{links.map((link) => (
+					{/* No stopPropagation: the click bubbling on to the notice is what
+					    dismisses it, which is exactly what following an action should do. */}
+					{actions?.map((action) => (
+						<button
+							key={action.label}
+							type="button"
+							className={cls("action")}
+							data-testid={tid("action", labelSlug(action.label))}
+							onClick={action.run}
+						>
+							{action.label}
+						</button>
+					))}
+					{links?.map((link) => (
 						<OutboundLink
 							key={link.href}
 							href={link.href}

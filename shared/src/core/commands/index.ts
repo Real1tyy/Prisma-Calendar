@@ -12,3 +12,10 @@ export {
 export { HistoryPersistence, type HistoryPersistenceOptions } from "./history-persistence";
 export { batchCommand, MacroCommand, type MacroCommandOptions } from "./macro-command";
 export { createMonotonicSequencer, type Sequencer } from "./sequencer";
+export {
+	createOperationNotifier,
+	OPERATION_NOTICE_MS,
+	type OperationNoticeConfig,
+	type OperationNoticeRequest,
+	type OperationNotifier,
+} from "./operation-notice";

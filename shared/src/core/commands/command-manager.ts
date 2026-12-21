@@ -217,32 +217,30 @@ export class CommandManager {
 
 	// ─── Execution ───────────────────────────────────────────────
 
-	executeCommand(command: Command): Promise<void> {
+	/** Resolves to the entry the command was recorded as, so a caller can address it by id. */
+	executeCommand(command: Command): Promise<HistoryEntry> {
 		return this.queue.enqueue(() => this.doExecuteCommand(command));
 	}
 
-	private async doExecuteCommand(command: Command): Promise<void> {
+	private async doExecuteCommand(command: Command): Promise<HistoryEntry> {
 		try {
 			await command.execute();
-			this.record(command);
+			return this.record(command);
 		} catch (error) {
 			console.error(`Failed to execute command: ${command.getType()}`, error);
 			throw error;
 		}
 	}
 
-	registerExecutedCommand(command: Command): Promise<void> {
-		return this.queue.enqueue(() => {
-			this.record(command);
-			return Promise.resolve();
-		});
+	registerExecutedCommand(command: Command): Promise<HistoryEntry> {
+		return this.queue.enqueue(() => Promise.resolve(this.record(command)));
 	}
 
 	/**
 	 * Append a freshly-executed command, ending the redo branch and evicting the
 	 * oldest entries past the cap.
 	 */
-	private record(command: Command): void {
+	private record(command: Command): HistoryEntry {
 		const record: HistoryRecord = {
 			command,
 			meta: {
@@ -262,6 +260,7 @@ export class CommandManager {
 		}
 		this.markActivity();
 		this.changed();
+		return { ...record.meta };
 	}
 
 	// ─── Undo / redo ─────────────────────────────────────────────
