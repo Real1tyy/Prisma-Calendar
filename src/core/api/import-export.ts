@@ -47,13 +47,15 @@ async function readICSSource(
 	plugin: CustomCalendarPlugin,
 	input: PrismaImportCalendarICSInput
 ): Promise<{ content: string } | { error: string }> {
-	const hasPath = input.filePath !== undefined;
-	const hasContent = input.content !== undefined;
-	if (hasPath === hasContent) return { error: "Pass exactly one of filePath or content" };
-	if (hasContent) return { content: input.content! };
+	const { filePath, content } = input;
+	if ((filePath === undefined) === (content === undefined)) {
+		return { error: "Pass exactly one of filePath or content" };
+	}
+	if (content !== undefined) return { content };
+	if (filePath === undefined) return { error: "Pass exactly one of filePath or content" };
 
-	const file = plugin.app.vault.getAbstractFileByPath(input.filePath!);
-	if (!(file instanceof TFile)) return { error: `File not found: ${input.filePath}` };
+	const file = plugin.app.vault.getAbstractFileByPath(filePath);
+	if (!(file instanceof TFile)) return { error: `File not found: ${filePath}` };
 	return { content: await plugin.app.vault.cachedRead(file) };
 }
 
