@@ -32,6 +32,27 @@ export interface ReactModalBaseConfig {
 	 * should carry it.
 	 */
 	enlargeable?: boolean | undefined;
+	/**
+	 * Per-modal storage key under `obsidian-plugins:modal-enlarged` when
+	 * `enlargeable` is true. Defaults to normalized `cls` tokens (then `testId`,
+	 * then `cssPrefix`) so each modal remembers its own enlarged state.
+	 */
+	enlargeKey?: string | undefined;
+}
+
+export function resolveEnlargeStorageKey(
+	options: Pick<ReactModalBaseConfig, "enlargeKey" | "cls" | "testId" | "cssPrefix">
+): string | undefined {
+	const explicit = options.enlargeKey?.trim();
+	if (explicit) return explicit;
+	const clsTokens = options.cls?.trim().split(/\s+/).filter(Boolean);
+	if (clsTokens && clsTokens.length > 0) {
+		return [...new Set(clsTokens)].sort().join(".");
+	}
+	const testId = options.testId?.trim();
+	if (testId) return testId;
+	const cssPrefix = options.cssPrefix?.trim();
+	return cssPrefix || undefined;
 }
 
 export interface ShowReactModalConfig extends ReactModalBaseConfig {
@@ -76,6 +97,7 @@ class ReactModal extends Modal {
 		if (this.options.testId) modalEl.setAttribute("data-testid", this.options.testId);
 
 		const testIdPrefix = this.options.testIdPrefix ?? this.options.cssPrefix;
+		const enlargeStorageKey = this.options.enlargeable ? resolveEnlargeStorageKey(this.options) : undefined;
 
 		this.root = createRoot(contentEl);
 		this.root.render(
@@ -87,7 +109,7 @@ class ReactModal extends Modal {
 							testIdPrefix={testIdPrefix}
 							ownerDocument={contentEl.ownerDocument}
 						>
-							{this.options.enlargeable && <ModalEnlargeToggle modalEl={modalEl} />}
+							{this.options.enlargeable && <ModalEnlargeToggle modalEl={modalEl} storageKey={enlargeStorageKey} />}
 							{this.renderContent(() => this.close())}
 						</SharedReactThemeProvider>
 					</ModalScopeContext>
