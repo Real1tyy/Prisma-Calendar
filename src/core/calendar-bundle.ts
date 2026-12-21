@@ -702,6 +702,9 @@ export class CalendarBundle {
 							const f = this.app.vault.getAbstractFileByPath(titleRenameOldPath);
 							if (f) await this.app.fileManager.renameFile(f, titleRenameNewPath);
 						}
+						// Same race as the first save: the redone rename needs its row too.
+						const renamed = this.app.vault.getAbstractFileByPath(finalFilePath);
+						if (renamed instanceof TFile) await this.fileRepository.ingestFile(renamed);
 						await editCommand.execute();
 					},
 					undo: async () => {
