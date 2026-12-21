@@ -1,7 +1,9 @@
 export {
 	applyLogViewFilters,
 	boundToFilterValue,
+	countLevels,
 	DEFAULT_LOG_VIEW_FILTERS,
+	differsFromDefault,
 	formatLocalDateTimeInput,
 	formatLogDate,
 	formatLogTime,

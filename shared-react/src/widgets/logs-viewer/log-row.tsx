@@ -21,7 +21,14 @@ export interface LogRowProps extends Pick<ScopedTheme, "cls" | "tid"> {
 	onToggleExpanded: (seq: number) => void;
 	onToggleSelected: (seq: number) => void;
 	onCopy: (entry: LogEntry) => void;
+	/** Narrow the table to exactly this scope — offered on the opened record's scope. */
+	onFilterScope: (scope: string) => void;
+	/** Search for this text — offered beside each scalar attribute of the opened record. */
+	onSearchValue: (value: string) => void;
 }
+
+/** End of `HH:MM:SS` in {@link formatLogTime}'s output; the milliseconds after it drop out on a narrow pane. */
+const SECONDS_END = 8;
 
 /** Pretty-print a value with the same degradations the sink uses. */
 function prettyValue(value: unknown): string {
@@ -67,6 +74,8 @@ export const LogRow = memo(function LogRow({
 	onToggleExpanded,
 	onToggleSelected,
 	onCopy,
+	onFilterScope,
+	onSearchValue,
 	cls,
 	tid,
 }: LogRowProps) {
@@ -85,10 +94,21 @@ export const LogRow = memo(function LogRow({
 	const record = useMemo(() => toOtlpLogRecord(entry), [entry]);
 	const inlineData = useMemo(() => stringifyLogData(entry.data), [entry.data]);
 	const mark = cls("match");
+	const time = formatLogTime(entry.ts);
 
 	return (
 		<div className={cls("row")} data-level={entry.level} data-expanded={expanded} {...testIdAttr(tid("row"))}>
 			<div className={cls("row-main")}>
+				<button
+					type="button"
+					className={`clickable-icon ${cls("row-toggle")}`}
+					onClick={toggleExpanded}
+					aria-expanded={expanded}
+					aria-label={expanded ? "Collapse entry" : "Expand entry"}
+					{...testIdAttr(tid("row-toggle"))}
+				>
+					<ObsidianIcon icon="chevron-right" />
+				</button>
 				<input
 					type="checkbox"
 					className={cls("row-select")}
@@ -98,7 +118,8 @@ export const LogRow = memo(function LogRow({
 					{...testIdAttr(tid("row-select"))}
 				/>
 				<span className={cls("row-time")} title={formatLogDate(entry.ts)}>
-					{formatLogTime(entry.ts)}
+					{time.slice(0, SECONDS_END)}
+					<span className={cls("row-time-ms")}>{time.slice(SECONDS_END)}</span>
 				</span>
 				<span
 					className={cls("row-level")}
@@ -138,46 +159,97 @@ export const LogRow = memo(function LogRow({
 					<ObsidianIcon icon="copy" />
 				</button>
 			</div>
-			{expanded && <LogRecordDetails entry={entry} cls={cls} tid={tid} />}
+			{expanded && (
+				<LogRecordDetails
+					entry={entry}
+					onFilterScope={onFilterScope}
+					onSearchValue={onSearchValue}
+					cls={cls}
+					tid={tid}
+				/>
+			)}
 		</div>
 	);
 });
 
-interface LogRecordDetailsProps extends Pick<ScopedTheme, "cls" | "tid"> {
+interface LogRecordDetailsProps
+	extends Pick<ScopedTheme, "cls" | "tid">, Pick<LogRowProps, "onFilterScope" | "onSearchValue"> {
 	entry: LogEntry;
 }
 
-/** The expanded record, laid out as OTLP fields so it reads like any log backend's detail pane. */
-const LogRecordDetails = memo(function LogRecordDetails({ entry, cls, tid }: LogRecordDetailsProps) {
+/**
+ * The expanded record, laid out as OTLP fields so it reads like any log backend's
+ * detail pane. It keeps the row's level color, and its scope and scalar values
+ * are one press from becoming a filter — the log-explorer habit of narrowing by
+ * what you are already looking at.
+ */
+const LogRecordDetails = memo(function LogRecordDetails({
+	entry,
+	onFilterScope,
+	onSearchValue,
+	cls,
+	tid,
+}: LogRecordDetailsProps) {
 	const record = toOtlpLogRecord(entry);
 	const attributes = Object.entries(record.attributes);
+	const scope = record.instrumentationScope.name;
 
 	return (
-		<div className={cls("row-data")} {...testIdAttr(tid("row-data"))}>
+		<div className={cls("row-data")} data-level={entry.level} {...testIdAttr(tid("row-data"))}>
 			<dl className={cls("record")}>
 				<dt>timestamp</dt>
 				<dd>{`${formatLogDate(entry.ts)} (${new Date(entry.ts).toISOString()})`}</dd>
 				<dt>severity</dt>
-				<dd>{`${record.severityText} · ${record.severityNumber}`}</dd>
+				<dd>
+					<span className={cls("record-severity")} data-level={entry.level} {...testIdAttr(tid("record-severity"))}>
+						{record.severityText}
+					</span>
+					<span className={cls("record-severity-number")}>{` · ${record.severityNumber}`}</span>
+				</dd>
 				<dt>scope</dt>
-				<dd>{record.instrumentationScope.name}</dd>
+				<dd>
+					{scope === "" ? (
+						scope
+					) : (
+						<button
+							type="button"
+							className={cls("record-scope")}
+							onClick={() => onFilterScope(scope)}
+							title={`Show only ${scope}`}
+							{...testIdAttr(tid("record-scope"))}
+						>
+							{scope}
+						</button>
+					)}
+				</dd>
 				<dt>body</dt>
 				<dd className={cls("record-body")}>{record.body}</dd>
 			</dl>
 			{attributes.length > 0 && (
 				<dl className={`${cls("record")} ${cls("record-attributes")}`} {...testIdAttr(tid("row-attributes"))}>
-					{attributes.map(([key, value]) => (
-						<div key={key} className={cls("attribute")} {...testIdAttr(tid("row-attribute", key))}>
-							<dt>{key}</dt>
-							<dd>
-								{typeof value === "object" && value !== null ? (
-									<pre className={cls("attribute-json")}>{prettyValue(value)}</pre>
-								) : (
-									prettyValue(value)
-								)}
-							</dd>
-						</div>
-					))}
+					{attributes.map(([key, value]) => {
+						const nested = typeof value === "object" && value !== null;
+						const text = prettyValue(value);
+						return (
+							<div key={key} className={cls("attribute")} {...testIdAttr(tid("row-attribute", key))}>
+								<dt>{key}</dt>
+								<dd>
+									{nested ? <pre className={cls("attribute-json")}>{text}</pre> : text}
+									{!nested && text !== "" && (
+										<button
+											type="button"
+											className={`clickable-icon ${cls("attribute-search")}`}
+											onClick={() => onSearchValue(text)}
+											aria-label={`Search for ${key} value`}
+											{...testIdAttr(tid("attribute-search", key))}
+										>
+											<ObsidianIcon icon="search" />
+										</button>
+									)}
+								</dd>
+							</div>
+						);
+					})}
 				</dl>
 			)}
 		</div>

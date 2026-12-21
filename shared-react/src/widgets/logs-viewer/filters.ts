@@ -56,9 +56,27 @@ export function isFiltered(filters: LogViewFilters): boolean {
 	return Object.keys(toLogFilter(filters)).length > 0;
 }
 
+/** Whether the user has narrowed beyond what the viewer opens with — order of picks is irrelevant. */
+export function differsFromDefault(filters: LogViewFilters): boolean {
+	const sameLevels =
+		filters.levels.length === DEFAULT_LOG_VIEW_FILTERS.levels.length &&
+		DEFAULT_LOG_VIEW_FILTERS.levels.every((level) => filters.levels.includes(level));
+	return !sameLevels || filters.scopes.length > 0 || filters.from !== "" || filters.to !== "" || filters.query !== "";
+}
+
 /** The scopes actually present in the loaded entries — the only ones worth offering. */
 export function observedScopes(entries: readonly LogEntry[]): string[] {
 	return [...new Set(entries.map((entry) => entry.scope))].filter((scope) => scope !== "").sort();
+}
+
+/**
+ * How many loaded entries sit at each level, before any filter — so a level chip
+ * says whether pressing it would show anything.
+ */
+export function countLevels(entries: readonly LogEntry[]): Record<LogLevel, number> {
+	const counts: Record<LogLevel, number> = { debug: 0, info: 0, warn: 0, error: 0 };
+	for (const entry of entries) counts[entry.level] += 1;
+	return counts;
 }
 
 const pad = (value: number, width = 2): string => String(value).padStart(width, "0");

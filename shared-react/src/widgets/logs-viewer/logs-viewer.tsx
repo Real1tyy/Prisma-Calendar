@@ -24,12 +24,15 @@ import {
 
 import { AppContext } from "../../contexts/app-context";
 import { useScopedStyles } from "../../hooks/styles/use-styles";
+import { useMobileCollapse } from "../../mobile/use-mobile-collapse";
 import { Button } from "../../primitives/atoms/button";
 import { testIdAttr } from "../../utils/test-id";
 import { VirtualList, type VirtualListHandle } from "../../virtual/virtual-list";
 import {
 	applyLogViewFilters,
+	countLevels,
 	DEFAULT_LOG_VIEW_FILTERS,
+	differsFromDefault,
 	logTimeBounds,
 	observedScopes,
 	type LogViewFilters,
@@ -218,6 +221,7 @@ export const LogsViewer = memo(function LogsViewer({
 	const shown = useMemo(() => applyLogViewFilters(entries, filters), [entries, filters]);
 	const scopes = useMemo(() => observedScopes(entries), [entries]);
 	const bounds = useMemo(() => logTimeBounds(entries), [entries]);
+	const levelCounts = useMemo(() => countLevels(entries), [entries]);
 	const selectedEntries = useMemo(() => shown.filter((entry) => selected.has(entry.seq)), [shown, selected]);
 
 	// The on-screen table shows the buffer as recorded; what leaves it is
@@ -312,6 +316,28 @@ export const LogsViewer = memo(function LogsViewer({
 	const toggleExpanded = useCallback((seq: number) => setExpanded((current) => toggleIn(current, seq)), []);
 	const toggleSelected = useCallback((seq: number) => setSelected((current) => toggleIn(current, seq)), []);
 	const clearSelection = useCallback(() => setSelected(new Set()), []);
+
+	const allShownExpanded = shown.length > 0 && shown.every((entry) => expanded.has(entry.seq));
+	const toggleExpandAll = useCallback(
+		() => setExpanded(allShownExpanded ? new Set() : new Set(shown.map((entry) => entry.seq))),
+		[allShownExpanded, shown]
+	);
+
+	const filterScope = useCallback((scope: string) => setFilters((current) => ({ ...current, scopes: [scope] })), []);
+	const searchValue = useCallback((query: string) => setFilters((current) => ({ ...current, query })), []);
+
+	// On a phone the three filter rows would eat the screen before the first log
+	// line, so they fold behind a Filters button; search stays out. See
+	// [[knowledge-collapsible-mobile-chrome-tab-bar-and-calendar-header]].
+	const filtersCollapse = useMobileCollapse({ storageKey: `${cssPrefix}logs-viewer-filters-collapsed` });
+	const filtersActive = differsFromDefault(filters);
+	const filtersFold = useMemo(
+		() =>
+			filtersCollapse.isMobile
+				? { collapsed: filtersCollapse.collapsed, onToggle: filtersCollapse.toggle, active: filtersActive }
+				: undefined,
+		[filtersCollapse.isMobile, filtersCollapse.collapsed, filtersCollapse.toggle, filtersActive]
+	);
 	const allShownSelected = shown.length > 0 && selectedEntries.length === shown.length;
 	const toggleSelectAll = useCallback(
 		() => setSelected(allShownSelected ? new Set() : new Set(shown.map((entry) => entry.seq))),
@@ -369,11 +395,13 @@ export const LogsViewer = memo(function LogsViewer({
 				onToggleExpanded={toggleExpanded}
 				onToggleSelected={toggleSelected}
 				onCopy={copyEntry}
+				onFilterScope={filterScope}
+				onSearchValue={searchValue}
 				cls={cls}
 				tid={tid}
 			/>
 		),
-		[expanded, selected, filters.query, toggleExpanded, toggleSelected, copyEntry, cls, tid]
+		[expanded, selected, filters.query, toggleExpanded, toggleSelected, copyEntry, filterScope, searchValue, cls, tid]
 	);
 
 	const inlineActions =
@@ -403,6 +431,8 @@ export const LogsViewer = memo(function LogsViewer({
 				bounds={bounds}
 				searchRef={searchRef}
 				actions={inlineActions}
+				levelCounts={levelCounts}
+				filtersFold={filtersFold}
 				cls={cls}
 				tid={tid}
 			/>
@@ -411,6 +441,11 @@ export const LogsViewer = memo(function LogsViewer({
 				<span className={cls("counts")} {...testIdAttr(tid("counts"))}>
 					{`${entries.length} entries · ${shown.length} shown${selected.size > 0 ? ` · ${selectedEntries.length} selected` : ""}`}
 				</span>
+				{shown.length > 0 && (
+					<Button onClick={toggleExpandAll} className={cls("expand-all")} testId={tid("expand-all")}>
+						{allShownExpanded ? "Collapse all" : "Expand all"}
+					</Button>
+				)}
 				{selected.size > 0 && (
 					<>
 						<Button onClick={copySelected} testId={tid("copy-selected")}>

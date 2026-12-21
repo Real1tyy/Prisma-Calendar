@@ -3,6 +3,7 @@ import { memo, useCallback, type ReactNode, type Ref } from "react";
 
 import type { ScopedTheme } from "../../contexts/theme-context";
 import { Button } from "../../primitives/atoms/button";
+import { ObsidianIcon } from "../../primitives/atoms/obsidian-icon";
 import { DatetimeLocalInput } from "../../primitives/controls/datetime-local-input";
 import { Dropdown } from "../../primitives/controls/dropdown";
 import { TextInput } from "../../primitives/controls/text-input";
@@ -36,6 +37,20 @@ export interface LogsToolbarProps extends Pick<ScopedTheme, "cls" | "tid"> {
 	searchRef: Ref<HTMLInputElement>;
 	/** Rendered at the end of the search row — where an embedded viewer puts the actions a leaf keeps in its header. */
 	actions?: ReactNode;
+	/** Loaded entries per level, shown on each level chip. */
+	levelCounts?: Readonly<Record<LogLevel, number>> | undefined;
+	/**
+	 * Present only on a phone: folds the level, scope and time rows behind a
+	 * **Filters** button so the log gets the screen. Search stays visible.
+	 */
+	filtersFold?: LogsFiltersFold | undefined;
+}
+
+export interface LogsFiltersFold {
+	collapsed: boolean;
+	onToggle: () => void;
+	/** Something beyond the default filters is narrowing the table — flagged on the folded button. */
+	active: boolean;
 }
 
 function fileLabel(file: LogFileInfo): string {
@@ -51,6 +66,7 @@ interface ToggleChipsProps<T extends string> extends Pick<ScopedTheme, "cls" | "
 	values: readonly T[];
 	selected: readonly T[];
 	onChange: (selected: readonly T[]) => void;
+	counts?: Readonly<Record<T, number>> | undefined;
 }
 
 /**
@@ -64,6 +80,7 @@ function ToggleChipsInner<T extends string>({
 	values,
 	selected,
 	onChange,
+	counts,
 	cls,
 	tid,
 }: ToggleChipsProps<T>) {
@@ -87,6 +104,11 @@ function ToggleChipsInner<T extends string>({
 					{...testIdAttr(tid(kind, value))}
 				>
 					{value}
+					{counts && (
+						<span className={cls("chip-count")} {...testIdAttr(tid(kind, value, "count"))}>
+							{counts[value]}
+						</span>
+					)}
 				</button>
 			))}
 		</div>
@@ -105,6 +127,8 @@ export const LogsToolbar = memo(function LogsToolbar({
 	bounds,
 	searchRef,
 	actions,
+	levelCounts,
+	filtersFold,
 	cls,
 	tid,
 }: LogsToolbarProps) {
@@ -152,8 +176,12 @@ export const LogsToolbar = memo(function LogsToolbar({
 	const toTs = parseLocalDateTime(filters.to) ?? bounds?.max;
 
 	return (
-		<div className={cls("toolbar")} {...testIdAttr(tid("toolbar"))}>
-			<div className={cls("toolbar-row")}>
+		<div
+			className={cls("toolbar")}
+			data-filters-collapsed={filtersFold?.collapsed === true}
+			{...testIdAttr(tid("toolbar"))}
+		>
+			<div className={`${cls("toolbar-row")} ${cls("filter-row")}`} {...testIdAttr(tid("filter-row"))}>
 				<span className={cls("label")}>{"Levels"}</span>
 				<ToggleChips
 					label="Filter by level"
@@ -161,6 +189,7 @@ export const LogsToolbar = memo(function LogsToolbar({
 					values={LOG_LEVELS}
 					selected={filters.levels}
 					onChange={setLevels}
+					counts={levelCounts}
 					cls={cls}
 					tid={tid}
 				/>
@@ -182,6 +211,19 @@ export const LogsToolbar = memo(function LogsToolbar({
 			</div>
 
 			<div className={cls("toolbar-row")}>
+				{filtersFold && (
+					<button
+						type="button"
+						className={cls("filters-toggle")}
+						onClick={filtersFold.onToggle}
+						aria-expanded={!filtersFold.collapsed}
+						data-active={filtersFold.active}
+						{...testIdAttr(tid("filters-toggle"))}
+					>
+						<ObsidianIcon icon="sliders-horizontal" />
+						{"Filters"}
+					</button>
+				)}
 				{files.length > 0 && (
 					<Dropdown value={source} options={sourceOptions} onChange={onSourceChange} testId={tid("source")} />
 				)}
@@ -201,7 +243,7 @@ export const LogsToolbar = memo(function LogsToolbar({
 				{actions}
 			</div>
 
-			<div className={`${cls("toolbar-row")} ${cls("time-row")}`} {...testIdAttr(tid("time-row"))}>
+			<div className={`${cls("toolbar-row")} ${cls("filter-row")} ${cls("time-row")}`} {...testIdAttr(tid("time-row"))}>
 				<label className={cls("field")}>
 					{"From"}
 					<DatetimeLocalInput
