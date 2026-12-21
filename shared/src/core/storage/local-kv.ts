@@ -1,169 +1,189 @@
 import type { ZodType } from "zod";
 
-/**
- * Tiny synchronous key-value interface — both `window.localStorage` and an
- * in-memory stand-in for tests satisfy it. Narrower than the DOM `Storage`
- * interface on purpose: we only need these three operations, so anything
- * matching the shape works without pulling in lib.dom for non-browser test
- * harnesses.
- */
-export interface KVBackend {
-	getItem(key: string): string | null;
-	setItem(key: string, value: string): void;
-	removeItem(key: string): void;
-}
+import { deviceStorage, type KVBackend } from "./kv-backend";
+
+/** Anything JSON can hold except `null`, which means "no entry". */
+export type KVValue = string | number | boolean | object;
 
 export interface LocalKVOptions<T> {
 	/**
-	 * Prefix applied to every key. Pick something unique-per-purpose so
-	 * entries from one feature can't collide with another and so the
-	 * adapter's entries stand out when inspecting devtools. Convention:
-	 * `"<plugin-id>:<feature>:<purpose>"`.
+	 * Prefix of every key: `"<plugin-id>:<feature>:<purpose>"`. All plugins share one
+	 * storage, so it must be unique. Omit it only when each scope already is a full key.
 	 */
-	namespace: string;
-	/**
-	 * Zod schema used to validate values on read. A corrupt or schema-
-	 * incompatible entry is treated as "absent" — the caller sees `null`
-	 * and is expected to fall back to a default. This tolerates entries
-	 * written by older builds without wedging sync on unrecognised shapes.
-	 */
+	namespace?: string | undefined;
+	/** Decides what is readable *and* writable; anything else counts as absent. */
 	schema: ZodType<T>;
-	/**
-	 * Back-end override. Omit in production (falls through to
-	 * `window.localStorage`); tests inject an in-memory stand-in.
-	 */
-	backend?: KVBackend;
+	/** `vaultStorage(app)` for per-vault state. Default: shared by every vault on the device. */
+	backend?: KVBackend | undefined;
 }
 
-/**
- * Patch shape accepted by {@link LocalKV.merge}. Unlike `Partial<T>` — which
- * under `exactOptionalPropertyTypes` only means "key may be omitted" — every
- * key here may be set to an explicit `undefined`, which `merge` treats as a
- * delete signal for that field. The `| undefined` is load-bearing: without it
- * `merge(scope, { foo: undefined })` would not type-check.
- */
-export type MergePatch<T> = {
-	[K in keyof T]?: T[K] | undefined;
-};
+/** Fields to change on a stored object; an explicit `undefined` removes the field. */
+export type MergePatch<T> = T extends object ? { [K in keyof T]?: T[K] | undefined } : never;
 
-/**
- * Returns `window.localStorage` when present, or `undefined` under SSR,
- * non-DOM test environments, or renderers whose `localStorage` getter throws.
- */
-export function getLocalStorage(): Storage | undefined {
-	if (typeof window === "undefined") return undefined;
-	try {
-		const win = window as { localStorage?: Storage };
-		return win.localStorage;
-	} catch {
-		return undefined;
+interface BackendState {
+	/** Changes the backend refused, kept for this session. `null` marks a failed delete. */
+	readonly unsaved: Map<string, string | null>;
+	readonly listeners: Map<string, Set<() => void>>;
+}
+
+// Keyed by backend rather than held per store, so two stores over the same key agree
+// on its value and hear each other's changes.
+const backendStates = new WeakMap<KVBackend, BackendState>();
+
+function stateOf(backend: KVBackend): BackendState {
+	let state = backendStates.get(backend);
+	if (!state) {
+		state = { unsaved: new Map(), listeners: new Map() };
+		backendStates.set(backend, state);
 	}
+	return state;
 }
 
 /**
- * Default browser `localStorage` backend. Resolves `window.localStorage` lazily
- * per operation (safe at module top level and under tests that swap storage)
- * and swallows storage exceptions from private-mode or quota-full renderers.
- */
-export const browserLocalStorageBackend: KVBackend = {
-	getItem: (key) => {
-		try {
-			return getLocalStorage()?.getItem(key) ?? null;
-		} catch {
-			return null;
-		}
-	},
-	setItem: (key, value) => {
-		try {
-			getLocalStorage()?.setItem(key, value);
-		} catch {
-			// Private-mode or quota-full renderers must degrade to in-memory state.
-		}
-	},
-	removeItem: (key) => {
-		try {
-			getLocalStorage()?.removeItem(key);
-		} catch {
-			// See setItem.
-		}
-	},
-};
-
-/**
- * Device-local, schema-validated key-value store.
+ * The repository for small, device-local state: typed CRUD over one namespace, one
+ * entry per `scope`. For what must *not* travel with the vault (UI memory, caches,
+ * device ids, sync cursors); settings and user data belong in the settings store.
  *
- * Intended for small bits of per-device state the vault shouldn't replicate —
- * server cursors (e.g. CalDAV sync-tokens), UI-view preferences a user might
- * want to diverge per machine, one-off analytics toggles. Do NOT use for
- * anything that should roam with the vault (settings, user data) — that is
- * what `data.json` / the settings store is for.
- *
- * The Zod schema is the source of truth for the stored shape: on read, a
- * value that fails validation is returned as `null` so the caller can choose
- * how to recover (usually by re-initialising from scratch).
+ * It never throws because of storage or stored data. A corrupt or outdated entry reads
+ * as `null`; when storage is blocked or full, values last for the session instead.
+ * Usage and rules: [[knowledge-local-kv-device-local-repository]].
  */
-export class LocalKV<T> {
+export class LocalKV<T extends KVValue> {
+	private readonly namespace: string | undefined;
+	private readonly schema: ZodType<T>;
 	private readonly backend: KVBackend;
+	private readonly state: BackendState;
 
-	constructor(private readonly options: LocalKVOptions<T>) {
-		this.backend = options.backend ?? browserLocalStorageBackend;
+	constructor({ namespace, schema, backend = deviceStorage }: LocalKVOptions<T>) {
+		this.namespace = namespace;
+		this.schema = schema;
+		this.backend = backend;
+		this.state = stateOf(backend);
 	}
 
-	private keyFor(scope: string): string {
-		return `${this.options.namespace}:${scope}`;
-	}
-
+	/** The stored value, or `null` when absent or not valid for the schema. */
 	get(scope: string): T | null {
-		const raw = this.backend.getItem(this.keyFor(scope));
-		if (raw === null) return null;
-		let parsed: unknown;
-		try {
-			parsed = JSON.parse(raw);
-		} catch {
-			return null;
-		}
-		const result = this.options.schema.safeParse(parsed);
-		return result.success ? result.data : null;
+		const text = this.readText(this.keyFor(scope));
+		return text === null ? null : this.decode(text);
 	}
 
 	getOrDefault(scope: string, fallback: T): T {
 		return this.get(scope) ?? fallback;
 	}
 
+	/** The stored value, or the result of `create`, stored for next time. */
+	getOrCreate(scope: string, create: () => T): T {
+		const existing = this.get(scope);
+		if (existing !== null) return existing;
+		const created = create();
+		this.set(scope, created);
+		return created;
+	}
+
 	has(scope: string): boolean {
 		return this.get(scope) !== null;
 	}
 
-	set(scope: string, value: T): void {
-		this.backend.setItem(this.keyFor(scope), JSON.stringify(value));
+	/**
+	 * Stores `value` and returns whether it will survive a restart. `false` means storage
+	 * refused it (the value still reads back this session) or the schema rejects it (the
+	 * previous value is kept, since this one could never be read).
+	 */
+	set(scope: string, value: T): boolean {
+		const text = this.encode(value);
+		if (text === null) {
+			console.warn(`[LocalKV] Not stored: the value does not match the schema of "${this.namespace ?? scope}"`);
+			return false;
+		}
+		const key = this.keyFor(scope);
+		const saved = this.commit(key, text, () => this.backend.setItem(key, text));
+		this.notify(key);
+		return saved;
 	}
 
+	/** Stores and returns `updater(current)`; `current` is `null` when absent. */
 	update(scope: string, updater: (current: T | null) => T): T {
 		const next = updater(this.get(scope));
 		this.set(scope, next);
 		return next;
 	}
 
-	delete(scope: string): void {
-		this.backend.removeItem(this.keyFor(scope));
+	/** Shallow-merges `patch` over the stored object, or over `{}`. Returns as {@link set} does. */
+	merge(scope: string, patch: MergePatch<T>): boolean {
+		// JSON drops `undefined` fields, which is what makes them deletions.
+		return this.set(scope, Object.assign({}, this.get(scope), patch));
+	}
+
+	/** Removes the entry. Returns `false` when storage refused; it stays gone this session. */
+	delete(scope: string): boolean {
+		const key = this.keyFor(scope);
+		const removed = this.commit(key, null, () => this.backend.removeItem(key));
+		this.notify(key);
+		return removed;
 	}
 
 	/**
-	 * Shallow-merge a partial patch onto the current value, preserving any
-	 * prior fields the patch doesn't mention. An explicit `undefined` in the
-	 * patch deletes that field (JSON would otherwise drop `undefined` and
-	 * leave the prior value intact, which is the opposite of call-site
-	 * intent). If nothing is stored yet, the patch is applied on top of an
-	 * empty object and written as the initial value.
+	 * Calls `listener` with the new value (`null` once deleted) after each change made in
+	 * this plugin, through any store over the same key. Returns the unsubscribe function.
 	 */
-	merge(scope: string, patch: MergePatch<T>): void {
-		const current = this.get(scope) ?? ({} as T);
-		const merged: T = { ...current, ...patch };
-		for (const key of Object.keys(patch) as Array<keyof T>) {
-			if (patch[key] === undefined) {
-				Reflect.deleteProperty(merged as Record<string, unknown>, key);
-			}
+	subscribe(scope: string, listener: (value: T | null) => void): () => void {
+		const key = this.keyFor(scope);
+		const { listeners } = this.state;
+		const onChange = (): void => listener(this.get(scope));
+		const forKey = listeners.get(key) ?? new Set();
+		forKey.add(onChange);
+		listeners.set(key, forKey);
+		return () => {
+			forKey.delete(onChange);
+			if (forKey.size === 0 && listeners.get(key) === forKey) listeners.delete(key);
+		};
+	}
+
+	private keyFor(scope: string): string {
+		return this.namespace === undefined ? scope : `${this.namespace}:${scope}`;
+	}
+
+	private readText(key: string): string | null {
+		const unsaved = this.state.unsaved.get(key);
+		if (unsaved !== undefined) return unsaved;
+		try {
+			return this.backend.getItem(key);
+		} catch {
+			return null;
 		}
-		this.set(scope, merged);
+	}
+
+	private commit(key: string, text: string | null, write: () => void): boolean {
+		try {
+			write();
+			this.state.unsaved.delete(key);
+			return true;
+		} catch {
+			this.state.unsaved.set(key, text);
+			return false;
+		}
+	}
+
+	private notify(key: string): void {
+		// A copy: a listener may unsubscribe while being called.
+		for (const listener of [...(this.state.listeners.get(key) ?? [])]) listener();
+	}
+
+	private decode(text: string): T | null {
+		try {
+			const result = this.schema.safeParse(JSON.parse(text));
+			return result.success ? result.data : null;
+		} catch {
+			return null;
+		}
+	}
+
+	private encode(value: T): string | null {
+		try {
+			const text = JSON.stringify(value) as string | undefined;
+			return text !== undefined && this.decode(text) !== null ? text : null;
+		} catch {
+			return null;
+		}
 	}
 }

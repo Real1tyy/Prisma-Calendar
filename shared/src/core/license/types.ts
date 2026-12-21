@@ -53,16 +53,21 @@ export const LicenseStatusSchema = z.object({
 
 export type LicenseStatus = z.infer<typeof LicenseStatusSchema>;
 
-export interface CachedLicenseData {
-	token: string;
-	expiresAt: string;
-	activationsCurrent: number;
-	activationsLimit: number;
-	entitlementStatus?: EntitlementStatus | null;
-	currentPeriodEnd?: string | null;
-	cancelAt?: string | null;
-	trialEndsAt?: string | null;
-}
+// Only the token carries authority, and it is verified on every read. The rest is
+// display state, so a missing or unknown value falls back instead of costing an
+// offline user their activation.
+export const CachedLicenseDataSchema = z.object({
+	token: z.string().min(1),
+	expiresAt: z.string().catch(""),
+	activationsCurrent: z.number().catch(0),
+	activationsLimit: z.number().catch(5),
+	entitlementStatus: z.enum(ENTITLEMENT_STATUSES).nullable().catch(null),
+	currentPeriodEnd: z.string().nullable().catch(null),
+	cancelAt: z.string().nullable().catch(null),
+	trialEndsAt: z.string().nullable().catch(null),
+});
+
+export type CachedLicenseData = z.infer<typeof CachedLicenseDataSchema>;
 
 export interface LicenseManagerConfig {
 	productName: string;

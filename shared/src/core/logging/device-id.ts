@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { LocalKV, type KVBackend } from "../storage/local-kv";
+import { LocalKV, type KVBackend } from "../storage";
 
 /** Scope the id lives under inside the caller's namespace. */
 const DEVICE_SCOPE = "device";
@@ -11,7 +11,7 @@ const DeviceIdSchema = z.string().regex(/^[0-9a-f]{8}$/);
 export interface DeviceLogIdOptions {
 	/** Convention: `"<plugin-id>:logging"`. */
 	namespace: string;
-	backend?: KVBackend;
+	backend?: KVBackend | undefined;
 	/** Injected under test; production draws from `crypto.randomUUID`. */
 	mint?: () => string;
 }
@@ -36,11 +36,7 @@ export function resolveDeviceLogId(options: DeviceLogIdOptions): string {
 	const kv = new LocalKV<string>({
 		namespace: options.namespace,
 		schema: DeviceIdSchema,
-		...(options.backend ? { backend: options.backend } : {}),
+		backend: options.backend,
 	});
-	const stored = kv.get(DEVICE_SCOPE);
-	if (stored !== null) return stored;
-	const minted = (options.mint ?? mintDeviceId)();
-	kv.set(DEVICE_SCOPE, minted);
-	return minted;
+	return kv.getOrCreate(DEVICE_SCOPE, options.mint ?? mintDeviceId);
 }

@@ -1,4 +1,4 @@
-import { LocalKV, type KVBackend } from "../storage/local-kv";
+import { LocalKV, type KVBackend } from "../storage";
 import { PersistedHistorySchema, type PersistedHistory } from "./history-entry";
 
 export interface HistoryPersistenceOptions {
@@ -7,7 +7,7 @@ export interface HistoryPersistenceOptions {
 	/** Key within the namespace; one history log per scope (e.g. a calendar id). */
 	scope: string;
 	/** Back-end override; omit in production (falls through to `window.localStorage`). */
-	backend?: KVBackend;
+	backend?: KVBackend | undefined;
 	/** Trailing-debounce window for writes. */
 	debounceMs?: number;
 }
@@ -36,7 +36,7 @@ export class HistoryPersistence {
 		this.kv = new LocalKV<PersistedHistory>({
 			namespace: options.namespace,
 			schema: PersistedHistorySchema,
-			...(options.backend ? { backend: options.backend } : {}),
+			backend: options.backend,
 		});
 		this.scope = options.scope;
 		this.debounceMs = options.debounceMs ?? DEFAULT_DEBOUNCE_MS;
@@ -44,15 +44,7 @@ export class HistoryPersistence {
 
 	/** The stored log, or `null` when absent, unreadable or schema-incompatible. */
 	load(): PersistedHistory | null {
-		try {
-			return this.kv.get(this.scope);
-		} catch (error) {
-			// Symmetrical with `write()` — a store that refuses to be read (locked
-			// down, corrupt, quota-wedged) costs the user their audit trail, never
-			// the operation they were performing.
-			console.warn("[CommandManager] Failed to read persisted history", error);
-			return null;
-		}
+		return this.kv.get(this.scope);
 	}
 
 	/**
@@ -91,12 +83,8 @@ export class HistoryPersistence {
 
 	private write(): void {
 		if (!this.pending) return;
-		try {
-			this.kv.set(this.scope, this.pending());
-		} catch (error) {
-			// A full quota or a locked-down private-browsing store must never
-			// take down the command that triggered the write.
-			console.warn("[CommandManager] Failed to persist history", error);
+		if (!this.kv.set(this.scope, this.pending())) {
+			console.warn("[CommandManager] The operation history will not survive a restart: storage refused it");
 		}
 	}
 }

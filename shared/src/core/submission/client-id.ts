@@ -1,4 +1,7 @@
 import type { App } from "obsidian";
+import { z } from "zod";
+
+import { LocalKV, vaultStorage } from "../storage";
 
 /**
  * Vault-wide anonymous id every plugin's submissions share. Deliberately NOT the
@@ -8,15 +11,12 @@ import type { App } from "obsidian";
  */
 export const ANONYMOUS_CLIENT_ID_STORAGE_KEY = "mvp-anonymous-client-id";
 
+const StoredIdSchema = z.string().min(1);
+
 /** Read a stable id out of vault-local storage, generating and persisting one on first use. */
 export function getOrCreateStoredId(app: App, storageKey: string): string {
-	// `loadLocalStorage` is typed `any` by Obsidian — narrow before trusting it.
-	const stored: unknown = app.loadLocalStorage(storageKey);
-	if (typeof stored === "string" && stored) return stored;
-
-	const id = crypto.randomUUID();
-	app.saveLocalStorage(storageKey, id);
-	return id;
+	const ids = new LocalKV({ schema: StoredIdSchema, backend: vaultStorage(app) });
+	return ids.getOrCreate(storageKey, () => crypto.randomUUID());
 }
 
 export function getOrCreateAnonymousClientId(app: App): string {

@@ -6,8 +6,10 @@ import { deactivateLicense, verifyLicense } from "../../generated/billing-api/cl
 import type { LicenseError, LicenseVerifySuccess } from "../../generated/billing-api/model";
 import type { NoticeLink } from "../../utils/notice";
 import { getDeviceName, getPlatformId } from "../../utils/platform";
+import { LocalKV, vaultStorage } from "../storage";
 import { getOrCreateStoredId } from "../submission/client-id";
 import {
+	CachedLicenseDataSchema,
 	LicenseStatusSchema,
 	toEntitlementStatus,
 	type CachedLicenseData,
@@ -51,6 +53,7 @@ export class LicenseManager {
 	private getLicenseKeySecretName: () => string;
 	private pluginVersion: string;
 	private config: LicenseManagerConfig;
+	private readonly licenseCache: LocalKV<CachedLicenseData>;
 	private deviceId = "";
 	private cachedPublicKey: CryptoKey | null = null;
 	private heartbeatIntervalId: number | null = null;
@@ -85,6 +88,7 @@ export class LicenseManager {
 		this.getLicenseKeySecretName = getLicenseKeySecretName;
 		this.pluginVersion = pluginVersion;
 		this.config = config;
+		this.licenseCache = new LocalKV({ schema: CachedLicenseDataSchema, backend: vaultStorage(app) });
 		this.status$ = new BehaviorSubject<LicenseStatus>(LicenseStatusSchema.parse({}));
 	}
 
@@ -314,8 +318,8 @@ export class LicenseManager {
 	}
 
 	private async handleNetworkFailure(): Promise<void> {
-		const cached = this.readCacheFromStorage();
-		if (cached?.token) {
+		const cached = this.licenseCache.get(this.config.licenseCacheStorageKey);
+		if (cached) {
 			const result = await this.verifyToken(cached.token);
 			if (result === "valid") return;
 			if (result === "expired") {
@@ -391,8 +395,8 @@ export class LicenseManager {
 	}
 
 	private async loadCachedToken(): Promise<void> {
-		const cached = this.readCacheFromStorage();
-		if (!cached?.token) return;
+		const cached = this.licenseCache.get(this.config.licenseCacheStorageKey);
+		if (!cached) return;
 		const result = await this.verifyToken(cached.token);
 		if (result === "expired") {
 			this.clearCachedToken();
@@ -407,10 +411,10 @@ export class LicenseManager {
 			activationsCurrent: cached.activationsCurrent,
 			activationsLimit: cached.activationsLimit,
 			expiresAt: cached.expiresAt,
-			entitlementStatus: cached.entitlementStatus ?? null,
-			currentPeriodEnd: cached.currentPeriodEnd ?? null,
-			cancelAt: cached.cancelAt ?? null,
-			trialEndsAt: cached.trialEndsAt ?? null,
+			entitlementStatus: cached.entitlementStatus,
+			currentPeriodEnd: cached.currentPeriodEnd,
+			cancelAt: cached.cancelAt,
+			trialEndsAt: cached.trialEndsAt,
 		});
 	}
 
@@ -421,7 +425,7 @@ export class LicenseManager {
 	}
 
 	private cacheToken(data: LicenseVerifySuccess): void {
-		const cached: CachedLicenseData = {
+		this.licenseCache.set(this.config.licenseCacheStorageKey, {
 			token: data.token,
 			expiresAt: data.expiresAt,
 			activationsCurrent: data.activations.current,
@@ -430,21 +434,10 @@ export class LicenseManager {
 			currentPeriodEnd: data.currentPeriodEnd ?? null,
 			cancelAt: data.cancelAt ?? null,
 			trialEndsAt: data.trialEndsAt ?? null,
-		};
-		this.app.saveLocalStorage(this.config.licenseCacheStorageKey, JSON.stringify(cached));
+		});
 	}
 
 	private clearCachedToken(): void {
-		this.app.saveLocalStorage(this.config.licenseCacheStorageKey, "");
-	}
-
-	private readCacheFromStorage(): CachedLicenseData | null {
-		const raw: unknown = this.app.loadLocalStorage(this.config.licenseCacheStorageKey);
-		if (typeof raw !== "string" || !raw) return null;
-		try {
-			return JSON.parse(raw) as CachedLicenseData;
-		} catch {
-			return null;
-		}
+		this.licenseCache.delete(this.config.licenseCacheStorageKey);
 	}
 }
