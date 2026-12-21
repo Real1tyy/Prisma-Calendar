@@ -13,6 +13,7 @@ import {
 	type RRuleFrontmatter,
 } from "../../types/recurring";
 import type { SingleCalendarConfig } from "../../types/settings";
+import { allDayStartProp, isAllDayFrontmatter } from "../frontmatter/predicates";
 import { iterateOccurrencesInRange } from "./recurrence";
 
 // ─── Recurrence DSL Parsers ──────────────────────────────────────────
@@ -93,16 +94,18 @@ export function parseRRuleFromFrontmatter(
 	frontmatter: Frontmatter,
 	settings: SingleCalendarConfig
 ): RRuleFrontmatter | null {
-	const { rruleProp, rruleSpecProp, rruleUntilProp, startDayProp, startDateProp, endDateProp, allDayProp } = settings;
+	const { rruleProp, rruleSpecProp, rruleUntilProp, startDateProp, endDateProp } = settings;
+	// Every indexed row passes through here; most are not recurring, so skip the full parse.
+	if (!frontmatter[rruleProp]) return null;
 
 	const candidateData = {
 		type: frontmatter[rruleProp],
 		weekdays: frontmatter[rruleSpecProp],
 		until: frontmatter[rruleUntilProp],
-		date: frontmatter[startDayProp],
+		date: frontmatter[allDayStartProp(frontmatter, settings)],
 		startTime: frontmatter[startDateProp],
 		endTime: frontmatter[endDateProp],
-		allDay: frontmatter[allDayProp],
+		allDay: isAllDayFrontmatter(frontmatter, settings),
 	};
 	const result = RRuleFrontmatterSchema.safeParse(candidateData);
 	return result.success ? result.data : null;

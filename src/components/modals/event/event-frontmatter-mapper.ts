@@ -2,6 +2,7 @@ import type { Frontmatter } from "../../../types";
 import { NonNegativeInt, PositiveInt, type EventEditableFormFields } from "../../../types/event-boundaries";
 import type { SingleCalendarConfig } from "../../../types/settings";
 import { setEventBasics, setUntrackedEventBasics } from "../../../utils/frontmatter/basics";
+import { isAllDayFrontmatter } from "../../../utils/frontmatter/predicates";
 import { setBooleanProp } from "../../../utils/frontmatter/writer";
 import type { RecurringFormState } from "./event-form-state";
 
@@ -36,7 +37,7 @@ export function loadSimpleFieldValues(
 	}
 
 	if (settings.enableNotifications) {
-		const isAllDay = frontmatter[settings.allDayProp] === true;
+		const isAllDay = isAllDayFrontmatter(frontmatter, settings);
 		const propName = isAllDay ? settings.daysBeforeProp : settings.minutesBeforeProp;
 		const v = frontmatter[propName];
 		values.notifyBefore = typeof v === "number" && v >= 0 ? v.toString() : "";

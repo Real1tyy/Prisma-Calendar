@@ -1,12 +1,8 @@
 import { parseAsLocalDate, toSafeString } from "@real1ty/obsidian-plugins";
 
 import type { Frontmatter, SingleCalendarConfig } from "../../types";
-import { buildEventSchemaInput, resolveTemporalKind } from "../../types/event-schemas";
+import { buildEventSchemaInput, resolveAllDaySpan, resolveTemporalKind } from "../../types/event-schemas";
 import { allDayEnd } from "../dates/all-day";
-
-export const isAllDayFrontmatterValue = (allDayValue: unknown): boolean => {
-	return allDayValue === true || (typeof allDayValue === "string" && allDayValue.toLowerCase() === "true");
-};
 
 /**
  * Decides whether a file-change observer should auto-mark an event as done.
@@ -30,14 +26,27 @@ const frontmatterValueAsLocalDate = (value: unknown): Date | null => {
 	return raw ? parseAsLocalDate(raw) : null;
 };
 
-/** Whether the parser renders this frontmatter as an all-day event — the one rule every writer must agree with. */
+/** How the parser renders this frontmatter — the one rule every reader and writer must agree with. */
+export const temporalKindOf = (
+	frontmatter: Frontmatter,
+	settings: SingleCalendarConfig
+): ReturnType<typeof resolveTemporalKind> =>
+	resolveTemporalKind(buildEventSchemaInput({ filePath: "", folder: "", frontmatter }, settings));
+
 export const isAllDayFrontmatter = (frontmatter: Frontmatter, settings: SingleCalendarConfig): boolean =>
-	resolveTemporalKind(buildEventSchemaInput({ filePath: "", folder: "", frontmatter }, settings)) === "allDay";
+	temporalKindOf(frontmatter, settings) === "allDay";
+
+/** The days the parser gives an all-day note, or null when it is not one. */
+export const allDaySpanOf = (
+	frontmatter: Frontmatter,
+	settings: SingleCalendarConfig
+): { start: string; end?: string } | null =>
+	resolveAllDaySpan(buildEventSchemaInput({ filePath: "", folder: "", frontmatter }, settings));
 
 /**
- * The property holding an all-day event's first day. Normally Start Day; a note
- * flagged `All Day: true` with only a Start Date renders on that value's date
- * (the parser's documented fallback), so reads and writes must use the same property.
+ * The property holding an all-day event's first day: Start Day, or Start Date
+ * when the date pair stands in for an empty day pair — so writes move the
+ * property the parser reads.
  */
 export const allDayStartProp = (frontmatter: Frontmatter, settings: SingleCalendarConfig): string =>
 	frontmatter[settings.startDayProp] ? settings.startDayProp : settings.startDateProp;
@@ -47,15 +56,10 @@ export const allDayStartProp = (frontmatter: Frontmatter, settings: SingleCalend
  * All-day events use their exclusive end day; timed events use the End property.
  */
 export const isEventPastFromFrontmatter = (frontmatter: Frontmatter, settings: SingleCalendarConfig): boolean => {
-	const isAllDay = isAllDayFrontmatter(frontmatter, settings);
-	const startValue = frontmatter[allDayStartProp(frontmatter, settings)];
-	const date = frontmatterValueAsLocalDate(isAllDay ? startValue : frontmatter[settings.endDateProp]);
-	if (!date) return false;
-	if (isAllDay) {
-		const end = allDayEnd(toSafeString(startValue) ?? "", toSafeString(frontmatter[settings.endDayProp]));
-		return (parseAsLocalDate(end)?.getTime() ?? Infinity) <= Date.now();
-	}
-	return date < new Date();
+	const span = allDaySpanOf(frontmatter, settings);
+	if (span) return (parseAsLocalDate(allDayEnd(span.start, span.end))?.getTime() ?? Infinity) <= Date.now();
+	const end = frontmatterValueAsLocalDate(frontmatter[settings.endDateProp]);
+	return end !== null && end < new Date();
 };
 
 /**

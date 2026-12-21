@@ -8,6 +8,7 @@ import {
 import { z } from "zod";
 
 import type { Frontmatter, SingleCalendarConfig } from "../types";
+import { temporalKindOf } from "../utils/frontmatter/predicates";
 
 /**
  * How a single indexed note resolved against the active property mapping.
@@ -84,7 +85,7 @@ export function classifyRow(frontmatter: Frontmatter, settings: SingleCalendarCo
 
 	if (isPresent(startVal)) {
 		return parsesAsAnyDate(startVal)
-			? { kind: "timed" }
+			? { kind: temporalKindOf(frontmatter, settings) }
 			: dropped(
 					"unparseable-date",
 					`\`${startDateProp}: ${previewValue(startVal)}\` isn't a recognised date format — expected YYYY-MM-DD or YYYY-MM-DDThh:mm.`
@@ -93,7 +94,7 @@ export function classifyRow(frontmatter: Frontmatter, settings: SingleCalendarCo
 
 	if (isPresent(dateVal)) {
 		return parsesAsAnyDate(dateVal)
-			? { kind: "allDay" }
+			? { kind: temporalKindOf(frontmatter, settings) }
 			: dropped(
 					"unparseable-date",
 					`\`${startDayProp}: ${previewValue(dateVal)}\` isn't a recognised date format — expected YYYY-MM-DD.`

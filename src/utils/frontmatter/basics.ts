@@ -64,6 +64,7 @@ export const applyStartEndOffsets = (
 		const anchorProp = allDayStartProp(fm, settings);
 		if (fm[anchorProp]) fm[anchorProp] = shiftISO(fm[anchorProp], startOffset);
 		if (fm[endDayProp]) fm[endDayProp] = shiftISO(fm[endDayProp], startOffset);
+		if (anchorProp === startDateProp && fm[endDateProp]) fm[endDateProp] = shiftISO(fm[endDateProp], startOffset);
 	} else {
 		if (fm[startDateProp]) fm[startDateProp] = shiftISO(fm[startDateProp], startOffset);
 		if (fm[endDateProp]) fm[endDateProp] = shiftISO(fm[endDateProp], endOffset);

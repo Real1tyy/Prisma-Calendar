@@ -301,12 +301,13 @@ export class EventStore extends IndexedCacheStore<CalendarEvent> {
 		}
 
 		// Tree is keyed on end-time, so forRange from `queryStart` inclusive would
-		// also visit events with end == queryStart. Those don't actually intersect
-		// [queryStart, queryEnd) — filter them out with the strict end > queryStart
-		// check to match `getEventsInRange` and `aggregateStats`.
+		// also visit events with end == queryStart. One with a length only touches
+		// the range — filter it out to match `getEventsInRange` and `aggregateStats`.
+		// A zero-length event there starts inside it, and is in no other range.
 		const timedLowKey = `${queryStartNorm}${EventStore.SEP}`;
 		timedTree.forRange(timedLowKey, EventStore.MAX, true, (_key, event) => {
-			if (this.normIso(event.start) < queryEndNorm && this.normIso(event.end) > queryStartNorm) {
+			const start = this.normIso(event.start);
+			if (start < queryEndNorm && (this.normIso(event.end) > queryStartNorm || start === queryStartNorm)) {
 				visitor(event);
 			}
 		});

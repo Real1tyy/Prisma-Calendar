@@ -9,6 +9,7 @@ import type { EventMetadata } from "../types/event-metadata";
 import type { CalendarEventSource } from "../types/event-source";
 import type { SingleCalendarConfig } from "../types/settings";
 import { getEventName } from "../utils/events/naming";
+import { allDayStartProp } from "../utils/frontmatter/predicates";
 import { getFileByPathOrThrow, openFileInNewTab } from "../utils/obsidian";
 import type { EventSourceEvent, EventSourceView } from "./event-source-view";
 
@@ -370,8 +371,8 @@ export function calculateNotificationTime(
 	metadata: EventMetadata,
 	settings: SingleCalendarConfig
 ): { notifyAt: Date; startDate: Date } | null {
-	const startDayProp = isAllDay ? settings.startDayProp : settings.startDateProp;
-	const dateString = toSafeString(frontmatter[startDayProp]);
+	const startProp = isAllDay ? allDayStartProp(frontmatter, settings) : settings.startDateProp;
+	const dateString = toSafeString(frontmatter[startProp]);
 	if (!dateString) return null;
 
 	const startDate = parseAsLocalDate(dateString);

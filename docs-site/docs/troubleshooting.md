@@ -112,7 +112,9 @@ When the copies held two *different* values, the earlier one is replaced. The Do
 
 **Problem**: You duplicate a timed event, but the duplicate appears as an all-day event. Or you have events that show start/end times in frontmatter but display as all-day on the calendar.
 
-**Root Cause**: The `All Day` property is the **source of truth** for determining event type. Prisma ignores `Start Date`/`End Date` properties when `All Day: true` is set, and ignores the `Start Day` property when `All Day: false`.
+**Root Cause**: The `All Day` property picks which dates Prisma reads first: `Start Day` / `End Day` when it is `true`, `Start Date` / `End Date` when it is `false`. `All Day: true` always makes an all-day event, even if `Start Date` holds a time. `All Day: false` makes a timed event only when `Start Date` or `End Date` holds a time; with dates alone, the event is all-day.
+
+**Solution**: For a timed event, set `All Day: false` and give `Start Date` a time, such as `2025-02-10T14:00`. For an all-day event, set `All Day: true` and fill in `Start Day`. See [How Prisma decides event type](./configuration/properties.md#how-prisma-decides-event-type).
 
 </details>
 

@@ -230,9 +230,9 @@ project: Q4 Planning
 
 Event type is resolved in two steps. The `All Day` property is checked first; if it is absent, the type is inferred from the value type of the date properties.
 
-**1. The `All Day` property, when present, decides the type:**
+**1. The `All Day` property, when present, picks which pair of properties is read first.** If that pair doesn't hold a usable value, Prisma falls back to the other one, so a note with a readable date in either pair still shows on the calendar.
 
-- `All Day: true` → all-day event. The day is taken from the Start day property, or, if it is empty, the date portion of the Start date property.
+- `All Day: true` → all-day event. `Start Day` / `End Day` come first; if `Start Day` is empty, the day comes from `Start Date`, ignoring any time.
 
   ```yaml
   ---
@@ -241,7 +241,7 @@ Event type is resolved in two steps. The `All Day` property is checked first; if
   ---
   ```
 
-- `All Day: false` → timed event. The time is taken from the Start date property; with no Start Date value the note is untracked.
+- `All Day: false` → `Start Date` / `End Date` come first, and a time in them makes it a timed event.
 
   ```yaml
   ---
@@ -250,6 +250,18 @@ Event type is resolved in two steps. The `All Day` property is checked first; if
   All Day: false
   ---
   ```
+
+  With no time in either, there is nothing to place on the time grid, so the note is an all-day event: on its `Start Day` if it has one, otherwise on its `Start Date`. This note is an all-day event on June 1:
+
+  ```yaml
+  ---
+  Start Date: 2026-06-01
+  End Date: 2026-06-01
+  All Day: false
+  ---
+  ```
+
+When an all-day event takes its day from `Start Date`, a later date-only `End Date` stretches it over several days and is exclusive, like `End Day`: June 1 to June 3 covers June 1 and 2.
 
 **2. When the `All Day` property is absent, the value type decides:**
 
@@ -278,7 +290,7 @@ Event type is resolved in two steps. The `All Day` property is checked first; if
   ---
   ```
 
-A date-only value must go in the **Start day property** to render. A date-only value in the **Start date property** with no Start Day value is untracked — datetimes belong in Start Date, dates belong in Start Day.
+Without the `All Day` property, a date-only value must go in the **Start day property** to render — datetimes belong in Start Date, dates belong in Start Day.
 
 ## Date and Time Properties on Save
 

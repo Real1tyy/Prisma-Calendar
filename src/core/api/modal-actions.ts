@@ -6,7 +6,7 @@ import { openUntrackedEventCreateModal } from "../../react/modals";
 import { openEventCreateModal } from "../../react/modals/event/event-create-modal";
 import { openEventEditModal } from "../../react/modals/event/event-edit-modal";
 import { isPathInCalendarDirectory } from "../../utils/calendar/directory";
-import { isAllDayFrontmatterValue } from "../../utils/frontmatter/predicates";
+import { allDaySpanOf, isAllDayFrontmatter } from "../../utils/frontmatter/predicates";
 import { openFileInNewTab } from "../../utils/obsidian";
 import type { CalendarBundle } from "../calendar-bundle";
 import { CloneEventCommand } from "../commands/lifecycle-commands";
@@ -97,7 +97,7 @@ function buildActiveNoteEventData(
 	const settings = bundle.settingsStore.currentSettings;
 	const metadata = plugin.app.metadataCache.getFileCache(activeFile);
 	const frontmatter = metadata?.frontmatter ?? {};
-	const allDay = isAllDayFrontmatterValue(frontmatter[settings.allDayProp]);
+	const allDay = isAllDayFrontmatter(frontmatter, settings);
 
 	const now = new Date();
 	const roundedStart = roundToNearestHour(now);
@@ -105,9 +105,7 @@ function buildActiveNoteEventData(
 	defaultEnd.setMinutes(defaultEnd.getMinutes() + settings.defaultDurationMinutes);
 
 	const startValue = allDay
-		? (frontmatter[settings.startDayProp] as string | undefined)
-			? `${String(frontmatter[settings.startDayProp])}T00:00:00`
-			: toLocalISOString(roundedStart)
+		? (allDaySpanOf(frontmatter, settings)?.start ?? toLocalISOString(roundedStart))
 		: ((frontmatter[settings.startDateProp] as string | undefined) ?? toLocalISOString(roundedStart));
 	const endValue = allDay
 		? null

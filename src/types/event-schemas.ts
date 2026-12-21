@@ -93,7 +93,7 @@ export function buildMetadata(parsed: ParsedEventFrontmatter): EventMetadata {
 
 function buildTimedEvent(input: EventSchemaInput, settings: SingleCalendarConfig): TimedEvent | null {
 	const { parsed } = input;
-	const start = parsed.startDate ?? parsed.startDay;
+	const start = parsed.startDate;
 	if (!start) return null;
 
 	const startIso = toInternalISO(start);
@@ -123,8 +123,8 @@ function buildTimedEvent(input: EventSchemaInput, settings: SingleCalendarConfig
 
 function buildAllDayEvent(input: EventSchemaInput): AllDayEvent | null {
 	const { parsed } = input;
-	const anchor = parsed.startDay ?? parsed.startDate;
-	if (!anchor) return null;
+	const span = resolveAllDaySpan(input);
+	if (!span) return null;
 
 	const metadata = buildMetadata(parsed);
 	return {
@@ -133,8 +133,7 @@ function buildAllDayEvent(input: EventSchemaInput): AllDayEvent | null {
 		ref: { filePath: input.filePath },
 		title: makeTitle(parsed, input.filePath),
 		type: "allDay",
-		start: toInternalISO(anchorWallClock(anchor).startOf("day")),
-		...optionalEnd(allDaySpanEnd(toInternalISO(anchor), parsed.endDay ? toInternalISO(parsed.endDay) : undefined)),
+		...span,
 		allDay: true,
 		skipped: metadata.skip ?? false,
 		metadata,
@@ -163,28 +162,53 @@ function buildUntrackedEvent(input: EventSchemaInput): UntrackedEvent | null {
 type TemporalKind = "timed" | "allDay" | "untracked";
 
 /**
- * Resolves an event to timed, all-day, or untracked. Resolution order (first
- * match wins):
+ * Resolves an event to timed, all-day, or untracked. The flag picks which pair of
+ * properties is read first; the other pair is the fallback
+ * ([[decision-all-day-picks-which-date-pair-is-read-first]]). First match wins:
  *
- *   1. `allDay === true` → all-day.
- *   2. `allDay === false` → timed if a start value is present, else untracked.
+ *   1. `allDay === true` → all-day, from the day pair, else the date pair.
+ *   2. `allDay === false` → timed if the date pair carries a time; else all-day
+ *      from whichever pair holds a date; else untracked.
  *   3. start is `datetime` and end is absent-or-`datetime` → timed.
  *   4. startDayProp holds a `date` → all-day.
  *   5. otherwise → untracked.
  *
  * Rules 3–5 classify by the value *type* of each temporal role (from
  * `temporalKinds`): a datetime start drives a timed event, a date-only startDayProp
- * drives an all-day event. See docs/specs/2026-05-30-permissive-temporal-type-detection.md.
+ * drives an all-day event. See [[spec-permissive-temporal-type-detection]].
  */
 export function resolveTemporalKind(input: EventSchemaInput): TemporalKind {
 	const { parsed, temporalKinds } = input;
 
 	if (parsed.allDay === true) return "allDay";
-	if (parsed.allDay === false) return parsed.startDate ? "timed" : "untracked";
+	if (parsed.allDay === false) {
+		const hasTime = temporalKinds.startDate === "datetime" || temporalKinds.endDate === "datetime";
+		if (parsed.startDate && hasTime) return "timed";
+		return parsed.startDay || parsed.startDate ? "allDay" : "untracked";
+	}
 
 	if (temporalKinds.startDate === "datetime" && temporalKinds.endDate !== "date") return "timed";
 	if (temporalKinds.startDay === "date" && parsed.startDay) return "allDay";
 	return "untracked";
+}
+
+/**
+ * The days an all-day event covers, or null when the note is not one. Without a
+ * Start Day the date pair stands in, and a date-only End Date is exclusive like
+ * End Day. An End Date with a time says when a timed event ended, not which day
+ * a span stops before, so it never stretches one.
+ */
+export function resolveAllDaySpan(input: EventSchemaInput): { start: string; end?: string } | null {
+	const { parsed, temporalKinds } = input;
+	const anchor = parsed.startDay ?? parsed.startDate;
+	if (!anchor || resolveTemporalKind(input) !== "allDay") return null;
+
+	const fallbackEnd = !parsed.startDay && temporalKinds.endDate === "date" ? parsed.endDate : undefined;
+	const end = parsed.endDay ?? fallbackEnd;
+	return {
+		start: toInternalISO(anchorWallClock(anchor).startOf("day")),
+		...optionalEnd(allDaySpanEnd(toInternalISO(anchor), end ? toInternalISO(end) : undefined)),
+	};
 }
 
 /**

@@ -9,12 +9,7 @@ import { TFile, type App } from "obsidian";
 import { INTERNAL_FRONTMATTER_PROPERTIES } from "../../constants";
 import { log } from "../../core/logging";
 import type { CalendarEvent, Frontmatter, SingleCalendarConfig } from "../../types";
-import {
-	AllDayEventFrontmatterSchema,
-	createEventFrontmatterSchema,
-	TimedEventFrontmatterSchema,
-	type CalendarEventFrontmatter,
-} from "../../types/event-frontmatter-schema";
+import { createEventFrontmatterSchema } from "../../types/event-frontmatter-schema";
 import type { EventMetadata } from "../../types/event-metadata";
 import { buildMetadata } from "../../types/event-schemas";
 import type { AutomaticFrontmatterWriter } from "../../types/event-source";
@@ -31,39 +26,6 @@ export function parseEventMetadata(frontmatter: Frontmatter, settings: SingleCal
 	const parsed = createEventFrontmatterSchema(settings).parse(frontmatter);
 	return buildMetadata(parsed);
 }
-
-export function parseEventFrontmatter(
-	frontmatter: Frontmatter,
-	settings: SingleCalendarConfig
-): { datetime: CalendarEventFrontmatter; metadata: EventMetadata } | null {
-	const { startDateProp, endDateProp, startDayProp, allDayProp, titleProp } = settings;
-	const metadata = parseEventMetadata(frontmatter, settings);
-
-	if (isAllDayEvent(frontmatter[allDayProp])) {
-		const candidateData = {
-			date: frontmatter[startDayProp],
-			allDay: true as const,
-			title: titleProp ? frontmatter[titleProp] : undefined,
-		};
-
-		const result = AllDayEventFrontmatterSchema.safeParse(candidateData);
-		return result.success ? { datetime: result.data, metadata } : null;
-	}
-
-	const candidateData = {
-		startTime: frontmatter[startDateProp],
-		endTime: frontmatter[endDateProp],
-		allDay: false as const,
-		title: titleProp ? frontmatter[titleProp] : undefined,
-	};
-
-	const result = TimedEventFrontmatterSchema.safeParse(candidateData);
-	return result.success ? { datetime: result.data, metadata } : null;
-}
-
-export const isAllDayEvent = (allDayValue: unknown): boolean => {
-	return allDayValue === true || (typeof allDayValue === "string" && allDayValue.toLowerCase() === "true");
-};
 
 /**
  * Decides whether a file-change observer should auto-mark an event as done.

@@ -3,7 +3,7 @@ import { ensureISOSuffix, toSafeString } from "@real1ty/obsidian-plugins";
 import type { Frontmatter } from "../../types";
 import { autoAssignCategories } from "../../utils/events/matching";
 import { setEventBasics, setUntrackedEventBasics } from "../../utils/frontmatter/basics";
-import { allDayStartProp, isAllDayFrontmatter } from "../../utils/frontmatter/predicates";
+import { allDaySpanOf, allDayStartProp, isAllDayFrontmatter } from "../../utils/frontmatter/predicates";
 import { assignListToFrontmatter, parseCustomDoneProperty } from "../../utils/frontmatter/props";
 import type { CalendarBundle } from "../calendar-bundle";
 import type { PrismaEditEventInput, PrismaEventInput } from "./types";
@@ -96,7 +96,7 @@ export function patchEditFrontmatter(
 	if (allDay && (input.start !== undefined || input.end !== undefined || input.allDay !== undefined)) {
 		setEventBasics(frontmatter, settings, {
 			start: input.start ?? toSafeString(frontmatter[allDayStartProp(frontmatter, settings)]) ?? "",
-			end: input.end ?? toSafeString(frontmatter[settings.endDayProp]) ?? undefined,
+			end: input.end ?? toSafeString(frontmatter[settings.endDayProp]) ?? allDaySpanOf(frontmatter, settings)?.end,
 			allDay: true,
 		});
 	} else if (!allDay) {

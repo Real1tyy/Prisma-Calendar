@@ -3,6 +3,7 @@ import { Notice, TFile } from "obsidian";
 
 import type CustomCalendarPlugin from "../../main";
 import type { Frontmatter } from "../../types";
+import { allDaySpanOf } from "../../utils/frontmatter/predicates";
 import type { CalendarBundle } from "../calendar-bundle";
 import { CreateEventCommand, DeleteEventCommand, type EventData } from "../commands/lifecycle-commands";
 import { EditEventCommand } from "../commands/update-commands";
@@ -55,20 +56,14 @@ export function buildEditEventCommand(
 
 	patchEditFrontmatter(frontmatter, settings, bundle, input);
 
-	const existingAllDay = frontmatter[settings.allDayProp] === true;
-	const existingStart = existingAllDay
-		? frontmatter[settings.startDayProp]
-			? `${String(frontmatter[settings.startDayProp])}T00:00:00`
-			: ""
-		: (frontmatter[settings.startDateProp] as string);
-	const existingEnd = frontmatter[settings.endDateProp] as string | undefined;
+	const span = allDaySpanOf(frontmatter, settings);
 
 	const eventData: EventData = {
 		filePath: file.path,
 		title: input.title ?? file.basename,
-		start: existingStart,
-		end: existingEnd,
-		allDay: existingAllDay,
+		start: span ? span.start : (frontmatter[settings.startDateProp] as string),
+		end: span ? span.end : (frontmatter[settings.endDateProp] as string | undefined),
+		allDay: span !== null,
 		preservedFrontmatter: frontmatter,
 	};
 

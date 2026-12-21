@@ -2,11 +2,11 @@ import { VaultTableView, type VaultRow, type VaultTable, type VaultTableEvent } 
 import { filter, merge, Subject, type BehaviorSubject, type Observable, type Subscription } from "rxjs";
 
 import type { Frontmatter } from "../types";
+import { buildEventSchemaInput, buildMetadata, resolveTemporalKind } from "../types/event-schemas";
 import type { RawEventSource } from "../types/event-source";
 import type { SingleCalendarConfig } from "../types/settings";
 import { parseAffectingSettingsChanged } from "../utils/calendar/settings";
 import { parseRRuleFromFrontmatter } from "../utils/dates/recurring";
-import { parseEventMetadata } from "../utils/events/frontmatter";
 import { deriveRRuleId } from "../utils/events/zettel-id";
 
 /**
@@ -96,15 +96,16 @@ function buildRawEventSource(
 	resolvePendingSeriesId: (row: VaultRow<Frontmatter>) => string | undefined
 ): RawEventSource {
 	const frontmatter = withPendingSeriesId(row, settings, resolvePendingSeriesId);
-	const allDayProp = frontmatter[settings.allDayProp];
+	const folder = row.file.parent?.path || "";
+	const input = buildEventSchemaInput({ filePath: row.filePath, folder, frontmatter }, settings);
 	return {
 		filePath: row.filePath,
 		mtime: row.mtime,
 		frontmatter,
-		folder: row.file.parent?.path || "",
-		isAllDay: allDayProp === true || allDayProp === "true",
+		folder,
+		isAllDay: resolveTemporalKind(input) === "allDay",
 		isUntracked: !isTracked(frontmatter, settings),
-		metadata: parseEventMetadata(frontmatter, settings),
+		metadata: buildMetadata(input.parsed),
 	};
 }
 
