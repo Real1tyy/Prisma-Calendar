@@ -14,7 +14,8 @@ import { useSchemaField, type SettingsStorelike } from "../../hooks/settings/use
 import { useScopedStyles } from "../../hooks/styles/use-styles";
 import { Button } from "../../primitives/atoms/button";
 import { TextInput, Toggle } from "../../primitives/controls";
-import { SettingHeading, SettingItem } from "../../primitives/layout/setting-item";
+import { CollapsibleSection } from "../../primitives/layout/collapsible-section";
+import { SettingItem } from "../../primitives/layout/setting-item";
 import { SchemaSection } from "../../settings/schema-section";
 import { testIdAttr } from "../../utils/test-id";
 import { PrivacyDisclaimer } from "../privacy-disclaimer/privacy-disclaimer";
@@ -118,8 +119,12 @@ export const OtlpSettingsSection = memo(function OtlpSettingsSection({
 	const showSinkStats = device.enabled || queuedTotal > 0 || sinkStatus.droppedCount > 0;
 
 	return (
-		<>
-			<SettingHeading name="Send to OpenTelemetry" testId={tid("heading-otlp")} />
+		<CollapsibleSection
+			label="Send to OpenTelemetry (for technical users)"
+			defaultCollapsed
+			storageKey={`${testIdPrefix ?? pathPrefix}otlp`}
+			testIdSlug="otlp"
+		>
 			<SettingItem
 				name="Enable on this device"
 				description="Off by default and stored only on this device, so syncing your vault never enables export elsewhere. Sends logs and traces only to the endpoint you configure."
@@ -187,6 +192,6 @@ export const OtlpSettingsSection = memo(function OtlpSettingsSection({
 				onFullDetailChange={fullDetailField.onChange}
 				{...(tid("otlp-privacy") !== undefined ? { testId: tid("otlp-privacy") } : {})}
 			/>
-		</>
+		</CollapsibleSection>
 	);
 });

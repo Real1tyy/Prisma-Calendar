@@ -6,8 +6,8 @@ import { LOG_LEVELS } from "./types";
 
 /** What the log file receives by default — debug stays in memory unless the user asks for it on disk. */
 export const DEFAULT_FILE_LOG_LEVEL = "info" as const;
-/** What OTLP export receives by default — limits mobile battery and network usage. */
-export const DEFAULT_OTLP_LOG_LEVEL = "info" as const;
+/** Everything: whoever sets up a collector is debugging, and the sink drops debug records first when its queue fills. */
+export const DEFAULT_OTLP_LOG_LEVEL = "debug" as const;
 
 export const OTLP_INCLUDE_OPTIONS = ["logs-and-traces", "logs", "traces"] as const;
 export type OtlpIncludeMode = (typeof OTLP_INCLUDE_OPTIONS)[number];

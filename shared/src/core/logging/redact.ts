@@ -1,4 +1,5 @@
 import { precededByAnyOf, replaceNotPrecededBy } from "../../utils/string/not-preceded-by";
+import { stripTrailingChars } from "../../utils/string/string";
 import type { LogEntry, SpanEvent, SpanRecord } from "./types";
 
 /**
@@ -137,16 +138,6 @@ function normalizePath(path: string): string {
 	return path.normalize("NFC").replace(/\\/g, "/");
 }
 
-/**
- * Hand-rolled rather than `/\/+$/`: that pattern's unanchored `+` run retries
- * from every slash, so a long run of them costs O(n²) (CodeQL js/polynomial-redos).
- */
-function stripTrailingSlashes(value: string): string {
-	let end = value.length;
-	while (end > 0 && value[end - 1] === "/") end--;
-	return end === value.length ? value : value.slice(0, end);
-}
-
 function isWithinRoot(path: string, root: string): boolean {
 	// Windows and the default macOS filesystem are case-insensitive. Redaction
 	// must not depend on the casing a caller or stack trace happened to use. A
@@ -222,7 +213,7 @@ export function abbreviatePath(path: string, vaultPath?: string): string {
 	const marker = PATH_MARKER.exec(normalized);
 	if (marker) return `${marker[0]}${hashSegments(normalized.slice(marker[0].length))}`;
 	if (vaultPath) {
-		const root = stripTrailingSlashes(normalizePath(vaultPath));
+		const root = stripTrailingChars(normalizePath(vaultPath), "/");
 		if (root && isWithinRoot(normalized, root)) {
 			const rest = normalized.slice(root.length).replace(/^\/+/, "");
 			return `vault://${hashSegments(rest)}`;
@@ -298,7 +289,7 @@ function escapeRegExp(text: string): string {
  */
 function collapseVaultRoot(text: string, vaultPath: string | undefined): string {
 	if (!vaultPath) return text;
-	const root = stripTrailingSlashes(normalizePath(vaultPath));
+	const root = stripTrailingChars(normalizePath(vaultPath), "/");
 	if (!root) return text;
 	// Match either separator at every boundary, including mixed-separator stack
 	// traces. Case-folding is deliberately privacy-biased; see isWithinRoot().

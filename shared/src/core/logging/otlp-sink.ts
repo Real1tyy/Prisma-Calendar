@@ -36,7 +36,11 @@ export const DEFAULT_OTLP_PERSIST_DELAY_MS = 1_000;
 /** Scope reserved for OTLP self-diagnostics; `OtlpSink` always ignores it to avoid send loops. */
 export const OTLP_INTERNAL_SCOPE = "logging.otlp";
 
-const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
+/**
+ * Answers that keep the batch queued. 401 and 403 mean a wrong key, not a bad
+ * batch: dropping on them would silently empty the queue.
+ */
+const RETRYABLE_STATUSES = new Set([401, 403, 429, 502, 503, 504]);
 const QUEUE_SCOPE_PREFIX = "otlp-queue";
 
 const PersistedQueueSchema = z.object({
@@ -97,6 +101,44 @@ export interface OtlpSinkOptions {
 	maxQueueSize?: number;
 	retryBaseMs?: number;
 	retryMaxMs?: number;
+}
+
+type OtlpPath = "/v1/logs" | "/v1/traces";
+type OtlpPayload = OtlpLogsPayload | OtlpTracesPayload;
+type OtlpEncoder<T> = (records: readonly T[], identity: OtlpResourceIdentity) => OtlpPayload;
+
+/** `status: null` means the request never got an answer. */
+type PostOutcome =
+	| { status: number; body: string; headers?: Record<string, string> | undefined; error?: undefined }
+	| { status: null; error: string; headers?: undefined };
+
+function isSuccess(status: number): boolean {
+	return status >= 200 && status < 300;
+}
+
+function testLogEntry(ts: number, identity: OtlpResourceIdentity): LogEntry {
+	return {
+		seq: 0,
+		ts,
+		level: "info",
+		scope: OTLP_INTERNAL_SCOPE,
+		message: `OTLP connection test from ${identity.deviceName}`,
+		data: { test: true },
+	};
+}
+
+function testSpan(ts: number): SpanRecord {
+	return {
+		traceId: "0".repeat(31) + "1",
+		spanId: "0".repeat(15) + "1",
+		scope: OTLP_INTERNAL_SCOPE,
+		name: "otlp.connection.test",
+		kind: "client",
+		startTs: ts,
+		endTs: ts + 1,
+		attributes: { test: true },
+		status: { code: "ok" },
+	};
 }
 
 const defaultSchedule: FlushScheduler = (callback, delayMs) => {
@@ -325,75 +367,26 @@ export class OtlpSink implements LogSink, TraceSink {
 			return { ok: false, message: validation.reason };
 		}
 
-		const secret = this.resolveSecret(cfg.secretName);
-		const headers = {
-			"Content-Type": "application/json",
-			...parseOtlpHeaders(cfg.headers, secret),
-		};
 		const identity = this.buildIdentity(cfg);
 		const ts = this.now();
+		const sendLogs = cfg.include !== "traces";
+		const outcome = sendLogs
+			? await this.post(
+					cfg,
+					validation.baseUrl,
+					"/v1/logs",
+					encodeOtlpLogsPayload([testLogEntry(ts, identity)], identity)
+				)
+			: await this.post(cfg, validation.baseUrl, "/v1/traces", encodeOtlpTracesPayload([testSpan(ts)], identity));
 
-		try {
-			const sendLogs = cfg.include !== "traces";
-			const path = sendLogs ? "/v1/logs" : "/v1/traces";
-			const payload = sendLogs
-				? encodeOtlpLogsPayload(
-						[
-							{
-								seq: 0,
-								ts,
-								level: "info",
-								scope: OTLP_INTERNAL_SCOPE,
-								message: `OTLP connection test from ${identity.deviceName}`,
-								data: { test: true },
-							},
-						],
-						identity
-					)
-				: encodeOtlpTracesPayload(
-						[
-							{
-								traceId: "0".repeat(31) + "1",
-								spanId: "0".repeat(15) + "1",
-								scope: OTLP_INTERNAL_SCOPE,
-								name: "otlp.connection.test",
-								kind: "client",
-								startTs: ts,
-								endTs: ts + 1,
-								attributes: { test: true },
-								status: { code: "ok" },
-							},
-						],
-						identity
-					);
-
-			const response = await this.transport({
-				url: `${validation.baseUrl}${path}`,
-				method: "POST",
-				headers,
-				body: JSON.stringify(payload),
-			});
-
-			if (response.status >= 200 && response.status < 300) {
-				return {
-					ok: true,
-					status: response.status,
-					message: `Connected — test ${sendLogs ? "log" : "trace"} accepted (HTTP ${response.status}).`,
-				};
-			}
-
-			const detail = response.body ? `: ${sanitizeErrorText(response.body.slice(0, 140), secret)}` : "";
-			return {
-				ok: false,
-				status: response.status,
-				message: `Collector returned HTTP ${response.status}${detail}`,
-			};
-		} catch (error) {
-			return {
-				ok: false,
-				message: `Connection failed: ${sanitizeErrorText(describeError(error), secret)}`,
-			};
+		if (outcome.status === null) return { ok: false, message: `Connection failed: ${outcome.error}` };
+		const { status, body } = outcome;
+		if (isSuccess(status)) {
+			const signal = sendLogs ? "log" : "trace";
+			return { ok: true, status, message: `Connected — test ${signal} accepted (HTTP ${status}).` };
 		}
+		const detail = body ? `: ${body.slice(0, 140)}` : "";
+		return { ok: false, status, message: `Collector returned HTTP ${status}${detail}` };
 	}
 
 	private get pendingCount(): number {
@@ -466,78 +459,65 @@ export class OtlpSink implements LogSink, TraceSink {
 
 	private async sendQueued(): Promise<void> {
 		while (this.canAccept() && this.pendingCount > 0) {
-			if (this.logQueue.length > 0) {
-				const batch = this.logQueue.slice(0, this.batchSize);
-				const outcome = await this.sendBatch("/v1/logs", (identity) => encodeOtlpLogsPayload(batch, identity));
-				if (outcome === "retry") return;
-				const sentSet = new Set(batch);
-				this.logQueue = this.logQueue.filter((item) => !sentSet.has(item));
-				if (outcome === "ok") {
-					this.sentCount += batch.length;
-				} else {
-					this.droppedCount += batch.length;
-				}
-				this.persistQueue();
-				this.publishStatus();
-				continue;
-			}
-
-			if (this.spanQueue.length > 0) {
-				const batch = this.spanQueue.slice(0, this.batchSize);
-				const outcome = await this.sendBatch("/v1/traces", (identity) => encodeOtlpTracesPayload(batch, identity));
-				if (outcome === "retry") return;
-				const sentSet = new Set(batch);
-				this.spanQueue = this.spanQueue.filter((item) => !sentSet.has(item));
-				if (outcome === "ok") {
-					this.sentCount += batch.length;
-				} else {
-					this.droppedCount += batch.length;
-				}
-				this.persistQueue();
-				this.publishStatus();
-			}
+			const answered =
+				this.logQueue.length > 0
+					? await this.sendBatch(this.logQueue, "/v1/logs", encodeOtlpLogsPayload)
+					: await this.sendBatch(this.spanQueue, "/v1/traces", encodeOtlpTracesPayload);
+			if (!answered) return;
 		}
 	}
 
-	private async sendBatch(
-		path: "/v1/logs" | "/v1/traces",
-		buildPayload: (identity: OtlpResourceIdentity) => OtlpLogsPayload | OtlpTracesPayload
-	): Promise<"ok" | "retry" | "drop"> {
-		if (!this.config || !this.validatedBaseUrl) return "retry";
-		const secret = this.resolveSecret(this.config.secretName);
-		const headers = {
-			"Content-Type": "application/json",
-			...parseOtlpHeaders(this.config.headers, secret),
-		};
-		const body = JSON.stringify(buildPayload(this.buildIdentity(this.config)));
+	/** Returns false when the batch stays queued for a retry. */
+	private async sendBatch<T>(queue: T[], path: OtlpPath, encode: OtlpEncoder<T>): Promise<boolean> {
+		if (!this.config || !this.validatedBaseUrl) return false;
+		const batch = queue.slice(0, this.batchSize);
+		const outcome = await this.post(
+			this.config,
+			this.validatedBaseUrl,
+			path,
+			encode(batch, this.buildIdentity(this.config))
+		);
 
+		if (outcome.status === null || RETRYABLE_STATUSES.has(outcome.status)) {
+			this.scheduleBackoff(outcome.error ?? `HTTP ${outcome.status}`, parseRetryAfterMs(outcome.headers));
+			return false;
+		}
+
+		// The queue may have dropped its oldest records meanwhile, so only what is left of the batch goes.
+		const answered = new Set(batch);
+		while (queue.length > 0 && answered.has(queue[0])) queue.shift();
+		this.consecutiveFailures = 0;
+		if (isSuccess(outcome.status)) {
+			this.sentCount += batch.length;
+			this.lastError = null;
+			this.lastSuccessAt = this.now();
+		} else {
+			this.droppedCount += batch.length;
+			this.lastError = `Dropped batch after HTTP ${outcome.status}`;
+		}
+		this.persistQueue();
+		this.publishStatus();
+		return true;
+	}
+
+	/** Never throws, and never lets the key into the text it returns. */
+	private async post(
+		cfg: OtlpRuntimeConfig,
+		baseUrl: string,
+		path: OtlpPath,
+		payload: OtlpPayload
+	): Promise<PostOutcome> {
+		const secret = this.resolveSecret(cfg.secretName);
 		try {
-			const response = await this.transport({
-				url: `${this.validatedBaseUrl}${path}`,
+			const { status, body, headers } = await this.transport({
+				url: `${baseUrl}${path}`,
 				method: "POST",
-				headers,
-				body,
+				headers: { "Content-Type": "application/json", ...parseOtlpHeaders(cfg.headers, secret) },
+				body: JSON.stringify(payload),
 			});
-
-			if (response.status >= 200 && response.status < 300) {
-				this.consecutiveFailures = 0;
-				this.lastError = null;
-				this.lastSuccessAt = this.now();
-				return "ok";
-			}
-
-			if (RETRYABLE_STATUSES.has(response.status)) {
-				this.scheduleBackoff(`HTTP ${response.status}`, parseRetryAfterMs(response.headers));
-				return "retry";
-			}
-
-			this.consecutiveFailures = 0;
-			this.lastError = `Dropped batch after HTTP ${response.status}`;
-			return "drop";
+			return { status, headers, body: sanitizeErrorText(body ?? "", secret) };
 		} catch (error) {
-			const message = sanitizeErrorText(describeError(error), secret);
-			this.scheduleBackoff(message, null);
-			return "retry";
+			return { status: null, error: sanitizeErrorText(describeError(error), secret) };
 		}
 	}
 
@@ -574,20 +554,20 @@ export class OtlpSink implements LogSink, TraceSink {
 	}
 
 	private enforceQueueCap(): void {
-		while (this.pendingCount > this.maxQueueSize) {
-			if (this.logQueue.length > 0 && this.spanQueue.length > 0) {
-				if (this.logQueue[0].ts <= this.spanQueue[0].startTs) {
-					this.logQueue.shift();
-				} else {
-					this.spanQueue.shift();
-				}
-			} else if (this.logQueue.length > 0) {
-				this.logQueue.shift();
-			} else {
-				this.spanQueue.shift();
-			}
-			this.droppedCount += 1;
+		while (this.pendingCount > this.maxQueueSize) this.dropLeastUseful();
+	}
+
+	/** Debug records go first, so a burst of them never costs a warning; then whatever is oldest. */
+	private dropLeastUseful(): void {
+		const oldestDebug = this.logQueue.findIndex((entry) => entry.level === "debug");
+		if (oldestDebug !== -1) {
+			this.logQueue.splice(oldestDebug, 1);
+		} else if (this.spanQueue.length === 0 || this.logQueue[0]?.ts <= this.spanQueue[0].startTs) {
+			this.logQueue.shift();
+		} else {
+			this.spanQueue.shift();
 		}
+		this.droppedCount += 1;
 	}
 
 	private hydrateQueue(): void {
@@ -614,14 +594,7 @@ export class OtlpSink implements LogSink, TraceSink {
 				// Storage quota exhausted — evict oldest half and retry.
 				if (this.pendingCount === 0) return;
 				const toDrop = Math.max(1, Math.floor(this.pendingCount / 2));
-				for (let i = 0; i < toDrop && this.pendingCount > 0; i++) {
-					if (this.logQueue.length >= this.spanQueue.length && this.logQueue.length > 0) {
-						this.logQueue.shift();
-					} else if (this.spanQueue.length > 0) {
-						this.spanQueue.shift();
-					}
-					this.droppedCount += 1;
-				}
+				for (let i = 0; i < toDrop; i++) this.dropLeastUseful();
 			}
 		}
 	}

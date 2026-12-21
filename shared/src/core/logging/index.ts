@@ -70,12 +70,7 @@ export {
 	type OtlpStaticIdentity,
 	type OtlpTestResult,
 } from "./otlp-sink";
-export {
-	isLocalOrPrivateHost,
-	parseOtlpHeaders,
-	validateOtlpEndpoint,
-	type OtlpEndpointValidation,
-} from "./otlp-endpoint";
+export { parseOtlpHeaders, validateOtlpEndpoint, type OtlpEndpointValidation } from "./otlp-endpoint";
 export {
 	buildOtlpResourceAttributes,
 	encodeOtlpLogsPayload,

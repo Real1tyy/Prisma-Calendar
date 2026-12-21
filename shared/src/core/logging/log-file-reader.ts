@@ -1,3 +1,4 @@
+import { stripTrailingChars } from "../../utils/string/string";
 import { parseActiveLogName, parseRotatedLogName } from "./file-sink";
 import type { LogFileSystem } from "./log-file-system";
 import { LOG_LEVEL_SEVERITY, type LogEntry, type LogLevel } from "./types";
@@ -98,7 +99,7 @@ function byRecency(a: LogFileInfo, b: LogFileInfo): number {
  * it; `invalidate` drops the cache for a file that is still being appended to.
  */
 export function createLogFileSource(fs: LogFileSystem, dir: string): LogFileSource {
-	const root = dir.replace(/\/+$/, "");
+	const root = stripTrailingChars(dir, "/");
 	const lineCache = new Map<string, string[]>();
 
 	async function linesOf(path: string): Promise<string[]> {
