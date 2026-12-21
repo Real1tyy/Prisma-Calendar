@@ -24,8 +24,25 @@ export interface EventSyncHooks {
 	onBatch?: () => void;
 }
 
-function byStart(a: FCPrismaEventInput, b: FCPrismaEventInput): number {
-	return String(a.start ?? "").localeCompare(String(b.start ?? ""));
+const MS_PER_DAY = 86_400_000;
+/** 1 January 1970 was a Thursday. */
+const EPOCH_WEEKDAY = 4;
+
+/**
+ * The events in date order, one group per calendar week. A week is what
+ * FullCalendar's day grids redraw as a whole, so a batch that ended mid-week
+ * would have that week drawn twice.
+ */
+function groupByWeek(events: readonly FCPrismaEventInput[], firstDay: number): FCPrismaEventInput[][] {
+	const weeks = new Map<number, FCPrismaEventInput[]>();
+	for (const event of events) {
+		const day = Math.floor(Date.parse(String(event.start).slice(0, 10)) / MS_PER_DAY);
+		const week = Math.floor((day + EPOCH_WEEKDAY - firstDay) / 7);
+		const group = weeks.get(week);
+		if (group) group.push(event);
+		else weeks.set(week, [event]);
+	}
+	return [...weeks].sort(([a], [b]) => a - b).map(([, group]) => group);
 }
 
 /**
@@ -96,13 +113,19 @@ export class EventFeed {
 
 		this.erase(removed);
 		onCleared?.();
+		const total = incoming.length;
+		let done = 0;
+		this.progressSubject.next({ done, total });
 		try {
-			await runProgressively(incoming.sort(byStart), {
+			await runProgressively(groupByWeek(incoming, this.calendar.getOption("firstDay") ?? 0), {
 				signal,
+				initialBatchSize: 1,
 				...(this.hooks.isPaused ? { isPaused: this.hooks.isPaused } : {}),
-				onProgress: (progress) => this.progressSubject.next(progress),
-				apply: (batch) => {
+				apply: (weeks) => {
+					const batch = weeks.flat();
 					this.draw(batch);
+					done += batch.length;
+					this.progressSubject.next({ done, total });
 					onBatch?.();
 				},
 			});
