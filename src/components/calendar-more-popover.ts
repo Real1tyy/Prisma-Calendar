@@ -82,7 +82,8 @@ export function expandMorePopover(popoverEl: HTMLElement, context: MorePopoverCo
 	const natural = popoverEl.getBoundingClientRect();
 	const { top, maxHeight } = computeMorePopoverLayout(natural.top, context);
 
-	if (context.pinned) popoverEl.style.position = "fixed";
+	// Inline rather than a class: FullCalendar owns `className` and rewrites it on re-render.
+	if (context.pinned) popoverEl.style.setProperty("position", "fixed");
 
 	// FullCalendar writes `top`/`left` inline, relative to the containing block —
 	// and `fixed` just changed which one that is (not reliably the window: an
