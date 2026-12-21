@@ -1,5 +1,6 @@
 import { deepEqualJsonLike } from "../../utils/deep-equal";
 import { compareFrontmatter, type Frontmatter } from "./frontmatter-diff";
+import { enforcePropertyOrder } from "./property-order";
 
 type FieldChange = { key: string; present: false } | { key: string; present: true; value: unknown };
 
@@ -9,7 +10,10 @@ export function customFrontmatter<T>(values: Record<string, T>, reserved: Readon
 
 /** [[knowledge-frontmatter-patch-dsl]]: a patch owns changes, never an entire note snapshot. */
 export class FrontmatterPatch {
-	private constructor(private readonly resolve: (current: Frontmatter) => FieldChange[]) {}
+	private constructor(
+		private readonly resolve: (current: Frontmatter) => FieldChange[],
+		private readonly keyOrder?: readonly string[]
+	) {}
 
 	static fields(values: Frontmatter, remove: Iterable<string> = []): FrontmatterPatch {
 		const captured = structuredClone(values);
@@ -40,7 +44,11 @@ export class FrontmatterPatch {
 		const owned = new Set(keys);
 		return new FrontmatterPatch((current) => {
 			const draft = structuredClone(current);
-			update(draft);
+			const result: unknown = update(draft);
+			if (result !== undefined) {
+				if (result instanceof Promise) void result.catch(() => {});
+				throw new Error("FrontmatterPatch calculations must be synchronous and return no value");
+			}
 			const changes = compareFrontmatter(current, draft).changes;
 			for (const { key } of changes) {
 				if (!owned.has(key)) throw new Error(`FrontmatterPatch cannot change unowned field: ${key}`);
@@ -52,7 +60,12 @@ export class FrontmatterPatch {
 		});
 	}
 
+	ordered(keys: readonly string[]): FrontmatterPatch {
+		return new FrontmatterPatch(this.resolve, [...keys]);
+	}
+
 	applyTo(current: Frontmatter): FrontmatterPatch {
+		const originalOrder = this.keyOrder ? Object.keys(current) : undefined;
 		// Resolve and clone every value before touching disk's object: a bad ownership
 		// declaration, throwing callback or uncloneable value must leave it untouched.
 		const changes = structuredClone(this.resolve(current));
@@ -78,6 +91,10 @@ export class FrontmatterPatch {
 				});
 			} else Reflect.deleteProperty(current, change.key);
 		}
-		return new FrontmatterPatch(() => inverse);
+		if (this.keyOrder) {
+			const known = new Set(this.keyOrder);
+			enforcePropertyOrder(current, [...this.keyOrder, ...Object.keys(current).filter((key) => !known.has(key))]);
+		}
+		return new FrontmatterPatch(() => inverse, originalOrder);
 	}
 }

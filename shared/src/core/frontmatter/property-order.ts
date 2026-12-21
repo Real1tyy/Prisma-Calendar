@@ -43,7 +43,10 @@ export function enforcePropertyOrder(fm: Frontmatter, orderedOwnedNames: readonl
 
 	const snapshot: Frontmatter = { ...fm };
 	for (const key of keys) Reflect.deleteProperty(fm, key);
-	for (const key of target) fm[key] = snapshot[key];
+	for (const key of target) {
+		// A note may have a literal __proto__ key; property order must not turn it into a setter.
+		Object.defineProperty(fm, key, { value: snapshot[key], writable: true, enumerable: true, configurable: true });
+	}
 	return true;
 }
 
