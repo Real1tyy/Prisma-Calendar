@@ -58,6 +58,7 @@ All notable changes to this project will be documented here.
 - **Changing Holiday types takes effect right away**: picking different types under **Settings → Integrations** now updates the holidays on your calendar at once, instead of showing the earlier selection for up to 30 days. See [Holidays](./features/calendar/holidays.md).
 - **+N more popover in a scrolled week or day**: clicking **+N more** in the pinned all-day row after scrolling down opens the popover just below the toolbar, with its date, ✕ and first events in view, and it stays there while you keep scrolling. Before, its top opened off-screen and you had to scroll back up to see it.
 - **Saving a new event title could fail**: Renaming an event in the edit modal, or redoing that rename, could stop with "Failed to update event". Both now save.
+- **Dragging an event no longer leaves a ghost copy behind**: When the calendar refreshed in the middle of a drag (common while Obsidian is lagging), dropping the event could leave a second copy on the grid with no note behind it. Clicking that copy said it was being removed but left it in place. Drags now keep the grid consistent, any stray copy is cleared on the next refresh, and clicking a stale event removes it at once.
 
 ---
 
