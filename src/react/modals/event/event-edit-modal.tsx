@@ -1,4 +1,4 @@
-import { parseIntoList, serializeFrontmatterValue } from "@real1ty/obsidian-plugins";
+import { compareFrontmatter, parseIntoList, serializeFrontmatterValue } from "@real1ty/obsidian-plugins";
 import { openConfirmation, showReactModal } from "@real1ty/obsidian-plugins-react";
 import type { App } from "obsidian";
 
@@ -16,11 +16,13 @@ import type { Frontmatter } from "../../../types";
 import type { UpdateEventData } from "../../../types/event-boundaries";
 import type { SingleCalendarConfig } from "../../../types/settings";
 import { isWeekdaySupported, parseRecurrenceType } from "../../../utils/dates/recurring";
+import { isAllDayEvent } from "../../../utils/events/frontmatter";
+import { getEventName } from "../../../utils/events/naming";
 import { extractInstanceDate, extractZettelId, removeZettelId } from "../../../utils/events/zettel-id";
-import { categorizeProperties, formatDateOnly } from "../../../utils/format";
+import { categorizeProperties, formatDateOnly, formatDateTimeForInput } from "../../../utils/format";
 import { getVirtualKind } from "../../../utils/frontmatter/extended-props";
 import { getInternalProperties } from "../../../utils/frontmatter/props";
-import { getCategoriesFromFilePath, getFileAndFrontmatter } from "../../../utils/obsidian";
+import { getFileAndFrontmatter } from "../../../utils/obsidian";
 import { buildEventSaveData } from "../../event-form/build-event-save-data";
 import { EventForm, type EventFormValues } from "../../event-form/event-form";
 import { decideNoteContentSave } from "../../event-form/note-content-save-decision";
@@ -46,6 +48,8 @@ interface OpenEditModalOptions {
 
 export interface EditFormDerivedState {
 	initialState: EventFormState;
+	baselineFrontmatter: Frontmatter;
+	baselineTitle: string;
 	originalFrontmatter: Frontmatter;
 	originalCustomPropertyKeys: Set<string>;
 	customPropsInit: Record<string, string>;
@@ -63,8 +67,9 @@ export function deriveEditFormState(
 	const settings = bundle.settingsStore.currentSettings;
 	const filePath = eventData.extendedProps?.filePath ?? null;
 
-	let originalFrontmatter: Frontmatter = {};
-	if (filePath && getVirtualKind(eventData) === "none") {
+	// A restored draft must compare against what it originally read, not a newer note.
+	let originalFrontmatter: Frontmatter = { ...restoreState?.originalFrontmatter };
+	if (!restoreState && filePath && getVirtualKind(eventData) === "none") {
 		try {
 			const { frontmatter } = getFileAndFrontmatter(app, filePath);
 			originalFrontmatter = { ...frontmatter };
@@ -79,18 +84,46 @@ export function deriveEditFormState(
 	);
 
 	const simpleFieldValues = loadSimpleFieldValues(originalFrontmatter, settings);
-	const categories = filePath ? getCategoriesFromFilePath(app, filePath, settings.categoryProp) : [];
+	const categories = parseIntoList(originalFrontmatter[settings.categoryProp]);
 	const participants = settings.participantsProp ? parseIntoList(originalFrontmatter[settings.participantsProp]) : [];
 	const prerequisites = settings.prerequisiteProp
 		? parseIntoList(originalFrontmatter[settings.prerequisiteProp], { splitCommas: false }).filter((p) => p.trim())
 		: [];
 
-	const initialState: EventFormState = restoreState?.formState ?? {
+	const useNoteFields = Boolean(restoreState || (filePath && Object.keys(originalFrontmatter).length));
+	const noteTitle = settings.titleProp ? originalFrontmatter[settings.titleProp] : undefined;
+	const baselineTitle =
+		typeof noteTitle === "string"
+			? removeZettelId(noteTitle)
+			: restoreState
+				? (getEventName(settings.titleProp, originalFrontmatter, filePath, settings.calendarTitleProp) ?? displayTitle)
+				: displayTitle;
+	const allDay =
+		useNoteFields && settings.allDayProp in originalFrontmatter
+			? isAllDayEvent(originalFrontmatter[settings.allDayProp])
+			: (eventData.allDay ?? false);
+	const temporalFields = useNoteFields
+		? {
+				startDate: originalFrontmatter[settings.startDateProp]
+					? formatDateTimeForInput(String(originalFrontmatter[settings.startDateProp]))
+					: "",
+				endDate: originalFrontmatter[settings.endDateProp]
+					? formatDateTimeForInput(String(originalFrontmatter[settings.endDateProp]))
+					: "",
+				startDay: originalFrontmatter[settings.startDayProp]
+					? formatDateOnly(String(originalFrontmatter[settings.startDayProp]))
+					: "",
+				endDay: originalFrontmatter[settings.endDayProp]
+					? formatDateOnly(String(originalFrontmatter[settings.endDayProp]))
+					: "",
+			}
+		: toTemporalFormFields(eventData);
+	const baselineState: EventFormState = {
 		...createDefaultState(),
-		title: displayTitle,
-		allDay: eventData.allDay ?? false,
+		title: baselineTitle,
+		allDay,
 		virtual: eventData.extendedProps?.["virtualKind"] === "manual",
-		...toTemporalFormFields(eventData),
+		...temporalFields,
 		categories,
 		participants,
 		prerequisites,
@@ -99,14 +132,14 @@ export function deriveEditFormState(
 		breakMinutes: simpleFieldValues.breakMinutes ?? "",
 		markAsDone: simpleFieldValues.markAsDone ?? false,
 		skip: simpleFieldValues.skip ?? false,
-		notifyBefore: loadNotifyBefore(originalFrontmatter, settings, eventData.allDay ?? false),
+		notifyBefore: loadNotifyBefore(originalFrontmatter, settings, allDay),
 		recurring: loadRecurringState(originalFrontmatter, settings),
 	};
 
 	const { displayProperties: tileProperties, otherProperties } = categorizeProperties(
 		originalFrontmatter,
 		settings,
-		eventData.allDay ?? false
+		allDay
 	);
 	// Tile display settings must not create a second editor for dedicated fields.
 	const internalProperties = getInternalProperties(settings);
@@ -122,7 +155,17 @@ export function deriveEditFormState(
 	}
 
 	return {
-		initialState,
+		initialState: restoreState?.formState ?? baselineState,
+		// Normalize both sides through the same writer: absent/empty properties and
+		// scalar/list serialization must not masquerade as edits to untouched fields.
+		baselineFrontmatter: buildEventSaveData(
+			{ formState: baselineState, customProperties: customPropsInit, initialMarkAsDoneState: baselineState.markAsDone },
+			settings,
+			originalFrontmatter,
+			originalCustomPropertyKeys,
+			true
+		).preservedFrontmatter,
+		baselineTitle: baselineState.title,
 		originalFrontmatter,
 		originalCustomPropertyKeys,
 		customPropsInit,
@@ -140,6 +183,8 @@ export function openEventEditModal(
 ): void {
 	const {
 		initialState,
+		baselineFrontmatter,
+		baselineTitle,
 		originalFrontmatter,
 		originalCustomPropertyKeys,
 		customPropsInit,
@@ -179,6 +224,8 @@ export function openEventEditModal(
 						eventData,
 						values,
 						originalFrontmatter,
+						baselineFrontmatter,
+						baselineTitle,
 						originalCustomPropertyKeys,
 						originalZettelId,
 						instanceDateStr,
@@ -248,6 +295,8 @@ async function handleEditSubmit(
 	eventData: EventModalData,
 	values: EventFormValues,
 	originalFrontmatter: Frontmatter,
+	baselineFrontmatter: Frontmatter,
+	baselineTitle: string,
 	originalCustomPropertyKeys: Set<string>,
 	originalZettelId: string | null,
 	instanceDateStr: string | null,
@@ -310,10 +359,23 @@ async function handleEditSubmit(
 		return false;
 	}
 
-	const updateData: UpdateEventData = { ...saveData, filePath: saveData.filePath };
+	const diff = compareFrontmatter(baselineFrontmatter, saveData.preservedFrontmatter);
+	const updateData: UpdateEventData = {
+		...saveData,
+		filePath: saveData.filePath,
+		title: values.formState.title === baselineTitle ? "" : saveData.title,
+	};
 
 	try {
-		const newFilePath = await bundle.updateEvent(updateData, { ensureZettelId: ensureZettelIdOnSave });
+		const newFilePath = await bundle.updateEvent(updateData, {
+			ensureZettelId: ensureZettelIdOnSave,
+			mutateFrontmatter: (fm) => {
+				for (const change of diff.changes) {
+					if (change.changeType === "deleted") Reflect.deleteProperty(fm, change.key);
+					else fm[change.key] = change.newValue;
+				}
+			},
+		});
 		if (newFilePath && newFilePath !== saveData.filePath) {
 			setExtendedPropSafe(eventData, "filePath", newFilePath);
 			// The save renamed the file; a session (or draft) bound to the old path

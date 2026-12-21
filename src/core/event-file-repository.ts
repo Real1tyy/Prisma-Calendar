@@ -232,10 +232,14 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 	 * order, and skipped when the mutation would not change the file. For
 	 * user-initiated edits; automatic writers use {@link automaticWriteFrontmatter}.
 	 */
-	async writeFrontmatter(filePath: string, mutate: (fm: Frontmatter) => void): Promise<void> {
+	async writeFrontmatter(
+		filePath: string,
+		mutate: (fm: Frontmatter) => void,
+		options: { skipCachedCheck?: boolean } = {}
+	): Promise<void> {
 		const file = this.app.vault.getAbstractFileByPath(filePath);
 		if (!(file instanceof TFile)) return;
-		await this.enqueueFrontmatterWrite(file, mutate);
+		await this.enqueueFrontmatterWrite(file, mutate, options.skipCachedCheck);
 	}
 
 	/**
@@ -747,7 +751,7 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 	 * through the table's gated CRUD or {@link trashByPath} / {@link renameByPath},
 	 * which throw instead.
 	 */
-	private enqueueFrontmatterWrite(file: TFile, fn: (fm: Frontmatter) => void): Promise<void> {
+	private enqueueFrontmatterWrite(file: TFile, fn: (fm: Frontmatter) => void, skipCachedCheck = false): Promise<void> {
 		const prev = this.fmLocks.get(file) ?? Promise.resolve();
 		// A rejected `prev` would skip `.then` for every downstream write, silently
 		// no-opping the rest of the queue. The lock map holds a rejection-proof
@@ -762,7 +766,9 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 				// queued; a note that no longer resolves was deleted meanwhile.
 				const current = this.app.vault.getAbstractFileByPath(file.path);
 				if (!(current instanceof TFile)) return;
-				if (!this.wouldChangeFrontmatter(current, fn)) return;
+				// Explicit edits must inspect disk even when the cache already holds the
+				// requested value; the note can have changed before its cache refresh.
+				if (!skipCachedCheck && !this.wouldChangeFrontmatter(current, fn)) return;
 				const update = (fm: Frontmatter): void => {
 					fn(fm);
 					enforceEventPropertyOrder(fm, this.settings);

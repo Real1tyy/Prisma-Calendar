@@ -22,6 +22,7 @@ import type { Frontmatter } from "../../types";
 import { isTimedEvent } from "../../types/calendar";
 import { findAdjacentEvent } from "../../utils/events/matching";
 import { validateEventTitle } from "../../utils/events/title-validation";
+import { getInternalProperties } from "../../utils/frontmatter/props";
 import { useTitleInputSuggest } from "../hooks/use-title-input-suggest";
 import { useEventFormCategories } from "./hooks/use-event-form-categories";
 import { useEventFormLifecycle } from "./hooks/use-event-form-lifecycle";
@@ -82,6 +83,7 @@ export const EventForm = memo(function EventForm({
 	onSavePreset,
 }: EventFormConfig) {
 	const settings = bundle.settingsStore.currentSettings;
+	const internalProperties = useMemo(() => getInternalProperties(settings), [settings]);
 
 	const displayKeySet = useMemo(
 		() => new Set([...settings.frontmatterDisplayProperties, ...settings.frontmatterDisplayPropertiesAllDay]),
@@ -90,7 +92,7 @@ export const EventForm = memo(function EventForm({
 
 	const [initialFormState] = useState<EventFormState>(() => {
 		const base = initialState ?? createDefaultState();
-		const split = splitByDisplayKeys(initialCustomProperties, displayKeySet);
+		const split = splitByDisplayKeys(initialCustomProperties, displayKeySet, internalProperties);
 		return {
 			...base,
 			customPropertiesDisplay: recordToEntries(split.display),
@@ -217,7 +219,7 @@ export const EventForm = memo(function EventForm({
 				for (const [k, v] of Object.entries(preset.customProperties)) {
 					serialized[k] = serializeFrontmatterValue(v);
 				}
-				const split = splitByDisplayKeys(serialized, displayKeySet);
+				const split = splitByDisplayKeys(serialized, displayKeySet, internalProperties);
 				nextDisplay = recordToEntries(split.display);
 				nextOther = recordToEntries(split.other);
 			}
@@ -233,7 +235,7 @@ export const EventForm = memo(function EventForm({
 				setSuppressAutoCategories(true);
 			}
 		},
-		[form, presets, metadataValues, displayKeySet]
+		[form, presets, metadataValues, displayKeySet, internalProperties]
 	);
 
 	const fillFromAdjacent = useCallback(
@@ -436,12 +438,14 @@ function applyMetadataToState(state: EventFormState, metadata: Record<string, un
 
 function splitByDisplayKeys(
 	props: Record<string, string> | undefined,
-	displayKeys: Set<string>
+	displayKeys: Set<string>,
+	internalProperties: Set<string>
 ): { display: Record<string, string>; other: Record<string, string> } {
 	const display: Record<string, string> = {};
 	const other: Record<string, string> = {};
 	if (!props) return { display, other };
 	for (const [k, v] of Object.entries(props)) {
+		if (internalProperties.has(k)) continue;
 		(displayKeys.has(k) ? display : other)[k] = v;
 	}
 	return { display, other };

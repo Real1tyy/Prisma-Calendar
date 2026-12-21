@@ -515,9 +515,9 @@ class MinimizedModalManagerClass {
 					formState: {
 						...prev.formState,
 						title: draftTitle,
-						categories: metadata.categories ?? prev.formState.categories,
-						location: metadata.location ?? prev.formState.location,
-						participants: metadata.participants ?? prev.formState.participants,
+						categories: metadata.categories ?? [],
+						location: metadata.location ?? "",
+						participants: metadata.participants ?? [],
 					},
 				};
 			});
@@ -753,7 +753,7 @@ class MinimizedModalManagerClass {
 		// The note keeps the End written at the start until the session stops;
 		// offering that in the form would shorten the event on save.
 		const now = new Date();
-		const state: MinimizedModalState = {
+		let state: MinimizedModalState = {
 			...session,
 			endDate: toLocalISOString(now),
 			formState: { ...session.formState, endDate: formatDateTimeForInput(now) },
@@ -761,19 +761,32 @@ class MinimizedModalManagerClass {
 
 		const eventData = this.buildEventDataFromState(state);
 		if (state.modalType === "edit" && state.filePath) {
+			const fresh = deriveEditFormState(app, bundle, eventData);
+			const settings = bundle.settingsStore.currentSettings;
+			const previousTitle = getEventName(
+				settings.titleProp,
+				session.originalFrontmatter,
+				session.filePath,
+				settings.calendarTitleProp
+			);
+			state = {
+				...state,
+				originalFrontmatter: fresh.originalFrontmatter,
+				customProperties: fresh.customPropsInit,
+				formState: {
+					...fresh.initialState,
+					title: session.formState.title !== previousTitle ? session.formState.title : fresh.initialState.title,
+					endDate: state.formState.endDate,
+					content: session.formState.content,
+				},
+			};
 			openEventEditModal(app, bundle, eventData, { restoreState: state });
 		} else {
 			openEventCreateModal(app, bundle, eventData, { restoreState: state, forActiveSession: true });
 		}
 	}
 
-	/**
-	 * Stop the running stopwatch and save the current minimized event without
-	 * mounting a modal. Drives the React save path (`buildEventSaveData` →
-	 * `bundle.updateEvent` / `bundle.createEvent`) directly with the in-memory
-	 * snapshot, mirroring what the imperative `setSilentStopAndSave` flow did
-	 * via a hidden modal mount (see base-event-modal.ts:217-222).
-	 */
+	/** A session owns its clock and unsaved text, never the note's other properties. */
 	stopAndSaveCurrentEvent(_app: App, calendarBundles: CalendarBundle[]): void {
 		const state = this.getState();
 		if (!state) return;
@@ -849,7 +862,7 @@ class MinimizedModalManagerClass {
 			const end = ensureISOSuffix(formatDateTimeForInput(now));
 			const mutateFrontmatter = (fm: Frontmatter): void => {
 				fm[settings.endDateProp] = end;
-				writeMetadataToFrontmatter(fm, settings, { breakMinutes: Number(breakMinutes) || 0 });
+				writeMetadataToFrontmatter(fm, settings, { breakMinutes: Number.parseFloat(breakMinutes) || 0 });
 				if (draftTitle && settings.titleProp) fm[settings.titleProp] = draftTitle;
 			};
 			const updateData: UpdateEventData = {
@@ -874,9 +887,13 @@ class MinimizedModalManagerClass {
 			return;
 		}
 
-		bundle
-			.createEvent(saveData)
-			.catch((error: unknown) => console.error("[MinimizedModal] silent stop & save (create) failed:", error));
+		void log
+			.withSpan("time-tracker", "prisma.time-tracker.stop", async (span) => {
+				span.setAttribute("calendarId", state.calendarId);
+				const createdPath = await bundle.createEvent(saveData);
+				span.debug("Created tracked event", { filePath: createdPath });
+			})
+			.catch((error: unknown) => log.error("time-tracker", "Stop and create failed", { error }));
 	}
 
 	private openRestoredModal(app: App, bundle: CalendarBundle, state: MinimizedModalState): void {

@@ -40,9 +40,7 @@ export function buildMinimizedState(
 		formState: values.formState,
 		contentDirty: values.contentDirty,
 		contentChangedOnDisk: values.contentChangedOnDisk,
-		...(Object.keys(values.customProperties).length > 0 && {
-			customProperties: values.customProperties,
-		}),
+		customProperties: values.customProperties,
 		stopwatch: IDLE_STOPWATCH,
 		modalType,
 		filePath,

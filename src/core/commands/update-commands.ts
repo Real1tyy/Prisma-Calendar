@@ -6,6 +6,7 @@ import {
 	restoreFrontmatter,
 	toLocalISOString,
 	type Command,
+	type FrontmatterDiff,
 } from "@real1ty/obsidian-plugins";
 import type { App, TFile } from "obsidian";
 
@@ -23,6 +24,7 @@ import type { EventData } from "./lifecycle-commands";
 export class EditEventCommand implements Command {
 	private originalFrontmatter: Frontmatter | null = null;
 	private originalBodySnapshot: string | null = null;
+	private mutationDiff: FrontmatterDiff | null = null;
 
 	constructor(
 		private app: App,
@@ -39,9 +41,18 @@ export class EditEventCommand implements Command {
 			if (this.newEventData.content !== undefined)
 				this.originalBodySnapshot = extractContentAfterFrontmatter(snapshot.content);
 		}
-		if (this.mutateFrontmatter) {
+		const mutate = this.mutateFrontmatter;
+		if (mutate) {
 			// Mutations run inside the per-file queue against the latest disk contents.
-			await this.repo.writeFrontmatter(this.filePath, this.mutateFrontmatter);
+			await this.repo.writeFrontmatter(
+				this.filePath,
+				(fm) => {
+					const before = { ...fm };
+					mutate(fm);
+					this.mutationDiff ??= compareFrontmatter(before, fm);
+				},
+				{ skipCachedCheck: true }
+			);
 		} else {
 			const diff = compareFrontmatter(this.originalFrontmatter, this.newEventData.preservedFrontmatter);
 			await this.repo.updateFrontmatterByPath(this.filePath, (fm: Frontmatter) => {
@@ -63,6 +74,23 @@ export class EditEventCommand implements Command {
 
 	async undo(): Promise<void> {
 		if (!this.originalFrontmatter) return;
+		const mutationDiff = this.mutationDiff;
+		if (mutationDiff) {
+			// Undo the gesture's own changes, not unrelated edits in the indexed snapshot.
+			await this.repo.writeFrontmatter(
+				this.filePath,
+				(fm) => {
+					for (const change of mutationDiff.changes) {
+						if (change.changeType === "added") Reflect.deleteProperty(fm, change.key);
+						else fm[change.key] = change.oldValue;
+					}
+				},
+				{ skipCachedCheck: true }
+			);
+			if (this.originalBodySnapshot !== null)
+				await this.repo.replaceBodyByPath(this.filePath, this.originalBodySnapshot);
+			return;
+		}
 		const file = getTFileOrThrow(this.app, this.filePath);
 		if (this.originalBodySnapshot !== null) {
 			await restoreFrontmatter(this.app, file, this.originalFrontmatter);
