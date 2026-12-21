@@ -10,6 +10,7 @@ import { FormToFieldsSchema, type EventSaveData } from "../../types/event-bounda
 import type { SingleCalendarConfig } from "../../types/settings";
 import { exclusiveEndDay } from "../../utils/dates/all-day";
 import { isWeekdaySupported } from "../../utils/dates/recurring";
+import { getInternalProperties } from "../../utils/frontmatter/props";
 import { writeMetadataToFrontmatter } from "../../utils/frontmatter/writer";
 import type { EventFormValues } from "./event-form";
 
@@ -106,12 +107,15 @@ export function buildEventSaveData(
 		isUntracked
 	);
 
+	// Restored drafts can contain stale copies of properties owned by dedicated fields.
+	const internalProperties = getInternalProperties(settings);
 	const currentCustomKeys = new Set(Object.keys(customProperties));
 	for (const [key, value] of Object.entries(customProperties)) {
+		if (internalProperties.has(key)) continue;
 		fm[key] = value;
 	}
 	for (const originalKey of originalCustomPropertyKeys) {
-		if (!currentCustomKeys.has(originalKey)) {
+		if (!currentCustomKeys.has(originalKey) && !internalProperties.has(originalKey)) {
 			Reflect.deleteProperty(fm, originalKey);
 		}
 	}

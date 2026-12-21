@@ -19,6 +19,7 @@ import { isWeekdaySupported, parseRecurrenceType } from "../../../utils/dates/re
 import { extractInstanceDate, extractZettelId, removeZettelId } from "../../../utils/events/zettel-id";
 import { categorizeProperties, formatDateOnly } from "../../../utils/format";
 import { getVirtualKind } from "../../../utils/frontmatter/extended-props";
+import { getInternalProperties } from "../../../utils/frontmatter/props";
 import { getCategoriesFromFilePath, getFileAndFrontmatter } from "../../../utils/obsidian";
 import { buildEventSaveData } from "../../event-form/build-event-save-data";
 import { EventForm, type EventFormValues } from "../../event-form/event-form";
@@ -102,11 +103,14 @@ export function deriveEditFormState(
 		recurring: loadRecurringState(originalFrontmatter, settings),
 	};
 
-	const { displayProperties, otherProperties } = categorizeProperties(
+	const { displayProperties: tileProperties, otherProperties } = categorizeProperties(
 		originalFrontmatter,
 		settings,
 		eventData.allDay ?? false
 	);
+	// Tile display settings must not create a second editor for dedicated fields.
+	const internalProperties = getInternalProperties(settings);
+	const displayProperties = tileProperties.filter(([key]) => !internalProperties.has(key));
 	const originalCustomPropertyKeys = new Set([
 		...displayProperties.map(([k]) => k),
 		...otherProperties.map(([k]) => k),
