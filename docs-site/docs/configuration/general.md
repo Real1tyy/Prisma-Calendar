@@ -219,9 +219,9 @@ New entries appear as they happen. Scroll down to read something and the view ho
 
 The counter reads `247 entries · 12 shown`, so you always know how much the filters are hiding — hidden debug lines included. **Reset filters** clears them all and hides debug again.
 
-**On a phone.** The level, scope and time controls fold behind a **Filters** button next to the search, so the log gets the screen; the button is highlighted while anything beyond the default filters is narrowing the table, and the choice to keep it open is remembered on the device. Each line puts its time, level and scope on top and wraps the message underneath. A narrow side pane on a desktop gets the same wrapped lines.
+**On a phone.** The level, scope, source, search, reset and time controls fold behind a **Filters** button, so the log gets the screen; the button is highlighted while anything beyond the default filters or a log file is active, and the choice to keep it open is remembered on the device. Each line puts its time, level and scope on top and wraps the message underneath. A narrow side pane on a desktop gets the same wrapped lines.
 
-**Keyboard.** The search box has focus as soon as the view opens, so you can start typing. `Ctrl/Cmd+F` jumps back to it from anywhere in the view. `Ctrl/Cmd+A` selects every shown line, and pressing it again clears the selection.
+**Keyboard.** On a desktop, the search box has focus as soon as the view opens, so you can start typing (on a phone or tablet it stays unfocused so the keyboard stays out of the way). `Ctrl/Cmd+F` jumps back to it from anywhere in the view. `Ctrl/Cmd+A` selects every shown line, and pressing it again clears the selection.
 
 **Earlier sessions.** When log files exist on this device, a **Source** dropdown lists them next to the search, newest first. Pick one to read history from before Obsidian was last restarted; **Load older entries** fetches the next page.
 

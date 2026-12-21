@@ -40,8 +40,8 @@ export interface LogsToolbarProps extends Pick<ScopedTheme, "cls" | "tid"> {
 	/** Loaded entries per level, shown on each level chip. */
 	levelCounts?: Readonly<Record<LogLevel, number>> | undefined;
 	/**
-	 * Present only on a phone: folds the level, scope and time rows behind a
-	 * **Filters** button so the log gets the screen. Search stays visible.
+	 * Present only on a phone: folds the level, scope, time, source and search
+	 * controls behind a **Filters** button so the log gets the screen.
 	 */
 	filtersFold?: LogsFiltersFold | undefined;
 }
@@ -210,7 +210,7 @@ export const LogsToolbar = memo(function LogsToolbar({
 				)}
 			</div>
 
-			<div className={cls("toolbar-row")}>
+			<div className={`${cls("toolbar-row")} ${cls("controls-row")}`}>
 				{filtersFold && (
 					<button
 						type="button"
@@ -225,9 +225,11 @@ export const LogsToolbar = memo(function LogsToolbar({
 					</button>
 				)}
 				{files.length > 0 && (
-					<Dropdown value={source} options={sourceOptions} onChange={onSourceChange} testId={tid("source")} />
+					<div className={`${cls("source")} ${cls("filter-control")}`}>
+						<Dropdown value={source} options={sourceOptions} onChange={onSourceChange} testId={tid("source")} />
+					</div>
 				)}
-				<div className={cls("search")}>
+				<div className={`${cls("search")} ${cls("filter-control")}`}>
 					<TextInput
 						value={filters.query}
 						placeholder="Search message, scope or data…  (Ctrl/Cmd+F)"
@@ -237,7 +239,7 @@ export const LogsToolbar = memo(function LogsToolbar({
 						testId={tid("query")}
 					/>
 				</div>
-				<Button onClick={reset} testId={tid("reset")}>
+				<Button onClick={reset} className={cls("filter-control")} testId={tid("reset")}>
 					Reset filters
 				</Button>
 				{actions}

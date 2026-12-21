@@ -136,7 +136,9 @@ ${v}-filters-toggle {
 }
 ${v}-filters-toggle svg { width: 14px; height: 14px; }
 ${v}-filters-toggle[data-active="true"] { color: var(--text-accent); border: 1px solid var(--interactive-accent); }
-${v}-toolbar[data-filters-collapsed="true"] ${v}-filter-row { display: none; }
+${v}-toolbar:has(${v}-filters-toggle) ${v}-controls-row { order: -1; }
+${v}-toolbar[data-filters-collapsed="true"] ${v}-filter-row,
+${v}-toolbar[data-filters-collapsed="true"] ${v}-filter-control { display: none; }
 
 ${v}-empty { flex: 1 1 auto; margin: 0; padding: 24px 0; color: var(--text-muted); text-align: center; }
 
@@ -169,7 +171,8 @@ ${v} { container-type: inline-size; container-name: logs-viewer; }
 	${v}-time-row ${v}-field { flex: 1 1 100%; }
 	${v}-time-row ${v}-field .setting-input { flex: 1 1 auto; min-width: 0; }
 	${v}-range { flex-basis: 100%; margin: 4px 6px; }
-	${v}-search { flex: 1 1 0; min-width: 100px; }
+	${v}-source, ${v}-search { order: 1; flex: 1 1 100%; min-width: 0; }
+	${v}-source select { width: 100%; max-width: 100%; }
 	${v}-chip { padding: 2px 6px; }
 	${v}-chip-count { margin-left: 4px; }
 	${v}-divider { display: none; }

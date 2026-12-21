@@ -1,4 +1,4 @@
-import { filterLogEntries, type LogEntry, type LogFilter, type LogLevel } from "@real1ty/obsidian-plugins";
+import { filterLogEntries, LOG_LEVELS, type LogEntry, type LogFilter, type LogLevel } from "@real1ty/obsidian-plugins";
 
 /** What the toolbar holds. Every field is a string or a list so it round-trips through inputs. */
 export interface LogViewFilters {
@@ -74,7 +74,7 @@ export function observedScopes(entries: readonly LogEntry[]): string[] {
  * says whether pressing it would show anything.
  */
 export function countLevels(entries: readonly LogEntry[]): Record<LogLevel, number> {
-	const counts: Record<LogLevel, number> = { debug: 0, info: 0, warn: 0, error: 0 };
+	const counts = Object.fromEntries(LOG_LEVELS.map((level) => [level, 0])) as Record<LogLevel, number>;
 	for (const entry of entries) counts[entry.level] += 1;
 	return counts;
 }

@@ -23,6 +23,7 @@ import {
 } from "react";
 
 import { AppContext } from "../../contexts/app-context";
+import { useFocusOnMount } from "../../hooks/focus/use-focus";
 import { useScopedStyles } from "../../hooks/styles/use-styles";
 import { useMobileCollapse } from "../../mobile/use-mobile-collapse";
 import { Button } from "../../primitives/atoms/button";
@@ -160,11 +161,18 @@ export const LogsViewer = memo(function LogsViewer({
 	const live = source === BUFFER_SOURCE;
 	const { entries: bufferEntries, pending, adopt } = useLogBuffer(service, live && atTop);
 
-	// Opening the logs is almost always the first step of a search. Inside the
-	// Doctor the panel is one section of many, so it does not grab focus.
-	useEffect(() => {
-		if (variant === "page") searchRef.current?.focus();
-	}, [variant]);
+	// On a phone the filter, source and search controls fold behind a Filters
+	// button so the log gets the screen. See
+	// [[knowledge-collapsible-mobile-chrome-tab-bar-and-calendar-header]].
+	const filtersCollapse = useMobileCollapse({ storageKey: `${cssPrefix}logs-viewer-filters-collapsed` });
+
+	// Opening the logs is almost always the first step of a search on desktop.
+	// On a phone/tablet or when the search bar is folded, skipping auto-focus
+	// keeps the on-screen keyboard from covering the log list on open.
+	useFocusOnMount(searchRef, {
+		policy: "desktop",
+		enabled: variant === "page" && !filtersCollapse.isMobile,
+	});
 
 	useEffect(() => {
 		if (!files) return;
@@ -326,11 +334,7 @@ export const LogsViewer = memo(function LogsViewer({
 	const filterScope = useCallback((scope: string) => setFilters((current) => ({ ...current, scopes: [scope] })), []);
 	const searchValue = useCallback((query: string) => setFilters((current) => ({ ...current, query })), []);
 
-	// On a phone the three filter rows would eat the screen before the first log
-	// line, so they fold behind a Filters button; search stays out. See
-	// [[knowledge-collapsible-mobile-chrome-tab-bar-and-calendar-header]].
-	const filtersCollapse = useMobileCollapse({ storageKey: `${cssPrefix}logs-viewer-filters-collapsed` });
-	const filtersActive = differsFromDefault(filters);
+	const filtersActive = differsFromDefault(filters) || !live;
 	const filtersFold = useMemo(
 		() =>
 			filtersCollapse.isMobile
