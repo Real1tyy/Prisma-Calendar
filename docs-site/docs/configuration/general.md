@@ -169,6 +169,10 @@ That is what keeps file logging safe on a vault whose `.obsidian` folder is sync
 
 ### Send to OpenTelemetry
 
+:::info Who this is for
+This section is for technical users who run their own observability server and want the diagnostics of all their devices in one place. I use it to debug my own devices. You don't need it to use Prisma or to report a problem, so it stays folded: click **Send to OpenTelemetry (for technical users)** to open it.
+:::
+
 When you want cross-device logs and execution traces (for example to follow a sync bug on a phone alongside your desktop) without digging into log files in the plugin folder, you can forward diagnostics over **OTLP/HTTP (JSON)** (`<endpoint>/v1/logs` and `<endpoint>/v1/traces`) to your own collector, such as SigNoz or Grafana.
 
 It starts **off** on every device, has no built-in endpoint and no default key, and sends nothing until you configure your own endpoint and switch it on for that device:
@@ -179,12 +183,12 @@ It starts **off** on every device, has no built-in endpoint and no default key, 
 - **Secret key**: entry selected from Obsidian's **SecretStorage** (never written to `data.json`, log files, or debug bundles).
 - **Headers**: optional extra HTTP headers as `Name: value`, one per line. Any `${secret}` placeholder is replaced with the chosen SecretStorage value; otherwise, when a secret is selected without an explicit `Authorization` header, the sink sends `Authorization: <secret>`.
 - **Environment**: stamped as `deployment.environment.name` (default `prod`).
-- **Lowest level**: minimum log severity to export (`Debug`, `Info` default, `Warn`, or `Error`).
+- **Lowest level**: lowest log level to send, `Debug` (everything) by default.
 - **What to include**: **Logs and traces** (default), **Logs only**, or **Traces only**.
 - **Include full detail**: off by default, so note paths, event titles, calendar names, frontmatter values, and note text are replaced with stable tokens and types before leaving the device (see [Privacy & diagnostics](../privacy#what-diagnostics-contain)). Turn this on only when sending to a private collector you control; secrets and authorization headers are stripped in every mode.
 - **Test connection**: validates the URL, reads your SecretStorage entry, and sends a single probe log record so you can verify connectivity right away.
 
-**Batching, offline queue, and traces.** Records flush every 10 seconds, at 200 queued items, and when Obsidian moves to the background. Rate-limit (`429`), gateway (`502`, `503`, `504`), and network failures retry with increasing delays; unsent records stay queued in device-local storage up to a fixed cap (dropping the oldest records first and reporting the dropped count) so logs recorded offline on a phone arrive in order after reconnecting without duplicating succeeded batches. When **Logs and traces** is selected, Prisma emits OTLP spans for plugin startup and bundle initialization, vault indexing, sync-gate wait, CalDAV/ICS sync runs, and recurring instance generation batches, and log entries logged inside an active span carry its `traceId` and `spanId`.
+**Batching, offline queue, and traces.** Records flush every 10 seconds, at 200 queued items, and when Obsidian moves to the background. Rate-limit (`429`), rejected-key (`401`, `403`), gateway (`502`, `503`, `504`), and network failures retry with increasing delays; up to 1,000 unsent records stay queued on the device (when it fills, debug records are dropped first, then the oldest, and the dropped count is shown) so logs recorded offline on a phone arrive in order after reconnecting without duplicating succeeded batches. When **Logs and traces** is selected, Prisma emits OTLP spans for plugin startup and bundle initialization, vault indexing, sync-gate wait, CalDAV/ICS sync runs, and recurring instance generation batches, and log entries logged inside an active span carry its `traceId` and `spanId`.
 
 #### SigNoz example
 
