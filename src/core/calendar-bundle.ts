@@ -4,6 +4,7 @@ import {
 	schemaDefaults,
 	TemplaterService,
 	type Command,
+	type FrontmatterPatch,
 	type HistoryEntry,
 	type HistoryStack,
 	type OperationNotifier,
@@ -17,7 +18,7 @@ import type CustomCalendarPlugin from "../main";
 import { PrismaViewRefSchema } from "../react/views/prisma-view-app";
 import { registerPrismaReactView } from "../react/views/register-prisma-view";
 import { registerUntrackedSidebarTab } from "../react/views/untracked-events-sidebar";
-import type { Frontmatter, PrismaCalendarSettingsStore } from "../types";
+import type { PrismaCalendarSettingsStore } from "../types";
 import type { CreateEventData, UpdateEventData } from "../types/event-boundaries";
 import { isPathInCalendarDirectory } from "../utils/calendar/directory";
 import { basenameForRetitle, generateUniqueEventPath } from "../utils/events/file-naming";
@@ -654,7 +655,7 @@ export class CalendarBundle {
 
 	async updateEvent(
 		eventData: UpdateEventData,
-		options: { ensureZettelId?: boolean; mutateFrontmatter: (fm: Frontmatter) => void }
+		options: { ensureZettelId?: boolean; patch: FrontmatterPatch }
 	): Promise<string | null> {
 		const { filePath } = eventData;
 
@@ -700,12 +701,7 @@ export class CalendarBundle {
 				...eventData,
 				end: eventData.end ?? undefined,
 			};
-			const editCommand = new EditEventCommand(
-				this.fileRepository,
-				finalFilePath,
-				eventDataForCommand,
-				options.mutateFrontmatter
-			);
+			const editCommand = new EditEventCommand(this.fileRepository, finalFilePath, eventDataForCommand, options.patch);
 
 			let entry: HistoryEntry;
 			if (zettelIdCommand || pathBeforeTitleRename) {

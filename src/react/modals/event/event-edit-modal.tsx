@@ -1,4 +1,4 @@
-import { compareFrontmatter, parseIntoList, serializeFrontmatterValue } from "@real1ty/obsidian-plugins";
+import { FrontmatterPatch, parseIntoList, serializeFrontmatterValue } from "@real1ty/obsidian-plugins";
 import { openConfirmation, showReactModal } from "@real1ty/obsidian-plugins-react";
 import type { App } from "obsidian";
 
@@ -359,7 +359,7 @@ async function handleEditSubmit(
 		return false;
 	}
 
-	const diff = compareFrontmatter(baselineFrontmatter, saveData.preservedFrontmatter);
+	const patch = FrontmatterPatch.fromForm(baselineFrontmatter, saveData.preservedFrontmatter);
 	const updateData: UpdateEventData = {
 		...saveData,
 		filePath: saveData.filePath,
@@ -369,12 +369,7 @@ async function handleEditSubmit(
 	try {
 		const newFilePath = await bundle.updateEvent(updateData, {
 			ensureZettelId: ensureZettelIdOnSave,
-			mutateFrontmatter: (fm) => {
-				for (const change of diff.changes) {
-					if (change.changeType === "deleted") Reflect.deleteProperty(fm, change.key);
-					else fm[change.key] = change.newValue;
-				}
-			},
+			patch,
 		});
 		if (newFilePath && newFilePath !== saveData.filePath) {
 			setExtendedPropSafe(eventData, "filePath", newFilePath);

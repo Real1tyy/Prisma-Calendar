@@ -1,5 +1,6 @@
 import {
 	deepEqualJsonLike,
+	FrontmatterPatch,
 	isDuplicateFrontmatterKeyError,
 	isFolderNote,
 	OPEN_SYNC_GATE,
@@ -240,6 +241,24 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 		const file = this.app.vault.getAbstractFileByPath(filePath);
 		if (!(file instanceof TFile)) return;
 		await this.enqueueFrontmatterWrite(file, mutate, options.skipCachedCheck);
+	}
+
+	async applyFrontmatterPatch(filePath: string, patch: FrontmatterPatch): Promise<FrontmatterPatch> {
+		let inverse = FrontmatterPatch.fields({});
+		await this.writeFrontmatter(
+			filePath,
+			(fm) => {
+				inverse = patch.applyTo(fm);
+			},
+			{ skipCachedCheck: true }
+		);
+		return inverse;
+	}
+
+	async automaticApplyFrontmatterPatch(filePath: string, patch: FrontmatterPatch): Promise<void> {
+		await this.automaticWriteFrontmatter(filePath, (fm) => {
+			patch.applyTo(fm);
+		});
 	}
 
 	/**

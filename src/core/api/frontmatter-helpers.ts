@@ -1,4 +1,4 @@
-import { ensureISOSuffix, toSafeString } from "@real1ty/obsidian-plugins";
+import { ensureISOSuffix, FrontmatterPatch, toSafeString } from "@real1ty/obsidian-plugins";
 
 import type { Frontmatter } from "../../types";
 import { autoAssignCategories } from "../../utils/events/matching";
@@ -116,4 +116,35 @@ export function patchEditFrontmatter(
 	if (input.frontmatter) {
 		Object.assign(frontmatter, input.frontmatter);
 	}
+}
+
+export function buildEditFrontmatterPatch(bundle: CalendarBundle, input: PrismaEditEventInput): FrontmatterPatch {
+	const settings = bundle.settingsStore.currentSettings;
+	const supplied = structuredClone(input);
+	const keys = new Set(Object.keys(supplied.frontmatter ?? {}));
+	if (supplied.start !== undefined || supplied.end !== undefined || supplied.allDay !== undefined) {
+		for (const key of [
+			settings.startDateProp,
+			settings.endDateProp,
+			settings.startDayProp,
+			settings.endDayProp,
+			settings.allDayProp,
+		])
+			keys.add(key);
+	}
+	for (const [present, key] of [
+		[supplied.categories !== undefined || supplied.title !== undefined, settings.categoryProp],
+		[supplied.location !== undefined, settings.locationProp],
+		[supplied.participants !== undefined, settings.participantsProp],
+		[supplied.skip !== undefined, settings.skipProp],
+	] as const)
+		if (present && key) keys.add(key);
+	if (supplied.markAsDone !== undefined) {
+		keys.add(settings.statusProperty);
+		for (const configured of [settings.customDoneProperty, settings.customUndoneProperty]) {
+			const parsed = parseCustomDoneProperty(configured);
+			if (parsed) keys.add(parsed.key);
+		}
+	}
+	return FrontmatterPatch.owned(keys, (fm) => patchEditFrontmatter(fm, settings, bundle, supplied));
 }

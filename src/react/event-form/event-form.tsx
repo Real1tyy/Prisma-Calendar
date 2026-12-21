@@ -1,4 +1,5 @@
 import {
+	customFrontmatter,
 	parseFrontmatterRecord,
 	schemaDefaults,
 	serializeFrontmatterValue,
@@ -444,8 +445,7 @@ function splitByDisplayKeys(
 	const display: Record<string, string> = {};
 	const other: Record<string, string> = {};
 	if (!props) return { display, other };
-	for (const [k, v] of Object.entries(props)) {
-		if (internalProperties.has(k)) continue;
+	for (const [k, v] of Object.entries(customFrontmatter(props, internalProperties))) {
 		(displayKeys.has(k) ? display : other)[k] = v;
 	}
 	return { display, other };

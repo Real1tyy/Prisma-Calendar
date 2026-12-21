@@ -1,4 +1,4 @@
-import { ensureISOSuffix } from "@real1ty/obsidian-plugins";
+import { ensureISOSuffix, FrontmatterPatch } from "@real1ty/obsidian-plugins";
 
 import {
 	applyDateFieldsToFrontmatter,
@@ -109,16 +109,7 @@ export function buildEventSaveData(
 
 	// Restored drafts can contain stale copies of properties owned by dedicated fields.
 	const internalProperties = getInternalProperties(settings);
-	const currentCustomKeys = new Set(Object.keys(customProperties));
-	for (const [key, value] of Object.entries(customProperties)) {
-		if (internalProperties.has(key)) continue;
-		fm[key] = value;
-	}
-	for (const originalKey of originalCustomPropertyKeys) {
-		if (!currentCustomKeys.has(originalKey) && !internalProperties.has(originalKey)) {
-			Reflect.deleteProperty(fm, originalKey);
-		}
-	}
+	FrontmatterPatch.custom(customProperties, originalCustomPropertyKeys, internalProperties).applyTo(fm);
 
 	return {
 		filePath: null,

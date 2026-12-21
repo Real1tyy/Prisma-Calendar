@@ -1,12 +1,11 @@
 import {
 	backupFrontmatter,
-	compareFrontmatter,
 	extractContentAfterFrontmatter,
 	getTFileOrThrow,
 	restoreFrontmatter,
 	toLocalISOString,
 	type Command,
-	type FrontmatterDiff,
+	type FrontmatterPatch,
 } from "@real1ty/obsidian-plugins";
 import type { App, TFile } from "obsidian";
 
@@ -23,49 +22,30 @@ import type { EventData } from "./lifecycle-commands";
 
 export class EditEventCommand implements Command {
 	private originalBodySnapshot: string | null = null;
-	private mutationDiff: FrontmatterDiff | null = null;
+	private inversePatch: FrontmatterPatch | null = null;
 
 	constructor(
 		private repo: EventFileRepository,
 		private filePath: string,
-		private newEventData: EventData,
-		private mutateFrontmatter: (fm: Frontmatter) => void
+		private newEventData: Pick<EventData, "title" | "content">,
+		private patch: FrontmatterPatch
 	) {}
 
 	async execute(): Promise<void> {
-		if (!this.mutationDiff && this.newEventData.content !== undefined) {
+		if (!this.inversePatch && this.newEventData.content !== undefined) {
 			const snapshot = await this.repo.snapshotByPath(this.filePath);
 			this.originalBodySnapshot = extractContentAfterFrontmatter(snapshot.content);
 		}
-		// Mutations run inside the per-file queue against the latest disk contents.
-		await this.repo.writeFrontmatter(
-			this.filePath,
-			(fm) => {
-				const before = { ...fm };
-				this.mutateFrontmatter(fm);
-				this.mutationDiff ??= compareFrontmatter(before, fm);
-			},
-			{ skipCachedCheck: true }
-		);
+		const inverse = await this.repo.applyFrontmatterPatch(this.filePath, this.patch);
+		this.inversePatch ??= inverse;
 
 		if (this.newEventData.content !== undefined)
 			await this.repo.replaceBodyByPath(this.filePath, this.newEventData.content ?? "");
 	}
 
 	async undo(): Promise<void> {
-		const mutationDiff = this.mutationDiff;
-		if (mutationDiff) {
-			// Undo the gesture's own changes, not unrelated edits in the indexed snapshot.
-			await this.repo.writeFrontmatter(
-				this.filePath,
-				(fm) => {
-					for (const change of mutationDiff.changes) {
-						if (change.changeType === "added") Reflect.deleteProperty(fm, change.key);
-						else fm[change.key] = change.oldValue;
-					}
-				},
-				{ skipCachedCheck: true }
-			);
+		if (this.inversePatch) {
+			await this.repo.applyFrontmatterPatch(this.filePath, this.inversePatch);
 			if (this.originalBodySnapshot !== null)
 				await this.repo.replaceBodyByPath(this.filePath, this.originalBodySnapshot);
 		}
@@ -80,7 +60,7 @@ export class EditEventCommand implements Command {
 	}
 
 	canUndo(): boolean {
-		return this.mutationDiff !== null;
+		return this.inversePatch !== null;
 	}
 }
 

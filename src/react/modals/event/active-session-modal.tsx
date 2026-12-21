@@ -2,6 +2,7 @@ import {
 	ensureISOSuffix,
 	extractContentAfterFrontmatter,
 	formatMsToHHMMSS,
+	FrontmatterPatch,
 	toLocalISOString,
 } from "@real1ty/obsidian-plugins";
 import {
@@ -178,9 +179,12 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 				// but only into an empty field, never over the user's own pick.
 				const autoCategories = titleChanged ? autoCategoriesForTitle(bundle, finalTitle) : [];
 				if (autoCategories.length > 0) {
-					await bundle.fileRepository.writeFrontmatter(resolvedPath, (fm: Frontmatter) => {
-						fillEmptyCategories(fm, categoryProp, autoCategories);
-					});
+					await bundle.fileRepository.applyFrontmatterPatch(
+						resolvedPath,
+						FrontmatterPatch.owned([categoryProp], (fm) => {
+							fillEmptyCategories(fm, categoryProp, autoCategories);
+						})
+					);
 				}
 			}
 			if (file instanceof TFile && isDirtyContent) {

@@ -1,3 +1,4 @@
+import { FrontmatterPatch } from "@real1ty/obsidian-plugins";
 import { TFile, type App } from "obsidian";
 
 import type { Frontmatter } from "../types";
@@ -25,9 +26,7 @@ export async function applyEventTitle(
 	if (titleProp) {
 		const onDisk = currentFrontmatter ?? app.metadataCache.getFileCache(file)?.frontmatter ?? {};
 		if (title !== onDisk[titleProp]) {
-			await bundle.fileRepository.writeFrontmatter(file.path, (fm: Frontmatter) => {
-				fm[titleProp] = title;
-			});
+			await bundle.fileRepository.applyFrontmatterPatch(file.path, FrontmatterPatch.fields({ [titleProp]: title }));
 		}
 		return file.path;
 	}

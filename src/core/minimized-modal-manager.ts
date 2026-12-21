@@ -2,6 +2,7 @@ import {
 	ensureISOSuffix,
 	formatMsToHHMMSS,
 	formatMsToMMSS,
+	FrontmatterPatch,
 	parseAsLocalDate,
 	toLocalISOString,
 } from "@real1ty/obsidian-plugins";
@@ -266,9 +267,10 @@ class MinimizedModalManagerClass {
 			const settings = this.bundle.settingsStore.currentSettings;
 			const numericBreak = Number.parseFloat(breakMinutes);
 			if (Number.isFinite(numericBreak) && numericBreak > 0 && settings.breakProp) {
-				void this.bundle.fileRepository.automaticWriteFrontmatter(this.savedState.filePath, (fm: Frontmatter) => {
-					fm[settings.breakProp] = numericBreak;
-				});
+				void this.bundle.fileRepository.automaticApplyFrontmatterPatch(
+					this.savedState.filePath,
+					FrontmatterPatch.fields({ [settings.breakProp]: numericBreak })
+				);
 			}
 		}
 	}
@@ -688,13 +690,16 @@ class MinimizedModalManagerClass {
 		const file = app.vault.getAbstractFileByPath(filePath);
 		if (!(file instanceof TFile) || !this.bundle) return;
 		try {
-			await this.bundle.fileRepository.writeFrontmatter(file.path, (fm: Frontmatter) => {
-				fm[settings.startDateProp] = ensureISOSuffix(startIso);
-				fm[settings.endDateProp] = ensureISOSuffix(endIso);
-				if (settings.allDayProp && fm[settings.allDayProp]) {
-					fm[settings.allDayProp] = false;
-				}
-			});
+			await this.bundle.fileRepository.applyFrontmatterPatch(
+				file.path,
+				FrontmatterPatch.owned([settings.startDateProp, settings.endDateProp, settings.allDayProp], (fm) => {
+					fm[settings.startDateProp] = ensureISOSuffix(startIso);
+					fm[settings.endDateProp] = ensureISOSuffix(endIso);
+					if (settings.allDayProp && fm[settings.allDayProp]) {
+						fm[settings.allDayProp] = false;
+					}
+				})
+			);
 		} catch (error) {
 			console.error("[MinimizedModal] Failed to write stopwatch start:", error);
 		}
@@ -860,11 +865,14 @@ class MinimizedModalManagerClass {
 			const previousTitle = getEventName(settings.titleProp, originalFrontmatter, filePath, settings.calendarTitleProp);
 			const draftTitle = formState.title && formState.title !== previousTitle ? formState.title : "";
 			const end = ensureISOSuffix(formatDateTimeForInput(now));
-			const mutateFrontmatter = (fm: Frontmatter): void => {
-				fm[settings.endDateProp] = end;
-				writeMetadataToFrontmatter(fm, settings, { breakMinutes: Number.parseFloat(breakMinutes) || 0 });
-				if (draftTitle && settings.titleProp) fm[settings.titleProp] = draftTitle;
-			};
+			const patch = FrontmatterPatch.owned(
+				[settings.endDateProp, settings.breakProp, settings.titleProp].filter((key): key is string => Boolean(key)),
+				(fm) => {
+					fm[settings.endDateProp] = end;
+					writeMetadataToFrontmatter(fm, settings, { breakMinutes: Number.parseFloat(breakMinutes) || 0 });
+					if (draftTitle && settings.titleProp) fm[settings.titleProp] = draftTitle;
+				}
+			);
 			const updateData: UpdateEventData = {
 				...saveData,
 				filePath,
@@ -876,7 +884,7 @@ class MinimizedModalManagerClass {
 			void log
 				.withSpan("time-tracker", "prisma.time-tracker.stop", async (span) => {
 					span.setAttribute("filePath", filePath);
-					await bundle.updateEvent(updateData, { ensureZettelId: true, mutateFrontmatter });
+					await bundle.updateEvent(updateData, { ensureZettelId: true, patch });
 					span.debug("Saved session-owned fields", {
 						filePath,
 						titleDraft: Boolean(draftTitle),
