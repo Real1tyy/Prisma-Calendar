@@ -59,7 +59,16 @@ export interface ContextMenuShowOptions {
 	/** Rendered first, then a separator, ahead of the configured items. */
 	pinned?: readonly PinnedContextMenuItem[];
 	/** Non-clickable label above everything else (e.g. the subject's name), then a separator. */
-	heading?: string;
+	heading?: ContextMenuHeading;
+}
+
+/**
+ * The heading never widens the menu: `label` truncates with an ellipsis at the
+ * width the items give it, while the short `detail` (e.g. a duration) stays whole.
+ */
+export interface ContextMenuHeading {
+	label: string;
+	detail?: string;
 }
 
 export interface CustomizableContextMenuHandle {

@@ -5,6 +5,7 @@ export { ItemManagerContent, openItemManagerModal } from "./item-manager-modal";
 export type { CustomizableMenuSnapshot, CustomizableMenuStoreOptions } from "./store";
 export { CustomizableMenuStore } from "./store";
 export {
+	type ContextMenuHeading,
 	type ContextMenuShowOptions,
 	type ContextMenuState,
 	ContextMenuStateSchema,

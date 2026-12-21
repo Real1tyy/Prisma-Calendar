@@ -1,8 +1,11 @@
+import { injectStyleSheet } from "@real1ty/obsidian-plugins";
 import { Menu, type MenuItem as ObsidianMenuItem } from "obsidian";
 
 import { openItemManagerModal } from "./item-manager-modal";
 import { CustomizableMenuStore } from "./store";
+import { buildContextMenuHeadingStyles } from "./styles";
 import type {
+	ContextMenuHeading,
 	ContextMenuShowOptions,
 	ContextMenuState,
 	CustomizableContextMenuConfig,
@@ -26,6 +29,27 @@ function getMenuItemIconEl(item: ObsidianMenuItem): HTMLElement | undefined {
 
 function getMenuItemTitleEl(item: ObsidianMenuItem): HTMLElement | undefined {
 	return (item as MenuItemInternals).titleEl;
+}
+
+// A pop-out window's menu renders in that window's document, which needs its own adopted sheet.
+function documentOf(eOrPosition: MouseEvent | { x: number; y: number }): Document {
+	if (eOrPosition instanceof MouseEvent && eOrPosition.view) return eOrPosition.view.document;
+	return typeof activeDocument !== "undefined" ? activeDocument : document;
+}
+
+function buildHeadingTitle(doc: Document, cssPrefix: string, heading: ContextMenuHeading): DocumentFragment {
+	const fragment = doc.createDocumentFragment();
+	const label = doc.createElement("span");
+	label.className = `${cssPrefix}context-menu-heading-label`;
+	label.textContent = heading.label;
+	fragment.append(label);
+	if (heading.detail) {
+		const detail = doc.createElement("span");
+		detail.className = `${cssPrefix}context-menu-heading-detail`;
+		detail.textContent = ` · ${heading.detail}`;
+		fragment.append(detail);
+	}
+	return fragment;
 }
 
 /**
@@ -71,9 +95,14 @@ export function createCustomizableContextMenu(config: CustomizableContextMenuCon
 		let lastSection: string | undefined;
 
 		if (heading) {
+			const doc = documentOf(eOrPosition);
+			injectStyleSheet(`${cssPrefix}context-menu-heading-styles`, buildContextMenuHeadingStyles(cssPrefix), doc);
 			menu.addItem((menuItem) => {
-				menuItem.setTitle(heading).setIsLabel(true);
-				getMenuItemDom(menuItem)?.setAttribute("data-testid", `${testIdPrefix}heading`);
+				menuItem.setTitle(buildHeadingTitle(doc, cssPrefix, heading)).setIsLabel(true);
+				const dom = getMenuItemDom(menuItem);
+				dom?.classList.add(`${cssPrefix}context-menu-heading`);
+				dom?.setAttribute("data-testid", `${testIdPrefix}heading`);
+				dom?.setAttribute("title", heading.label);
 			});
 			lastSection = "\u0000heading";
 		}

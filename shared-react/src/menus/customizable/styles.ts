@@ -68,3 +68,33 @@ export function buildCustomizableMenuStyles(prefix: string): string {
 ${buildManagerToolbarStyles(p, "item-manager")}
 `;
 }
+
+/**
+ * The heading title takes no intrinsic width (`width: 0` + `min-width: 100%`
+ * of what the items already gave the menu), so a long name can never stretch
+ * the menu — it truncates instead, and the detail after it stays whole.
+ */
+export function buildContextMenuHeadingStyles(prefix: string): string {
+	const p = prefix;
+	return `
+.menu-item.${p}context-menu-heading .menu-item-title {
+	display: flex;
+	width: 0;
+	min-width: 100%;
+	flex: 1 1 auto;
+	overflow: hidden;
+}
+
+.${p}context-menu-heading-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.${p}context-menu-heading-detail {
+	flex: 0 0 auto;
+	white-space: pre;
+}
+`;
+}

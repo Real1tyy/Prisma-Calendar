@@ -122,6 +122,7 @@ export type {
 	ContextMenuItemDef,
 	ContextMenuProps,
 	ContextMenuSeparatorDef,
+	ContextMenuHeading,
 	ContextMenuShowOptions,
 	ContextMenuState,
 	ContextMenuSubmenuDef,

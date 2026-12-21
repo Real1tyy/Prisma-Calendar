@@ -10,6 +10,7 @@ import {
 } from "@real1ty/obsidian-plugins";
 import {
 	createCustomizableContextMenu,
+	type ContextMenuHeading,
 	type ContextMenuState,
 	type CustomizableContextMenuHandle,
 	type CustomizableContextMenuItem,
@@ -84,14 +85,14 @@ const PINNED_REPLACES: Record<string, string> = { pinnedOpen: "openFile", pinned
 
 export function buildContextMenuHeading(
 	event: Pick<CalendarEventInfo, "title" | "start" | "end" | "allDay">
-): string | undefined {
+): ContextMenuHeading | undefined {
 	const name = cleanupTitle(event.title).trim();
 	if (!name) return undefined;
-	if (event.allDay) return name;
+	if (event.allDay) return { label: name };
 	const start = event.start ? intoDate(event.start) : null;
 	const end = event.end ? intoDate(event.end) : null;
-	if (!start || !end || end <= start) return name;
-	return `${name} · ${calculateDuration(start, end)}`;
+	if (!start || !end || end <= start) return { label: name };
+	return { label: name, detail: calculateDuration(start, end) };
 }
 
 export class EventContextMenu {

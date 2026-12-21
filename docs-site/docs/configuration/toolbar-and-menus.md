@@ -41,7 +41,7 @@ The context menu appears when you right-click any event. It is fully customizabl
 
 ### Event name heading
 
-The menu starts with the name of the event you clicked, so you always know which event you're acting on. For a timed event the duration follows the name — for example **Team Meeting · 1h 30m**. All-day events show only the name. The heading is a label, not an action: clicking it does nothing, and it isn't listed in the item manager.
+The menu starts with the name of the event you clicked, so you always know which event you're acting on. For a timed event the duration follows the name — for example **Team Meeting · 1h 30m**. All-day events show only the name. The heading never makes the menu wider: a long name is cut with an ellipsis at the menu's width while the duration stays visible, and hovering the heading shows the full name. The heading is a label, not an action: clicking it does nothing, and it isn't listed in the item manager.
 
 **Settings → Configuration → Event context menu → Show event name in context menu** (on by default) controls it: turn it off to start the desktop menu straight with its items. The phone menu always shows the name, because the menu covers the event you tapped.
 

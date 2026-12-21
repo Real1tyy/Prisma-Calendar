@@ -12,6 +12,7 @@ import {
 
 export type { ContextMenuProps } from "./context-menu";
 export {
+	type ContextMenuHeading,
 	type ContextMenuShowOptions,
 	type ContextMenuState,
 	ContextMenuStateSchema,
