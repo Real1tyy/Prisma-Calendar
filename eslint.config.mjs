@@ -1,7 +1,7 @@
 // Prisma-Calendar lint config. Production `src/**` runs typescript-eslint
 // `strictTypeChecked` at ERROR; tests and the rest stay on the baseline below.
 import js from "@eslint/js";
-import { obsidianRuntimeConfig } from "@real1ty/obsidian-plugins/eslint-runtime";
+import { obsidianRuntimeConfig, withHouseRestrictedSyntax } from "@real1ty/obsidian-plugins/eslint-runtime";
 import eslintConfigPrettier from "eslint-config-prettier";
 import obsidianmd from "eslint-plugin-obsidianmd";
 import reactHooks from "eslint-plugin-react-hooks";
@@ -143,51 +143,6 @@ export default defineConfig([
 		},
 	}),
 
-	// Automatic writers (sync, recurring generation, event store, notifications)
-	// must not touch the vault directly. Every write goes through
-	// EventFileRepository / VaultTable, whose write gate refuses anything issued
-	// before the index is ready — see [[decision-vaulttable-write-gate]].
-	{
-		files: [
-			"src/core/integrations/**/*.ts",
-			"src/core/event-store/**/*.ts",
-			"src/core/recurring-event-manager.ts",
-			"src/core/notification-manager.ts",
-			"src/core/minimized-modal-manager.ts",
-			"src/core/category-tracker.ts",
-			"src/core/name-series-tracker.ts",
-			"src/core/parser.ts",
-			"src/utils/events/**/*.ts",
-		],
-		ignores: ["src/core/integrations/ics-export.ts"],
-		rules: {
-			"no-restricted-syntax": [
-				"error",
-				{
-					// `withOrderedFrontmatter` / `withFrontmatter` order the keys but skip
-					// the repository queue: no readiness deferral, no per-note
-					// serialization, no read-only guard, no idempotence check — see
-					// [[decision-deterministic-automatic-writes-across-synced-devices]].
-					selector: "CallExpression[callee.name=/^(withOrderedFrontmatter|withFrontmatter)$/]",
-					message:
-						"Direct frontmatter writes are banned here: use fileRepository.automaticWriteFrontmatter (automatic paths) or writeFrontmatter (user gestures), which queue per note, wait for readiness and skip no-op rewrites.",
-				},
-				{
-					selector:
-						"MemberExpression[object.property.name='vault'][property.name=/^(create|modify|delete|rename|copy)$/]",
-					message:
-						"Raw vault writes are banned here: go through bundle.fileRepository (VaultTable), whose write gate refuses writes before the index is ready.",
-				},
-				{
-					selector:
-						"MemberExpression[object.property.name='fileManager'][property.name=/^(processFrontMatter|trashFile|renameFile)$/]",
-					message:
-						"Raw fileManager writes are banned here: use fileRepository.trashByPath / renameByPath / updateFrontmatterByPath, which refuse writes before the index is ready.",
-				},
-			],
-		},
-	},
-
 	// React renders and edits note Markdown only through the shared primitives —
 	// [[decision-markdown-content-renders-and-edits-natively-through-shared-primitives]].
 	// The core rule, not the typescript-eslint one the runtime config already sets,
@@ -264,4 +219,46 @@ export default defineConfig([
 		},
 	},
 	obsidianRuntimeConfig({ manifestPath: new URL("./manifest.json", import.meta.url) }),
+	// Automatic writers (sync, recurring generation, event store, notifications)
+	// must not touch the vault directly. Every write goes through
+	// EventFileRepository / VaultTable, whose write gate refuses anything issued
+	// before the index is ready — see [[decision-vaulttable-write-gate]].
+	// Last on purpose: an earlier block loses its list to the runtime config above.
+	withHouseRestrictedSyntax({
+		files: [
+			"src/core/integrations/**/*.ts",
+			"src/core/event-store/**/*.ts",
+			"src/core/recurring-event-manager.ts",
+			"src/core/notification-manager.ts",
+			"src/core/minimized-modal-manager.ts",
+			"src/core/category-tracker.ts",
+			"src/core/name-series-tracker.ts",
+			"src/core/parser.ts",
+			"src/utils/events/**/*.ts",
+		],
+		ignores: ["src/core/integrations/ics-export.ts"],
+		selectors: [
+			{
+				// `withOrderedFrontmatter` / `withFrontmatter` order the keys but skip
+				// the repository queue: no readiness deferral, no per-note
+				// serialization, no read-only guard, no idempotence check — see
+				// [[decision-deterministic-automatic-writes-across-synced-devices]].
+				selector: "CallExpression[callee.name=/^(withOrderedFrontmatter|withFrontmatter)$/]",
+				message:
+					"Direct frontmatter writes are banned here: use fileRepository.automaticWriteFrontmatter (automatic paths) or writeFrontmatter (user gestures), which queue per note, wait for readiness and skip no-op rewrites.",
+			},
+			{
+				selector:
+					"MemberExpression[object.property.name='vault'][property.name=/^(create|modify|delete|rename|copy)$/]",
+				message:
+					"Raw vault writes are banned here: go through bundle.fileRepository (VaultTable), whose write gate refuses writes before the index is ready.",
+			},
+			{
+				selector:
+					"MemberExpression[object.property.name='fileManager'][property.name=/^(processFrontMatter|trashFile|renameFile)$/]",
+				message:
+					"Raw fileManager writes are banned here: use fileRepository.trashByPath / renameByPath / updateFrontmatterByPath, which refuse writes before the index is ready.",
+			},
+		],
+	}),
 ]);

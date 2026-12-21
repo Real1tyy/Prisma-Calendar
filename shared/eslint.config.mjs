@@ -8,7 +8,7 @@ import { defineConfig } from "eslint/config";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
-import { obsidianRuntimeConfig } from "./configs/eslint-obsidian-runtime.mjs";
+import { LOCAL_STORAGE_OWNER_CONFIG, obsidianRuntimeConfig } from "./configs/eslint-obsidian-runtime.mjs";
 
 const STRICT_SRC = ["src/**/*.ts", "src/**/*.tsx"];
 const STRICT_SRC_IGNORES = [
@@ -204,4 +204,5 @@ export default defineConfig([
 		},
 	},
 	obsidianRuntimeConfig({ manifestPath: new URL("./manifest.json", import.meta.url) }),
+	LOCAL_STORAGE_OWNER_CONFIG,
 ]);

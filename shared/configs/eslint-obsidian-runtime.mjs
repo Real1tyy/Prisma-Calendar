@@ -50,6 +50,13 @@ const rules = Object.fromEntries(
 
 // Our own conventions, not Obsidian review rules — riding here so every plugin and
 // mirror picks them up without a per-plugin config edit.
+const LOCAL_STORAGE_RULE = {
+	// [[decision-localkv-is-the-device-local-storage-boundary]]: one module owns the raw stores.
+	selector: "Identifier[name=/^(localStorage|sessionStorage|loadLocalStorage|saveLocalStorage)$/]",
+	message:
+		"Keep device-local state in a LocalKV from @real1ty/obsidian-plugins (backend: vaultStorage(app) for per-vault state; useLocalKVState in React).",
+};
+
 const HOUSE_RULES = {
 	"no-restricted-syntax": [
 		"error",
@@ -59,7 +66,15 @@ const HOUSE_RULES = {
 			message:
 				'Gate autoFocus on shouldAutoFocus("always" | "desktop") from @real1ty/obsidian-plugins-react — decide whether opening this surface may raise a phone or tablet keyboard.',
 		},
+		LOCAL_STORAGE_RULE,
 	],
+};
+
+/** For the module that implements the storage backends, the rule above cannot apply. */
+export const LOCAL_STORAGE_OWNER_CONFIG = {
+	name: "obsidian-runtime/local-storage-owner",
+	files: ["**/src/core/storage/kv-backend.ts"],
+	rules: { "no-restricted-syntax": "off" },
 };
 
 const CODE_BLOCK_RULES = [
@@ -136,6 +151,21 @@ export function obsidianRuntimeConfig({ files = ["src/**/*.{ts,tsx}"], manifestP
 			...(publishedPlugin
 				? { "no-restricted-syntax": [...HOUSE_RULES["no-restricted-syntax"], ...CODE_BLOCK_RULES] }
 				: {}),
+		},
+	};
+}
+
+/**
+ * A package's extra `no-restricted-syntax` bans. ESLint replaces a rule's options
+ * instead of merging them, so a later config with its own list silently drops ours
+ * and the other way round. Place this after {@link obsidianRuntimeConfig}.
+ */
+export function withHouseRestrictedSyntax({ files, ignores = [], selectors }) {
+	return {
+		files,
+		ignores,
+		rules: {
+			"no-restricted-syntax": [...HOUSE_RULES["no-restricted-syntax"], ...CODE_BLOCK_RULES, ...selectors],
 		},
 	};
 }
