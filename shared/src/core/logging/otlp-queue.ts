@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { LocalKV, type KVBackend } from "../storage/local-kv";
+import type { KVBackend } from "../storage/kv-backend";
+import { LocalKV } from "../storage/local-kv";
 import type { FlushScheduler } from "./file-sink";
 import { encodeOtlpLogsPayload, encodeOtlpTracesPayload, type OtlpResourceIdentity } from "./otlp";
 import { DEFAULT_OTLP_PERSIST_DELAY_MS, type OtlpEndpointPath, type OtlpPayload } from "./otlp-contracts";
@@ -187,19 +188,15 @@ export class OtlpQueue {
 	private persistNow(): void {
 		this.clearPersistTimer();
 		for (let attempt = 0; attempt < MAX_PERSIST_RETRIES; attempt++) {
-			try {
-				if (this.pendingCount === 0) {
-					this.kv.delete(this.queueScope);
-				} else {
-					this.kv.set(this.queueScope, { logs: this.logQueue, spans: this.spanQueue });
-				}
+			if (this.pendingCount === 0) {
+				this.kv.delete(this.queueScope);
 				return;
-			} catch {
-				// Storage quota exhausted — evict oldest half before retrying.
-				const half = Math.max(1, Math.floor(this.pendingCount / 2));
-				for (let i = 0; i < half && this.pendingCount > 0; i++) {
-					this.dropLeastUseful();
-				}
+			}
+			if (this.kv.set(this.queueScope, { logs: this.logQueue, spans: this.spanQueue })) return;
+			// Storage quota exhausted — evict oldest half before retrying.
+			const half = Math.max(1, Math.floor(this.pendingCount / 2));
+			for (let i = 0; i < half && this.pendingCount > 0; i++) {
+				this.dropLeastUseful();
 			}
 		}
 	}

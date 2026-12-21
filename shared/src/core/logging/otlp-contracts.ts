@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { HttpTransport } from "../../billing-api/transport";
-import type { KVBackend } from "../storage/local-kv";
+import type { KVBackend } from "../storage/kv-backend";
 import type { FlushScheduler } from "./file-sink";
 import type { OtlpLogsPayload, OtlpTracesPayload } from "./otlp";
 import type { OtlpDeviceSnapshot } from "./otlp-device";

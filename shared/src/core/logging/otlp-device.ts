@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 import { getDeviceName } from "../../utils/platform";
-import { LocalKV, type KVBackend } from "../storage/local-kv";
+import type { KVBackend } from "../storage/kv-backend";
+import { LocalKV } from "../storage/local-kv";
 import { resolveDeviceLogId } from "./device-id";
 
 const OTLP_DEVICE_SCOPE = "otlp-device";
