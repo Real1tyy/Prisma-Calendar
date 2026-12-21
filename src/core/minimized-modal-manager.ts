@@ -472,18 +472,23 @@ class MinimizedModalManagerClass {
 				return;
 			}
 
-			// A dateless note has no times to restore; refreshing the snapshot from it
-			// would blank the form a restore reads while the note is mid-edit. A rename
-			// still moves the session, or its next write targets a missing file.
-			const isUntracked = event.source.isUntracked;
-			if (isUntracked && event.filePath === this.savedState.filePath) return;
-
 			const settings = bundle.settingsStore.currentSettings;
 			const frontmatter = event.source.frontmatter;
 			const metadata = event.source.metadata;
 
-			// Refresh form data from the file; stopwatch state stays intact.
 			const resolvedTitle = getEventName(settings.titleProp, frontmatter, event.filePath, settings.calendarTitleProp);
+
+			// A dateless note has no times to restore; refreshing the snapshot from it
+			// would blank the form a restore reads while the note is mid-edit. A rename
+			// still moves the session, or stopping it would write to a missing file.
+			if (event.source.isUntracked) {
+				if (resolvedTitle && event.filePath !== this.savedState.filePath) {
+					this.updateSessionDetails({ filePath: event.filePath, title: resolvedTitle });
+				}
+				return;
+			}
+
+			// Refresh form data from the file; stopwatch state stays intact.
 			this.patchState((prev) => {
 				// The session's name field holds whatever was typed but not saved. A
 				// write that leaves the note's name as it was (a break, a category
@@ -494,14 +499,10 @@ class MinimizedModalManagerClass {
 				const renamedOnDisk = resolvedTitle !== previousTitle;
 				const draftTitle =
 					resolvedTitle && (renamedOnDisk || !prev.formState.title) ? resolvedTitle : prev.formState.title;
-				const identity = {
+				return {
 					filePath: event.filePath,
 					originalFrontmatter: frontmatter,
 					title: draftTitle || resolvedTitle,
-				};
-				if (isUntracked) return { ...identity, formState: { ...prev.formState, title: draftTitle } };
-				return {
-					...identity,
 					categories: metadata.categories?.join(", "),
 					location: metadata.location,
 					participants: metadata.participants?.join(", "),
