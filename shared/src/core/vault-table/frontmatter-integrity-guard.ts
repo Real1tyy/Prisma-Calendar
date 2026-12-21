@@ -1,6 +1,8 @@
 import type { App, TFile } from "obsidian";
 import { Subject, type Observable } from "rxjs";
+import { z } from "zod";
 
+import { schemaDefaults } from "../../utils/zod/defaults";
 import {
 	hasDuplicateFrontmatterKeys,
 	repairDuplicateFrontmatterKeys,
@@ -36,12 +38,14 @@ export type FrontmatterIntegrityEvent =
 	  };
 
 /** Monotonic counters for the table's lifetime — the metrics a Doctor row and the logs read. */
-export interface FrontmatterIntegrityStats {
-	repairs: number;
-	duplicateKeysCollapsed: number;
-	conflictingValuesDropped: number;
-	repairFailures: number;
-}
+export const FrontmatterIntegrityStatsSchema = z.object({
+	repairs: z.number(),
+	duplicateKeysCollapsed: z.number(),
+	conflictingValuesDropped: z.number(),
+	repairFailures: z.number(),
+});
+
+export type FrontmatterIntegrityStats = z.infer<typeof FrontmatterIntegrityStatsSchema>;
 
 export interface FrontmatterIntegrityGuardOptions {
 	propertyOrder?: () => readonly string[] | undefined;
@@ -60,12 +64,7 @@ export function isDuplicateFrontmatterKeyError(error: unknown): boolean {
 
 export class FrontmatterIntegrityGuard {
 	private readonly eventsSubject = new Subject<FrontmatterIntegrityEvent>();
-	private readonly counters: FrontmatterIntegrityStats = {
-		repairs: 0,
-		duplicateKeysCollapsed: 0,
-		conflictingValuesDropped: 0,
-		repairFailures: 0,
-	};
+	private readonly counters = schemaDefaults(FrontmatterIntegrityStatsSchema);
 
 	readonly events$: Observable<FrontmatterIntegrityEvent> = this.eventsSubject.asObservable();
 

@@ -1,4 +1,7 @@
+import { z } from "zod";
+
 import { deepEqualJsonLike } from "../../utils/deep-equal";
+import { schemaDefaults } from "../../utils/zod/defaults";
 
 export type Frontmatter = Record<string, unknown>;
 
@@ -9,13 +12,17 @@ export interface FrontmatterChange {
 	changeType: "added" | "modified" | "deleted";
 }
 
-export interface FrontmatterDiff {
-	hasChanges: boolean;
-	changes: FrontmatterChange[];
-	added: FrontmatterChange[];
-	modified: FrontmatterChange[];
-	deleted: FrontmatterChange[];
-}
+const changeList = z.array(z.custom<FrontmatterChange>());
+
+export const FrontmatterDiffSchema = z.object({
+	hasChanges: z.boolean(),
+	changes: changeList,
+	added: changeList,
+	modified: changeList,
+	deleted: changeList,
+});
+
+export type FrontmatterDiff = z.infer<typeof FrontmatterDiffSchema>;
 
 /**
  * Compares two frontmatter objects and returns a detailed diff.
@@ -96,15 +103,7 @@ export function compareFrontmatter(
  * @returns A single merged diff containing all accumulated changes
  */
 export function mergeFrontmatterDiffs(diffs: FrontmatterDiff[]): FrontmatterDiff {
-	if (diffs.length === 0) {
-		return {
-			hasChanges: false,
-			changes: [],
-			added: [],
-			modified: [],
-			deleted: [],
-		};
-	}
+	if (diffs.length === 0) return schemaDefaults(FrontmatterDiffSchema);
 
 	if (diffs.length === 1) {
 		return diffs[0];

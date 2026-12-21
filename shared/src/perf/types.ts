@@ -5,16 +5,20 @@
 // (the harness flips it on in stress mode), so the shipped overhead is a single
 // boolean check per stage boundary.
 
+import { z } from "zod";
+
 /** Aggregated stats for one repeatedly-measured stage (all values in ms). */
-export interface PerfTimingSummary {
-	count: number;
-	totalMs: number;
-	avgMs: number;
-	minMs: number;
-	maxMs: number;
-	p50Ms: number;
-	p95Ms: number;
-}
+export const PerfTimingSummarySchema = z.object({
+	count: z.number(),
+	totalMs: z.number(),
+	avgMs: z.number(),
+	minMs: z.number(),
+	maxMs: z.number(),
+	p50Ms: z.number(),
+	p95Ms: z.number(),
+});
+
+export type PerfTimingSummary = z.infer<typeof PerfTimingSummarySchema>;
 
 /** Shape version stamped on every snapshot — bump when `PerfSnapshot` changes. */
 export const PERF_SNAPSHOT_SCHEMA_VERSION = 1 as const;

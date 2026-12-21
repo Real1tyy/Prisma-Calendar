@@ -1,18 +1,20 @@
+import { schemaDefaults } from "@real1ty/obsidian-plugins";
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
+import { z } from "zod";
 
-export interface SharedReactTheme {
+const SharedReactThemeSchema = z.object({
 	/**
 	 * Plugin CSS prefix (e.g. `"prisma-"`). Trailing `-` is part of the prefix
 	 * per `docs/decisions/2026-04-12-css-prefix-convention.md` and components
 	 * concatenate suffixes directly (`${cssPrefix}foo`).
 	 */
-	cssPrefix: string;
+	cssPrefix: z.string(),
 	/**
 	 * Prefix prepended to every auto-stamped `data-testid`. Pass `""` for the
 	 * "emit testids without a prefix" mode (used by shared plugin-agnostic
 	 * modals such as `confirmation-modal`).
 	 */
-	testIdPrefix: string;
+	testIdPrefix: z.string(),
 	/**
 	 * Document the subtree is mounted into. Obsidian is multi-window (pop-out
 	 * leaves; the settings window since 1.13) and adopted stylesheets never
@@ -21,10 +23,12 @@ export interface SharedReactTheme {
 	 * (no bridge above) means the main window; resolved lazily so importing
 	 * this module never touches the DOM (node-environment tests).
 	 */
-	ownerDocument: Document | undefined;
-}
+	ownerDocument: z.custom<Document>().optional(),
+});
 
-const DEFAULT_THEME: SharedReactTheme = { cssPrefix: "", testIdPrefix: "", ownerDocument: undefined };
+export type SharedReactTheme = z.infer<typeof SharedReactThemeSchema>;
+
+const DEFAULT_THEME = schemaDefaults(SharedReactThemeSchema);
 
 const ThemeContext = createContext<SharedReactTheme>(DEFAULT_THEME);
 

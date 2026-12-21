@@ -71,6 +71,7 @@ export {
 	type OtlpSendOutcome,
 	type OtlpSendResult,
 	type OtlpSinkOptions,
+	OtlpSinkStatusSchema,
 	type OtlpSinkStatus,
 	type OtlpStaticIdentity,
 	type OtlpTestResult,

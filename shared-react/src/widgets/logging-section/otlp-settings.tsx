@@ -1,6 +1,8 @@
 import {
 	LOGGING_OTLP_FIELDS,
 	LoggingSettingsSchema,
+	OtlpSinkStatusSchema,
+	schemaDefaults,
 	validateOtlpEndpoint,
 	type OtlpDeviceSnapshot,
 	type OtlpDeviceStore,
@@ -39,25 +41,13 @@ interface OtlpSettingsSectionProps {
 	testIdPrefix?: string | undefined;
 }
 
-const EMPTY_SINK_STATUS: OtlpSinkStatus = {
-	enabled: false,
-	validEndpoint: false,
-	endpointError: null,
-	queuedLogs: 0,
-	queuedSpans: 0,
-	droppedCount: 0,
-	sentCount: 0,
-	lastError: null,
-	lastSuccessAt: null,
+const IDLE_STATUS = schemaDefaults(OtlpSinkStatusSchema);
+
+/** Stands in for the sink in isolated previews, so the status hook has one source. */
+const IDLE_SINK: Pick<OtlpSink, "subscribe" | "getStatus"> = {
+	subscribe: () => () => {},
+	getStatus: () => IDLE_STATUS,
 };
-
-function subscribeNoop(): () => void {
-	return () => {};
-}
-
-function getEmptySinkStatus(): OtlpSinkStatus {
-	return EMPTY_SINK_STATUS;
-}
 
 /**
  * Settings → Logging → Send to OpenTelemetry.
@@ -77,10 +67,8 @@ export const OtlpSettingsSection = memo(function OtlpSettingsSection({
 		testIdPrefix !== undefined ? `${testIdPrefix}${suffix}` : undefined;
 
 	const device: OtlpDeviceSnapshot = useSyncExternalStore(otlp.deviceStore.subscribe, otlp.deviceStore.getSnapshot);
-	const sinkStatus: OtlpSinkStatus = useSyncExternalStore(
-		otlp.sink ? otlp.sink.subscribe : subscribeNoop,
-		otlp.sink ? otlp.sink.getStatus : getEmptySinkStatus
-	);
+	const sink = otlp.sink ?? IDLE_SINK;
+	const sinkStatus: OtlpSinkStatus = useSyncExternalStore(sink.subscribe, sink.getStatus);
 
 	const endpointField = useSchemaField<string>(store, `${pathPrefix}.otlpEndpoint`);
 	const fullDetailField = useSchemaField<boolean>(store, `${pathPrefix}.otlpFullDetail`);

@@ -1,14 +1,5 @@
-import type { PerfTimingSummary } from "./types";
-
-const EMPTY_SUMMARY: PerfTimingSummary = {
-	count: 0,
-	totalMs: 0,
-	avgMs: 0,
-	minMs: 0,
-	maxMs: 0,
-	p50Ms: 0,
-	p95Ms: 0,
-};
+import { schemaDefaults } from "../utils/zod/defaults";
+import { PerfTimingSummarySchema, type PerfTimingSummary } from "./types";
 
 /**
  * Linear-interpolated percentile over an ascending-sorted array. `p` is a
@@ -34,7 +25,7 @@ export function percentile(sortedAscending: readonly number[], p: number): numbe
 /** Collapse a list of duration samples (ms) into a single timing summary. */
 export function summarizeSamples(samples: readonly number[]): PerfTimingSummary {
 	const count = samples.length;
-	if (count === 0) return { ...EMPTY_SUMMARY };
+	if (count === 0) return schemaDefaults(PerfTimingSummarySchema);
 
 	const sorted = [...samples].sort((a, b) => a - b);
 	const totalMs = sorted.reduce((acc, value) => acc + value, 0);

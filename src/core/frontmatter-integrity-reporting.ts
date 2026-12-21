@@ -1,4 +1,10 @@
-import type { FrontmatterIntegrityEvent, FrontmatterIntegrityStats, HealthCheck } from "@real1ty/obsidian-plugins";
+import {
+	FrontmatterIntegrityStatsSchema,
+	schemaDefaults,
+	type FrontmatterIntegrityEvent,
+	type FrontmatterIntegrityStats,
+	type HealthCheck,
+} from "@real1ty/obsidian-plugins";
 
 import { log } from "./logging";
 
@@ -11,12 +17,9 @@ import { log } from "./logging";
 /** A sub-area of indexing, so the indexing row keeps speaking for the scan alone. */
 export const FRONTMATTER_INTEGRITY_SCOPE = "indexing.integrity";
 
-export const EMPTY_INTEGRITY_STATS: Readonly<FrontmatterIntegrityStats> = Object.freeze({
-	repairs: 0,
-	duplicateKeysCollapsed: 0,
-	conflictingValuesDropped: 0,
-	repairFailures: 0,
-});
+export const EMPTY_INTEGRITY_STATS: Readonly<FrontmatterIntegrityStats> = Object.freeze(
+	schemaDefaults(FrontmatterIntegrityStatsSchema)
+);
 
 export function addIntegrityStats(
 	a: FrontmatterIntegrityStats,

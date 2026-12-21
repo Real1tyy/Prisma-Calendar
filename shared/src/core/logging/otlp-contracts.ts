@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import type { HttpTransport } from "../../billing-api/transport";
 import type { KVBackend } from "../storage/local-kv";
 import type { FlushScheduler } from "./file-sink";
@@ -42,17 +44,21 @@ export interface OtlpStaticIdentity {
 	obsidianVersion: string;
 }
 
-export interface OtlpSinkStatus {
-	readonly enabled: boolean;
-	readonly validEndpoint: boolean;
-	readonly endpointError: string | null;
-	readonly queuedLogs: number;
-	readonly queuedSpans: number;
-	readonly droppedCount: number;
-	readonly sentCount: number;
-	readonly lastError: string | null;
-	readonly lastSuccessAt: number | null;
-}
+export const OtlpSinkStatusSchema = z
+	.object({
+		enabled: z.boolean(),
+		validEndpoint: z.boolean(),
+		endpointError: z.string().nullable(),
+		queuedLogs: z.number(),
+		queuedSpans: z.number(),
+		droppedCount: z.number(),
+		sentCount: z.number(),
+		lastError: z.string().nullable(),
+		lastSuccessAt: z.number().nullable(),
+	})
+	.readonly();
+
+export type OtlpSinkStatus = z.infer<typeof OtlpSinkStatusSchema>;
 
 export interface OtlpTestResult {
 	readonly ok: boolean;
