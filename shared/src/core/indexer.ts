@@ -585,6 +585,9 @@ export class Indexer {
 		// CRITICAL: Use mergeMap instead of switchMap to prevent cancellation
 		// switchMap would cancel in-flight buildEvent() when new intents arrive,
 		// causing events to be lost. mergeMap processes all intents concurrently.
+		// Unbounded on purpose: every branch is synchronous except a rename waiting
+		// for the metadata cache, and a cap would let those waiters stall every
+		// other live event for up to PENDING_CACHE_INACTIVITY_MS.
 		return intents$.pipe(
 			mergeMap((intent) => {
 				if (intent.kind === "deleted") {
@@ -620,7 +623,7 @@ export class Indexer {
 					console.error(`Error building event for ${intent.path}:`, error);
 					return EMPTY;
 				}
-			}, this.config.scanConcurrency)
+			})
 		);
 	}
 
