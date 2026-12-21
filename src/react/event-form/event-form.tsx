@@ -109,6 +109,7 @@ export const EventForm = memo(function EventForm({
 	const [initialMarkAsDone] = useState(() => initialState?.markAsDone ?? false);
 	const titleInputRef = useRef<HTMLInputElement | null>(null);
 	const contentSectionRef = useRef<HTMLDivElement | null>(null);
+	const contentInputRef = useRef<HTMLElement | null>(null);
 	const [contentDirty, setContentDirty] = useState(initialContentDirty);
 	const [contentChangedOnDisk, setContentChangedOnDisk] = useState(initialContentChangedOnDisk);
 
@@ -262,7 +263,7 @@ export const EventForm = memo(function EventForm({
 	const bodyRef = useRef<HTMLDivElement>(null);
 	const jumpToContent = useCallback(() => {
 		contentSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-		contentSectionRef.current?.querySelector<HTMLTextAreaElement>("textarea")?.focus();
+		contentInputRef.current?.focus();
 	}, []);
 	const jumpToTop = useCallback(() => {
 		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- jsdom leaves Element.scrollTo undefined, so the guard is load-bearing under RTL even though the DOM type says otherwise
@@ -359,6 +360,7 @@ export const EventForm = memo(function EventForm({
 						onContentDirty={() => setContentDirty(true)}
 						onConflictChange={setContentChangedOnDisk}
 						containerRef={contentSectionRef}
+						inputRef={contentInputRef}
 					/>
 				)}
 			</div>

@@ -14,6 +14,8 @@ interface NoteContentSectionProps {
 	onContentDirty: () => void;
 	onConflictChange: (conflicted: boolean) => void;
 	containerRef: RefObject<HTMLDivElement | null>;
+	/** Filled with the element that takes keystrokes, in Markdown and Raw mode alike. */
+	inputRef: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -29,6 +31,7 @@ export const NoteContentSection = memo(function NoteContentSection({
 	onContentDirty,
 	onConflictChange,
 	containerRef,
+	inputRef,
 }: NoteContentSectionProps) {
 	const { field } = useController({ control: form.control, name: "content" });
 	const dirtyRef = useRef(contentDirty);
@@ -111,7 +114,9 @@ export const NoteContentSection = memo(function NoteContentSection({
 					field.onChange(content);
 				}}
 				sourcePath={filePath ?? undefined}
+				inputRef={inputRef}
 				minHeight="10rem"
+				startInVimInsertMode
 				testId="prisma-event-control-content"
 			/>
 			{conflicted && (

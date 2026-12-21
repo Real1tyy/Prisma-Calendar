@@ -425,6 +425,7 @@ export const ActiveSessionModalContent = memo(function ActiveSessionModalContent
 							sourcePath={filePath ?? undefined}
 							placeholder="Session notes..."
 							minHeight="0"
+							startInVimInsertMode
 							onChange={(next) => {
 								setContentDirty(true);
 								setContentDraft(next);

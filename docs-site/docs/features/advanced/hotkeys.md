@@ -48,7 +48,7 @@ Prisma Calendar's form modals — events, the active session, calendar sources, 
 | --- | --- |
 | `Ctrl/Cmd + Enter` | Saves and closes the modal, the same as its save button (**Save**, **Done**, **Send**). It works from any field — including **Note content**, with or without Vim key bindings — and with nothing focused. |
 | `Enter` | In a single-line field, saves the modal. In **Note content** and other multi-line fields it adds a new line, and in a dropdown or suggestion list it picks the highlighted item. |
-| `Escape` | Closes the modal without saving anything. The Active Session modal keeps what you typed for the next time you open it; see [Time Tracker](../management/time-tracker.md). |
+| `Escape` | Closes the modal without saving anything. With Vim key bindings on, **Escape** in **Note content** leaves insert mode first, and the next one closes the modal. The Active Session modal keeps what you typed for the next time you open it; see [Time Tracker](../management/time-tracker.md). |
 | `Ctrl/Cmd + Shift + F` | Enlarges the modal to fill most of the window, giving long notes room; press it again to restore the usual size. The button beside the close button does the same, and each modal remembers its size on your device across closes and restores. Available in the Create Event, Edit Event and Active Session modals on desktop. |
 | `Ctrl/Cmd + Shift + N` | In the Create/Edit Event modals, scrolls to **Note content** and puts the cursor in it. |
 
