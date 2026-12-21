@@ -116,6 +116,7 @@ When you change the start or end time of a source recurring event (e.g., moving 
 - Only future instances (today or later) are updated — past instances are never modified.
 - Start and end times are handled independently. If only the start time changed, only start times are compared and updated.
 - All-day events are not affected since they use a date property rather than start/end times.
+- Switching the source between timed and all-day converts every future instance too, each on its own date: turning on **All Day** clears the instance's start and end times and sets its **Start Day**, and turning it off gives each instance the source's start and end time. Past instances keep the shape they had.
 - Time propagation always runs automatically — it does not depend on the frontmatter propagation settings.
 
 ### Start Date as Calculation Point

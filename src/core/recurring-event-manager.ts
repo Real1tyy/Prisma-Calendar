@@ -40,6 +40,7 @@ import {
 	findFirstValidStartDate,
 	getStartDateTime,
 	isOccurrenceWithinUntil,
+	parseRRuleFromFrontmatter,
 } from "../utils/dates/recurring";
 import {
 	applyFrontmatterChangesToInstance,
@@ -324,9 +325,14 @@ export class RecurringEventManager extends DebouncedNotifier {
 		if (!data || data.physicalInstances.size === 0) return;
 
 		if (oldFrontmatter) {
-			const timeDiff = this.extractTimeDiffFromFrontmatter(oldFrontmatter, recurringEvent.frontmatter);
-			if (timeDiff) {
-				void this.propagateTimeToFutureInstances(recurringEvent, timeDiff);
+			const oldRRules = parseRRuleFromFrontmatter(oldFrontmatter, this.settings);
+			if (oldRRules && oldRRules.allDay !== recurringEvent.rrules.allDay) {
+				void this.propagateAllDayShapeToFutureInstances(recurringEvent);
+			} else {
+				const timeDiff = this.extractTimeDiffFromFrontmatter(oldFrontmatter, recurringEvent.frontmatter);
+				if (timeDiff) {
+					void this.propagateTimeToFutureInstances(recurringEvent, timeDiff);
+				}
 			}
 		}
 
@@ -389,18 +395,53 @@ export class RecurringEventManager extends DebouncedNotifier {
 		);
 	}
 
+	private getTodayAndFutureInstances(rruleId: string): PhysicalInstance[] {
+		const data = this.recurringEventsMap.get(rruleId);
+		if (!data) return [];
+		const today = isoDay(DateTime.now());
+		return this.getPhysicalInstancesList(data.physicalInstances).filter(
+			(instance) => isoDay(instance.instanceDate) >= today
+		);
+	}
+
+	/**
+	 * A timed ↔ all-day switch rewrites every date property of the instance from
+	 * the source and the instance's own date — the derivation that creates it —
+	 * so an instance never holds half of each shape. Past instances keep the
+	 * shape they happened in.
+	 */
+	private async propagateAllDayShapeToFutureInstances(recurringEvent: NodeRecurringEvent): Promise<void> {
+		const futureInstances = this.getTodayAndFutureInstances(recurringEvent.rRuleId);
+		if (futureInstances.length === 0) return;
+
+		const { allDay } = recurringEvent.rrules;
+		await batchedPromiseAll(
+			futureInstances,
+			async (instance) => {
+				try {
+					const { instanceStart, instanceEnd } = this.calculateInstanceTimes(recurringEvent, instance.instanceDate);
+					const start = toInternalISO(instanceStart);
+					if (!start) return;
+					const end = instanceEnd ? toInternalISO(instanceEnd) : undefined;
+					await this.eventSource.automaticWriteFrontmatter(instance.filePath, (fm) => {
+						setEventBasics(fm, this.settings, { start, end, allDay });
+					});
+				} catch (error) {
+					log.error("recurring", "Failed to propagate all-day change to instance", {
+						filePath: instance.filePath,
+						error,
+					});
+				}
+			},
+			this.settings.fileConcurrencyLimit
+		);
+	}
+
 	private async propagateTimeToFutureInstances(
 		recurringEvent: NodeRecurringEvent,
 		timeDiff: TimePropagationDiff
 	): Promise<void> {
-		const data = this.recurringEventsMap.get(recurringEvent.rRuleId);
-		if (!data || data.physicalInstances.size === 0) return;
-
-		const today = isoDay(DateTime.now());
-		const futureInstances = this.getPhysicalInstancesList(data.physicalInstances).filter(
-			(instance) => isoDay(instance.instanceDate) >= today
-		);
-
+		const futureInstances = this.getTodayAndFutureInstances(recurringEvent.rRuleId);
 		if (futureInstances.length === 0) return;
 
 		const parsedChanges = this.parseTimeDiffChanges(timeDiff);
@@ -420,15 +461,19 @@ export class RecurringEventManager extends DebouncedNotifier {
 		const oldEnd = oldFm[endDateProp];
 		const newEnd = newFm[endDateProp];
 
-		const startChange =
-			typeof oldStart === "string" && typeof newStart === "string" && oldStart !== newStart
-				? { oldValue: oldStart, newValue: newStart }
+		// Both sides must carry a time: a value cleared or made date-only is a shape
+		// change, and replaying it as a time edit strips the instance's time.
+		const timeChange = (oldValue: unknown, newValue: unknown) =>
+			typeof oldValue === "string" &&
+			typeof newValue === "string" &&
+			getISOTimePart(oldValue) !== "" &&
+			getISOTimePart(newValue) !== "" &&
+			oldValue !== newValue
+				? { oldValue, newValue }
 				: undefined;
 
-		const endChange =
-			typeof oldEnd === "string" && typeof newEnd === "string" && oldEnd !== newEnd
-				? { oldValue: oldEnd, newValue: newEnd }
-				: undefined;
+		const startChange = timeChange(oldStart, newStart);
+		const endChange = timeChange(oldEnd, newEnd);
 
 		if (!startChange && !endChange) return null;
 		return { startChange, endChange };
