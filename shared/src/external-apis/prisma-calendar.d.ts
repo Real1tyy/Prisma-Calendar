@@ -1314,6 +1314,14 @@ export interface PrismaCalendarNavigateToDateInput {
 	view?: string;
 }
 export type PrismaCalendarNavigateToDateOutput = boolean;
+export interface PrismaCalendarNormalizePropertyOrderInput {
+	dryRun?: boolean;
+}
+export interface PrismaCalendarNormalizePropertyOrderOutput {
+	failed: number;
+	filePaths: string[];
+	updated: number;
+}
 export interface PrismaCalendarOpenCreateEventModalInput {
 	autoStartStopwatch?: boolean;
 	calendarId?: string;
@@ -2305,6 +2313,9 @@ export interface PrismaCalendarApi {
 	moveEvent(input: PrismaCalendarMoveEventInput): Promise<PrismaCalendarMoveEventOutput>;
 	moveEventToCalendar(input: PrismaCalendarMoveEventToCalendarInput): Promise<PrismaCalendarMoveEventToCalendarOutput>;
 	navigateToDate(input: PrismaCalendarNavigateToDateInput): Promise<PrismaCalendarNavigateToDateOutput>;
+	normalizePropertyOrder(
+		input: PrismaCalendarNormalizePropertyOrderInput
+	): Promise<PrismaCalendarNormalizePropertyOrderOutput>;
 	openCreateEventModal(input: PrismaCalendarOpenCreateEventModalInput): Promise<void>;
 	openEditActiveNoteModal(
 		input: PrismaCalendarOpenEditActiveNoteModalInput

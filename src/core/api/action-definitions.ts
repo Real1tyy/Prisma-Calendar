@@ -26,6 +26,7 @@ import {
 	openEditActiveNoteModal,
 } from "./modal-actions";
 import { navigateToDate } from "./navigation";
+import { normalizePropertyOrder } from "./normalize-property-order";
 import { getAllEvents, getCategories, getEventByPath, getEvents, getUntrackedEvents } from "./read-operations";
 import { cloneEvent, markAsDone, markAsUndone, moveEvent, toggleSkip } from "./status-lifecycle";
 import {
@@ -54,6 +55,8 @@ import {
 	PrismaMoveEventToCalendarInputSchema,
 	PrismaMoveEventToCalendarResultSchema,
 	PrismaNavigateInputSchema,
+	PrismaNormalizePropertyOrderInputSchema,
+	PrismaNormalizePropertyOrderResultSchema,
 	PrismaOpenCreateEventModalInputSchema,
 	PrismaStatisticsInputSchema,
 	PrismaStatisticsOutputSchema,
@@ -294,6 +297,13 @@ export function buildActions(plugin: CustomCalendarPlugin): ActionDefMap {
 			description: "List all calendar bundles configured in the plugin.",
 			output: z.array(PrismaCalendarInfoSchema),
 			handler: () => listCalendars(plugin),
+		}),
+		normalizePropertyOrder: defineAction({
+			description:
+				"Rewrite every event file whose Prisma properties are out of the configured order, across all calendars, with no confirmation window. dryRun=true only lists them. Returns the deviating filePaths and the updated/failed counts.",
+			input: PrismaNormalizePropertyOrderInputSchema.optional(),
+			output: PrismaNormalizePropertyOrderResultSchema,
+			handler: async (input) => await normalizePropertyOrder(plugin, input?.dryRun ?? false),
 		}),
 
 		// ── Statistics ───────────────────────────────────────

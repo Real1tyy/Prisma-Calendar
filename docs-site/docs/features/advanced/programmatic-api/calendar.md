@@ -62,3 +62,29 @@ Forces a full re-index of the calendar. Clears all caches and rebuilds from disk
 ```javascript
 window.PrismaCalendar.refreshCalendar();
 ```
+
+## `normalizePropertyOrder(input?)`
+
+Does what the **Normalize property order** command does, without its confirmation window: every event file, in every calendar, whose Prisma properties are out of the configured order is rewritten into that order. Only Prisma's own properties move — your other keys keep their values and their order relative to each other. Run it on one device and let sync carry the result to the others.
+
+**Input:**
+
+| Property | Type    | Required | Description                                                    |
+| -------- | ------- | -------- | -------------------------------------------------------------- |
+| `dryRun` | boolean | no       | List the files that would change without writing. Default: `false` |
+
+**Returns:**
+
+| Property    | Type     | Description                                         |
+| ----------- | -------- | --------------------------------------------------- |
+| `filePaths` | string[] | Files whose property order differs from the setting |
+| `updated`   | number   | Files rewritten (always `0` on a dry run)           |
+| `failed`    | number   | Files that could not be rewritten (details in the console) |
+
+**Example:**
+
+```javascript
+const preview = await window.PrismaCalendar.normalizePropertyOrder({ dryRun: true });
+console.log(`${preview.filePaths.length} file(s) out of order`);
+if (preview.filePaths.length > 0) await window.PrismaCalendar.normalizePropertyOrder();
+```

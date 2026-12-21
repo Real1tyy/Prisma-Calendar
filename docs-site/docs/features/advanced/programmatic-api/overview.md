@@ -115,7 +115,7 @@ obsidian://prisma-calendar?call=getStatistics&date=2026-02-24&interval=week&mode
 
 ### Available URL actions
 
-The following actions are URL-accessible: `openCreateEventModal`, `openEditActiveNoteModal`, `createUntrackedEvent`, `createEvent`, `editEvent`, `deleteEvent`, `convertFileToEvent`, `addZettelIdToActiveNote`, `duplicateCurrentEvent`, `navigateToDate`, `markAsDone`, `markAsUndone`, `toggleSkip`, `cloneEvent`, `moveEvent`, `refreshCalendar`, `getStatistics`, `exportCalendarICS`, `importCalendarICS`, and `aiQuery`. The parameters match the corresponding JavaScript API — see the method documentation in each sub-page.
+The following actions are URL-accessible: `openCreateEventModal`, `openEditActiveNoteModal`, `createUntrackedEvent`, `createEvent`, `editEvent`, `deleteEvent`, `convertFileToEvent`, `addZettelIdToActiveNote`, `duplicateCurrentEvent`, `navigateToDate`, `markAsDone`, `markAsUndone`, `toggleSkip`, `cloneEvent`, `moveEvent`, `refreshCalendar`, `getStatistics`, `exportCalendarICS`, `importCalendarICS`, `normalizePropertyOrder`, and `aiQuery`. The parameters match the corresponding JavaScript API — see the method documentation in each sub-page.
 
 Read operations (`getEvents`, `getAllEvents`, `getEventByPath`, etc.), settings operations (`getSettings`, `updateSettings`), and batch operations are window-API-only since they return data or accept complex objects that don't serialize well to URL query params.
 
@@ -126,7 +126,7 @@ Read operations (`getEvents`, `getAllEvents`, `getEventByPath`, etc.), settings 
 - [Modals](./modals.md) — Open create/edit modals and navigate
 - [Status & Lifecycle](./status.md) — Mark done/undone, skip, clone, move
 - [Batch Operations](./batch.md) — Bulk status changes and deletions
-- [Calendar](./calendar.md) — Calendar metadata and refresh
+- [Calendar](./calendar.md) — Calendar metadata, refresh and property-order normalizing
 - [Import & Export](./import-export.md) — Export and import `.ics` files without a window
 - [Statistics](./statistics.md) — Time breakdowns and analytics
 - [Settings](./settings.md) — Read and update calendar settings

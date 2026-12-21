@@ -172,6 +172,18 @@ export const PrismaImportCalendarICSResultSchema = z.object({
 
 export type PrismaImportCalendarICSResult = z.infer<typeof PrismaImportCalendarICSResultSchema>;
 
+// ─── Maintenance ────────────────────────────────────────────────────
+
+export const PrismaNormalizePropertyOrderInputSchema = z.object({
+	dryRun: z.boolean().optional(),
+});
+
+export const PrismaNormalizePropertyOrderResultSchema = z.object({
+	filePaths: z.array(z.string()),
+	updated: z.number(),
+	failed: z.number(),
+});
+
 // ─── Modal-trigger Inputs ───────────────────────────────────────────
 
 export const PrismaActivateInputSchema = z.object({

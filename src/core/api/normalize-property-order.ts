@@ -74,6 +74,23 @@ export async function applyPropertyOrder(
 }
 
 /**
+ * The scripted normalize: the same detect → rewrite as the confirmation flow below, minus
+ * the windows, for the `normalizePropertyOrder` API action. `dryRun` only reports.
+ */
+export async function normalizePropertyOrder(
+	plugin: CustomCalendarPlugin,
+	dryRun = false
+): Promise<{ filePaths: string[]; updated: number; failed: number }> {
+	const deviations = detectPropertyOrderDeviations(plugin);
+	const filePaths = deviations.map((d) => d.filePath);
+	if (dryRun || deviations.length === 0) return { filePaths, updated: 0, failed: 0 };
+
+	const { updated, failed } = await applyPropertyOrder(plugin.app, deviations);
+	log.info("api", "Normalized property order", { updated, failed });
+	return { filePaths, updated, failed };
+}
+
+/**
  * The user-facing normalize flow (settings button + palette command): detect
  * deviations → show them for confirmation → rewrite with a progress bar → report.
  * Ongoing writes keep files canonical on their own (eventual consistency); this is the

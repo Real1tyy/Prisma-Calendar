@@ -3917,6 +3917,48 @@
 				"path": "/navigate-to-date"
 			}
 		},
+		"normalizePropertyOrder": {
+			"description": "Rewrite every event file whose Prisma properties are out of the configured order, across all calendars, with no confirmation window. dryRun=true only lists them. Returns the deviating filePaths and the updated/failed counts.",
+			"urlAccessible": true,
+			"input": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"additionalProperties": false,
+				"properties": {
+					"dryRun": {
+						"type": "boolean"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"additionalProperties": false,
+				"properties": {
+					"failed": {
+						"type": "number"
+					},
+					"filePaths": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"updated": {
+						"type": "number"
+					}
+				},
+				"required": [
+					"filePaths",
+					"updated",
+					"failed"
+				],
+				"type": "object"
+			},
+			"http": {
+				"method": "POST",
+				"path": "/normalize-property-order"
+			}
+		},
 		"openCreateEventModal": {
 			"description": "Open the modal that creates a new tracked event. Fire-and-forget — does not wait for submission.",
 			"urlAccessible": true,
