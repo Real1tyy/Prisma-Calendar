@@ -204,18 +204,22 @@ To collect phone and desktop logs in your own SigNoz instance:
 
 **Open logs** in the Logging section — or the **Prisma Calendar: Open logs** command, which you can bind to a hotkey — opens the Logs view: a developer's view of what Prisma is doing, newest first. It reads the in-memory log of this session, or a log file from an earlier one. The view stays open while you work, so you can reproduce a problem and watch what the plugin does about it.
 
-Each line shows the local time (hover it for the date), a colored severity badge — **DEBUG**, **INFO**, **WARN**, **ERROR** — the scope, and the message. When the entry carries structured data, it follows the message as one line of JSON, cut off where the row runs out of space; the message itself always gets room first. Click a line to open the full record: timestamp, severity, scope, the whole message, and each piece of data as its own key and value. Warnings and errors are tinted so they stand out while you scroll.
+Each line shows the local time (hover it for the date), a colored severity badge — **DEBUG**, **INFO**, **WARN**, **ERROR** — the scope, and the message. When the entry carries structured data, it follows the message as one line of JSON, cut off where the row runs out of space; the message itself always gets room first. Click a line, or the arrow at its start, to open the full record: timestamp, severity, scope, the whole message, and each piece of data as its own key and value. The record keeps the line's level color, so an opened warning or error still reads as one. **Expand all** above the table opens every shown record at once and becomes **Collapse all** once they are open. Warnings and errors are tinted so they stand out while you scroll.
+
+**Narrowing from a record.** Inside an opened record, click the scope to show only that scope's entries, or the search icon beside a value (a note path, an id, a status code) to search for it. Both set the same filters as the toolbar, so **Reset filters** undoes them.
 
 New entries appear as they happen. Scroll down to read something and the view holds back whatever arrives in the meantime, counting it in a **N new entries** button; press it (or scroll back up) to catch up.
 
 **Narrowing the table.** The controls above the table combine, so each one you add narrows what is left:
 
-- **Levels** — **info**, **warn** and **error** start pressed and **debug** does not, so debug lines stay out of the way until you need them. Press **debug** to show them, or release a level to hide it. With none pressed, every level shows. Each level keeps its color on the chip and on every line.
+- **Levels** — **info**, **warn** and **error** start pressed and **debug** does not, so debug lines stay out of the way until you need them. Press **debug** to show them, or release a level to hide it. With none pressed, every level shows. Each level keeps its color on the chip and on every line, and each chip shows how many loaded entries have that level, whatever the other filters, so you can see whether there are any errors without pressing anything.
 - **Scope** — on the same row, the part of the plugin an entry came from (`indexing`, `recurring`, `sync`, …). Only scopes actually present get a chip. Pick one to keep only its entries, or several to keep entries from any of them.
 - **Search** — matches the message, the scope and the structured data, so a note name, an error code or a property name all find their entries. Matches are highlighted.
 - **From** / **To** — start filled in with the oldest and newest entry's time, in your local clock. Type a narrower time, or drag the two handles of the slider beside them.
 
 The counter reads `247 entries · 12 shown`, so you always know how much the filters are hiding — hidden debug lines included. **Reset filters** clears them all and hides debug again.
+
+**On a phone.** The level, scope and time controls fold behind a **Filters** button next to the search, so the log gets the screen; the button is highlighted while anything beyond the default filters is narrowing the table, and the choice to keep it open is remembered on the device. Each line puts its time, level and scope on top and wraps the message underneath. A narrow side pane on a desktop gets the same wrapped lines.
 
 **Keyboard.** The search box has focus as soon as the view opens, so you can start typing. `Ctrl/Cmd+F` jumps back to it from anywhere in the view. `Ctrl/Cmd+A` selects every shown line, and pressing it again clears the selection.
 
