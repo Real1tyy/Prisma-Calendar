@@ -58,6 +58,10 @@ export interface EditFormDerivedState {
 	titleHadInstanceDate: boolean;
 }
 
+function toDateInput(value: unknown): string | Date | null {
+	return typeof value === "string" || value instanceof Date ? value : null;
+}
+
 export function deriveEditFormState(
 	app: App,
 	bundle: CalendarBundle,
@@ -101,18 +105,16 @@ export function deriveEditFormState(
 	const noteTemporalKind = useNoteFields ? temporalKindOf(originalFrontmatter, settings) : "untracked";
 	const allDay = noteTemporalKind === "untracked" ? (eventData.allDay ?? false) : noteTemporalKind === "allDay";
 	const allDaySpan = useNoteFields ? allDaySpanOf(originalFrontmatter, settings) : null;
-	const startDay = allDaySpan?.start ?? originalFrontmatter[settings.startDayProp];
-	const endDay = allDaySpan ? allDaySpan.end : originalFrontmatter[settings.endDayProp];
+	const startDate = toDateInput(originalFrontmatter[settings.startDateProp]);
+	const endDate = toDateInput(originalFrontmatter[settings.endDateProp]);
+	const startDay = toDateInput(allDaySpan?.start ?? originalFrontmatter[settings.startDayProp]);
+	const endDay = toDateInput(allDaySpan ? allDaySpan.end : originalFrontmatter[settings.endDayProp]);
 	const temporalFields = useNoteFields
 		? {
-				startDate: originalFrontmatter[settings.startDateProp]
-					? formatDateTimeForInput(String(originalFrontmatter[settings.startDateProp]))
-					: "",
-				endDate: originalFrontmatter[settings.endDateProp]
-					? formatDateTimeForInput(String(originalFrontmatter[settings.endDateProp]))
-					: "",
-				startDay: startDay ? formatDateOnly(String(startDay)) : "",
-				endDay: endDay ? formatDateOnly(String(endDay)) : "",
+				startDate: startDate ? formatDateTimeForInput(startDate) : "",
+				endDate: endDate ? formatDateTimeForInput(endDate) : "",
+				startDay: startDay ? formatDateOnly(startDay) : "",
+				endDay: endDay ? formatDateOnly(endDay) : "",
 			}
 		: toTemporalFormFields(eventData);
 	const baselineState: EventFormState = {
