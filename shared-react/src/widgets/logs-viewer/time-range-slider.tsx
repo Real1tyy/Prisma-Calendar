@@ -1,7 +1,7 @@
 import { memo, useCallback } from "react";
 
 import type { ScopedTheme } from "../../contexts/theme-context";
-import { testIdAttr } from "../../utils/test-id";
+import { DualRangeSlider } from "../../primitives/controls/dual-range-slider";
 import type { LogTimeBounds } from "./filters";
 
 /** Positions across the range. Fine enough to separate entries a few milliseconds apart in a short session. */
@@ -37,39 +37,27 @@ export const TimeRangeSlider = memo(function TimeRangeSlider({
 	const startStep = toStep(Math.max(start, bounds.min), bounds);
 	const endStep = toStep(Math.min(end, bounds.max), bounds);
 
-	const moveStart = useCallback(
-		(step: number) => onChange(toTs(Math.min(step, endStep), bounds), toTs(endStep, bounds)),
-		[onChange, endStep, bounds]
-	);
-	const moveEnd = useCallback(
-		(step: number) => onChange(toTs(startStep, bounds), toTs(Math.max(step, startStep), bounds)),
-		[onChange, startStep, bounds]
+	const handleChange = useCallback(
+		(nextStartStep: number, nextEndStep: number) => {
+			onChange(toTs(nextStartStep, bounds), toTs(nextEndStep, bounds));
+		},
+		[onChange, bounds]
 	);
 
 	return (
-		<div className={cls("range")} {...testIdAttr(tid("range"))}>
-			<div
-				className={cls("range-fill")}
-				style={{ left: `${(startStep / STEPS) * 100}%`, right: `${100 - (endStep / STEPS) * 100}%` }}
-			/>
-			<input
-				type="range"
-				min={0}
-				max={STEPS}
-				value={startStep}
-				aria-label="Oldest entry shown"
-				onChange={(event) => moveStart(Number(event.target.value))}
-				{...testIdAttr(tid("range-start"))}
-			/>
-			<input
-				type="range"
-				min={0}
-				max={STEPS}
-				value={endStep}
-				aria-label="Newest entry shown"
-				onChange={(event) => moveEnd(Number(event.target.value))}
-				{...testIdAttr(tid("range-end"))}
-			/>
-		</div>
+		<DualRangeSlider
+			min={0}
+			max={STEPS}
+			start={startStep}
+			end={endStep}
+			onChange={handleChange}
+			startAriaLabel="Oldest entry shown"
+			endAriaLabel="Newest entry shown"
+			className={cls("range")}
+			fillClassName={cls("range-fill")}
+			testId={tid("range")}
+			startTestId={tid("range-start")}
+			endTestId={tid("range-end")}
+		/>
 	);
 });

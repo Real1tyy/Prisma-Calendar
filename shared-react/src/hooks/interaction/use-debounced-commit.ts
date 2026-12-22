@@ -91,6 +91,15 @@ export function useDebouncedCommit<T>({
 
 	const setDraft = useCallback(
 		(next: T) => {
+			if (debounceMs <= 0) {
+				clearTimer();
+				pendingRef.current = false;
+				pendingCommitRef.current = null;
+				pendingValueRef.current = next;
+				setDraftState(next);
+				onCommitRef.current(next);
+				return;
+			}
 			setDraftState(next);
 			pendingValueRef.current = next;
 			pendingRef.current = true;

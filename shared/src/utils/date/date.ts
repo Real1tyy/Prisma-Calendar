@@ -91,6 +91,36 @@ export function parseDateInputValue(value: string): Date | null {
 	return date;
 }
 
+const MS_PER_CALENDAR_DAY = 86_400_000;
+
+/** Maps a `YYYY-MM-DD` local calendar date to an integer UTC day index (DST-safe). */
+export function calendarDayIndex(value: string): number | null {
+	const parsed = parseDateInputValue(value);
+	if (!parsed) return null;
+	return Math.floor(Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()) / MS_PER_CALENDAR_DAY);
+}
+
+/** Inverse of `calendarDayIndex`: integer UTC day index → `YYYY-MM-DD`. */
+export function fromCalendarDayIndex(dayIndex: number): string {
+	const utc = new Date(Math.trunc(dayIndex) * MS_PER_CALENDAR_DAY);
+	return formatDateInputValue(new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate()));
+}
+
+/** Adds `deltaDays` whole calendar days to a `YYYY-MM-DD` string without DST drift. */
+export function addCalendarDays(value: string, deltaDays: number): string | null {
+	const index = calendarDayIndex(value);
+	if (index === null) return null;
+	return fromCalendarDayIndex(index + Math.trunc(deltaDays));
+}
+
+/** Inclusive day span (`start === end` → `1`) between two `YYYY-MM-DD` dates, or `null` when invalid. */
+export function countInclusiveCalendarDays(startDate: string, endDate: string): number | null {
+	const start = calendarDayIndex(startDate);
+	const end = calendarDayIndex(endDate);
+	if (start === null || end === null) return null;
+	return end - start + 1;
+}
+
 /**
  * Converts input value to ISO string, handling edge cases where
  * browser datetime-local inputs behave differently across platforms.

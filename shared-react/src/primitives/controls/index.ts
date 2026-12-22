@@ -1,7 +1,9 @@
 export { ColorInput } from "./color-input";
 export { DateInput } from "./date-input";
+export { DateRangePicker, type DateRangeBounds, type DateRangePickerProps } from "./date-range-picker";
 export { DatetimeLocalInput } from "./datetime-local-input";
 export { Dropdown } from "./dropdown";
+export { DualRangeSlider, type DualRangeSliderProps } from "./dual-range-slider";
 export { NumberInput } from "./number-input";
 export { Slider } from "./slider";
 export { TextInput } from "./text-input";
