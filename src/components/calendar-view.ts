@@ -29,18 +29,13 @@ import { BehaviorSubject } from "rxjs";
 import { z } from "zod";
 
 import {
-	addCls,
 	CATEGORY_HIGHLIGHT_DURATION_MS,
 	CLICK_THRESHOLD_MS,
 	cls,
 	CSS_PREFIX,
 	DOUBLE_TAP_DELAY_MS,
-	DRAG_EDGE_THRESHOLD_PX,
-	DRAG_VERTICAL_SCROLL_DELAY_MS,
-	DRAG_VERTICAL_SCROLL_SPEED_PX,
 	EVENT_HIGHLIGHT_DURATION_MS,
 	INITIAL_SIZE_UPDATE_DELAY_MS,
-	removeCls,
 	RESTORATION_DELAY_MS,
 	toggleCls,
 	TRACKED_END_SYNC_MS,
@@ -91,16 +86,6 @@ import {
 	focusCalendarOnActivation,
 	shouldCalendarTakeFocus,
 } from "../utils/calendar/calendar-focus";
-import {
-	buildStickyAllDayDropDates,
-	edgeScrollDirection,
-	findStickyAllDayTargetDate,
-	resolveVerticalEdgeScrollDirection,
-	shouldPageOnDrag,
-	visibleGridBand,
-	type EdgeScrollDirection,
-	type VerticalEdgeScrollDirection,
-} from "../utils/calendar/edge-scroll";
 import { getCalendarRenderingKey } from "../utils/calendar/settings";
 import {
 	batchSelectLabel,
@@ -156,6 +141,7 @@ import { showEventPreviewModal, showIntervalEventsModal, type PreviewEventData }
 import { PrerequisiteSelectionManager } from "./prerequisite-selection-manager";
 import { createStickyBanner, type StickyBannerHandle } from "./sticky-banner";
 import { mountExpressionFilter, mountSearchFilter, type ToolbarFilterHandle } from "./toolbar-filter-mount";
+import { DragEdgeScrollController } from "./views/drag-edge-scroll";
 import { EventFeed } from "./views/event-feed";
 import { mountEventLoadProgress } from "./views/event-load-progress-mount";
 import { buildEventOverlapRule, type FindCalendarEvent } from "./views/event-overlap-rule";
@@ -167,12 +153,6 @@ import {
 	type DragGuards,
 } from "./views/shared-calendar-options";
 import { installStableDayRows } from "./views/stable-day-rows";
-
-// The section's <tr> scrolls offscreen; its sticky <td> carries this visible body.
-const ALL_DAY_DROP_ZONE = ".fc-timegrid .fc-daygrid-body";
-
-/** What pins over the top of the time grid while it scrolls (toolbar, day headers, all-day row). */
-const STICKY_GRID_COVERS = `.fc-header-toolbar, .fc-scrollgrid-section-header, ${ALL_DAY_DROP_ZONE}`;
 
 export class CalendarComponent extends MountableComponent(Component, "prisma") implements CalendarHost {
 	calendar: Calendar | null = null;
@@ -200,20 +180,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private filteredEventsCount = 0;
 	private skippedEventsCount = 0;
 	private selectedEventsCount = 0;
-	private dragEdgeScrollListener: ((e: PointerEvent | TouchEvent) => void) | null = null;
-	private dragTouchTarget: EventTarget | null = null;
-	private dragEdgeScrollTimeout: number | null = null;
-	private lastEdgeScrollTime = 0;
-	private edgeBand: EdgeScrollDirection = null;
-	private edgeBandEnteredAt = 0;
-	private dragVerticalScroller: HTMLElement | null = null;
-	private dragVerticalScrollDir: VerticalEdgeScrollDirection = null;
-	private dragVerticalBandEnteredAt = 0;
-	private dragVerticalScrollFrame: number | null = null;
-	private dragInitialScrollTop = 0;
-	private dragStickyAllDayTargetDate: string | null = null;
-	private dragStickyAllDayCellEl: HTMLElement | null = null;
-	private handledStickyAllDayDrop = false;
+	private readonly dragEdgeScroll: DragEdgeScrollController;
 	private refreshRafId: number | null = null;
 	private lastMobileTapTime = 0;
 	private get navigationHistory() {
@@ -281,6 +248,14 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.eventContextMenu = new EventContextMenu(this.app, bundle, this);
 		this.colorEvaluator = new ColorEvaluator(bundle.settingsStore.settings$);
 		this.iconEvaluator = new IconEvaluator(bundle.settingsStore.settings$);
+		this.dragEdgeScroll = new DragEdgeScrollController({
+			getContainer: () => this.container,
+			hostEl,
+			calendarId: bundle.calendarId,
+			getCalendar: () => this.calendar,
+			getScrollDelayMs: () => this.bundle.settingsStore.currentSettings.dragEdgeScrollDelayMs,
+			onStickyAllDayDrop: ({ event, newDateTime }) => void this.handleStickyAllDayDrop(event, newDateTime),
+		});
 	}
 
 	override async mount(): Promise<void> {
@@ -392,7 +367,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.stopUpcomingEventCheck();
 		this.dragGuards?.dispose();
 		this.dragGuards = null;
-		this.cleanupDragEdgeScrolling();
+		this.dragEdgeScroll.stop();
 		this.unmountZoomControl();
 		this.searchFilter?.destroy();
 		this.searchFilter = null;
@@ -547,8 +522,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			eventDragStart: (info) => {
 				this.eventContextMenu.hide();
 				this.dragNavigatedInterval = false;
-				this.handledStickyAllDayDrop = false;
-				this.setupDragEdgeScrolling(info.jsEvent.target);
+				this.dragEdgeScroll.start(info.jsEvent.target);
 				const filePath = info.event.extendedProps["filePath"] as unknown;
 				const filePathString = typeof filePath === "string" ? filePath : "";
 				this.isDraggingCalendarEvent = isFileBackedEvent(info.event) && filePathString.length > 0;
@@ -556,23 +530,14 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			},
 
 			eventDragStop: (info) => {
-				const stickyTargetDate = this.dragStickyAllDayTargetDate;
-				this.cleanupDragEdgeScrolling();
+				this.dragEdgeScroll.stop(info.event);
 				this.isDraggingCalendarEvent = false;
 				this.draggingCalendarEventFilePath = null;
-				if (stickyTargetDate) {
-					this.handledStickyAllDayDrop = true;
-					queueMicrotask(() => {
-						this.handledStickyAllDayDrop = false;
-					});
-					void this.handleStickyAllDayDrop(info.event, stickyTargetDate);
-				}
 			},
 
 			eventDrop: (info) => {
-				this.cleanupDragEdgeScrolling();
-				if (this.handledStickyAllDayDrop) {
-					this.handledStickyAllDayDrop = false;
+				this.dragEdgeScroll.stop();
+				if (this.dragEdgeScroll.consumeHandledStickyDrop()) {
 					info.revert();
 					return;
 				}
@@ -631,7 +596,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				const n = this.cachedNow;
 				this.cachedTodayStart = new Date(n.getFullYear(), n.getMonth(), n.getDate());
 
-				if (this.dragEdgeScrollListener) {
+				if (this.dragEdgeScroll.isActive()) {
 					this.dragNavigatedInterval = true;
 				}
 
@@ -2429,223 +2394,14 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		}
 	}
 
-	private setupDragEdgeScrolling(touchTarget: EventTarget | null): void {
-		if (!this.calendar) return;
-
-		const viewType = this.calendar.view.type;
-		if (viewType === "dayGridMonth" || viewType === "listWeek" || viewType === "multiMonthYear") {
-			return;
-		}
-
-		const EDGE_THRESHOLD = DRAG_EDGE_THRESHOLD_PX;
-		const scrollDelay = this.bundle.settingsStore.currentSettings.dragEdgeScrollDelayMs;
-
-		this.pinAllDaySectionForDrag();
-
-		// The time grid's scrollable element only exists, and only overflows, when
-		// the view is zoomed in enough that the day doesn't fit. When it does, a
-		// pointer resting near the top/bottom edge scrolls it slowly so the drop
-		// can land on an off-screen time.
-		this.dragVerticalScroller = this.findVerticalScroller();
-		this.dragInitialScrollTop = this.dragVerticalScroller?.scrollTop ?? 0;
-
-		// FullCalendar can detach the original touch target while rendering its
-		// drag mirror. Its touchmove events then never reach document, so retain
-		// the target just as FullCalendar does for its own touch tracking.
-		this.dragEdgeScrollListener = (e: PointerEvent | TouchEvent) => {
-			if (!this.calendar) return;
-			const point = "touches" in e ? e.touches.item(0) : e;
-			if (!point) return;
-
-			if (this.dragVerticalScroller) {
-				const covers = [...this.container.querySelectorAll(STICKY_GRID_COVERS)].map(
-					(el) => el.getBoundingClientRect().bottom
-				);
-				const band = visibleGridBand(this.dragVerticalScroller.getBoundingClientRect(), covers);
-				const allDaySection = this.container.querySelector<HTMLElement>(ALL_DAY_DROP_ZONE);
-				const allDayRect = allDaySection?.getBoundingClientRect() ?? null;
-				const nextDir = resolveVerticalEdgeScrollDirection(point.clientY, band, EDGE_THRESHOLD, allDayRect);
-				if (nextDir !== this.dragVerticalScrollDir) {
-					this.dragVerticalScrollDir = nextDir;
-					this.dragVerticalBandEnteredAt = nextDir ? Date.now() : 0;
-				}
-				if (this.dragVerticalScrollDir) this.ensureVerticalScrollLoop();
-
-				// When scrollTop changed since pointerdown, FullCalendar's OffsetTracker
-				// shifts the sticky all-day row's hitbox out of sync. Track and highlight
-				// the actual sticky all-day cell under the pointer so drop still works.
-				if (allDaySection && this.dragVerticalScroller.scrollTop !== this.dragInitialScrollTop) {
-					this.updateStickyAllDayDropTarget(point.clientX, point.clientY, allDaySection, allDayRect);
-				} else {
-					this.clearStickyAllDayDropTarget();
-				}
-			}
-
-			const now = Date.now();
-			const calendarRect = this.container.getBoundingClientRect();
-			const direction = edgeScrollDirection(point.clientX, calendarRect, EDGE_THRESHOLD);
-			if (direction !== this.edgeBand) {
-				this.edgeBand = direction;
-				this.edgeBandEnteredAt = now;
-			}
-			const panel = findUntrackedSidebarPanel(this.container.ownerDocument, this.bundle.calendarId);
-			const page = shouldPageOnDrag({
-				direction,
-				now,
-				bandEnteredAt: this.edgeBandEnteredAt,
-				lastPagedAt: this.lastEdgeScrollTime,
-				delayMs: scrollDelay,
-				calendarRect,
-				panelRect: panel?.getBoundingClientRect() ?? null,
-				overPanel: isPointInsideVisibleElement(point.clientX, point.clientY, panel),
-			});
-			if (!page || !direction) return;
-
-			this.lastEdgeScrollTime = now;
-			if (direction === "prev") {
-				this.calendar.prev();
-			} else {
-				this.calendar.next();
-			}
-		};
-
-		activeDocument.addEventListener("pointermove", this.dragEdgeScrollListener);
-		this.dragTouchTarget = touchTarget ?? activeDocument;
-		this.dragTouchTarget.addEventListener("touchmove", this.dragEdgeScrollListener as EventListener, { passive: true });
-	}
-
-	/**
-	 * Freeze the all-day section at its current rendered height for the life of
-	 * the drag. FullCalendar snapshots its hit geometry once at pointerdown
-	 * (`OffsetTracker.origRect` in `prepareHits`) and never refreshes it, so
-	 * when a mid-drag `prev()`/`next()` renders a week whose all-day count
-	 * differs, the strip would grow/shrink and shift the timed grid under the
-	 * stale geometry — drops land hours off the cursor or revert. Pinning the
-	 * strip keeps the timed grid's vertical origin invariant across the
-	 * navigation; resting layout is untouched. The height rides a CSS var so
-	 * the clamp survives FC's in-place re-render (our container persists even
-	 * when FC reconciles the section's children).
-	 * See spec-fix-cross-week-drag-cursor-offset.
-	 */
-	private pinAllDaySectionForDrag(): void {
-		const allDayScroller = this.container.querySelector<HTMLElement>(
-			".fc-timegrid .fc-scrollgrid-section-body:first-of-type .fc-scroller"
-		);
-		if (!allDayScroller) return;
-		this.container.style.setProperty(
-			"--prisma-drag-allday-height",
-			`${allDayScroller.getBoundingClientRect().height}px`
-		);
-		addCls(this.container, "drag-allday-pinned");
-	}
-
-	private unpinAllDaySectionForDrag(): void {
-		removeCls(this.container, "drag-allday-pinned");
-		this.container.style.removeProperty("--prisma-drag-allday-height");
-	}
-
-	/**
-	 * The element whose `scrollTop` moves the time grid vertically. The calendar
-	 * runs `height: "auto"`, so FullCalendar has no internal scroller — the outer
-	 * `.prisma-tab-content` (Obsidian's `.view-content` as fallback) is the sole
-	 * scroll container, same element `refreshEvents`/zoom restore drive. Returns
-	 * `null` when it doesn't overflow (the day fits, so nothing to scroll).
-	 */
-	private findVerticalScroller(): HTMLElement | null {
-		const scroller =
-			this.hostEl.querySelector<HTMLElement>(".prisma-tab-content") ??
-			this.hostEl.querySelector<HTMLElement>(".view-content");
-		if (!scroller || scroller.scrollHeight <= scroller.clientHeight) return null;
-		return scroller;
-	}
-
-	/**
-	 * Drive a per-frame `scrollTop` nudge while the pointer rests in a vertical
-	 * edge band. Self-terminates the moment the direction clears (pointer left the
-	 * band) so a still pointer in the band keeps scrolling, and a centred one stops.
-	 */
-	private ensureVerticalScrollLoop(): void {
-		if (this.dragVerticalScrollFrame !== null) return;
-		const step = () => {
-			const dir = this.dragVerticalScrollDir;
-			const scroller = this.dragVerticalScroller;
-			if (!dir || !scroller) {
-				this.dragVerticalScrollFrame = null;
-				return;
-			}
-			if (Date.now() - this.dragVerticalBandEnteredAt >= DRAG_VERTICAL_SCROLL_DELAY_MS) {
-				scroller.scrollTop += dir === "up" ? -DRAG_VERTICAL_SCROLL_SPEED_PX : DRAG_VERTICAL_SCROLL_SPEED_PX;
-			}
-			this.dragVerticalScrollFrame = window.requestAnimationFrame(step);
-		};
-		this.dragVerticalScrollFrame = window.requestAnimationFrame(step);
-	}
-
 	private isEventInteractionActive(): boolean {
 		return (this.dragGuards?.isActive() ?? false) || this.isDraggingCalendarEvent;
 	}
 
-	private cleanupDragEdgeScrolling(): void {
-		this.unpinAllDaySectionForDrag();
-		this.clearStickyAllDayDropTarget();
-		if (this.dragEdgeScrollListener) {
-			activeDocument.removeEventListener("pointermove", this.dragEdgeScrollListener);
-			this.dragTouchTarget?.removeEventListener("touchmove", this.dragEdgeScrollListener as EventListener);
-			this.dragTouchTarget = null;
-			this.dragEdgeScrollListener = null;
-		}
-		if (this.dragEdgeScrollTimeout) {
-			window.clearTimeout(this.dragEdgeScrollTimeout);
-			this.dragEdgeScrollTimeout = null;
-		}
-		if (this.dragVerticalScrollFrame !== null) {
-			window.cancelAnimationFrame(this.dragVerticalScrollFrame);
-			this.dragVerticalScrollFrame = null;
-		}
-		this.dragVerticalScrollDir = null;
-		this.dragVerticalBandEnteredAt = 0;
-		this.dragVerticalScroller = null;
-		this.dragInitialScrollTop = 0;
-		this.lastEdgeScrollTime = 0;
-		this.edgeBand = null;
-	}
-
-	private updateStickyAllDayDropTarget(
-		clientX: number,
-		clientY: number,
-		allDaySection: HTMLElement,
-		allDayRect: DOMRect | null
-	): void {
-		const dayEls = [...allDaySection.querySelectorAll<HTMLElement>(".fc-day[data-date]")];
-		const cellRects = dayEls.map((el) => {
-			const rect = el.getBoundingClientRect();
-			return { date: el.dataset["date"] ?? "", left: rect.left, right: rect.right };
-		});
-		const targetDate = findStickyAllDayTargetDate(clientX, clientY, allDayRect, cellRects);
-		if (!targetDate) {
-			this.clearStickyAllDayDropTarget();
-			return;
-		}
-		const targetEl = dayEls.find((el) => el.dataset["date"] === targetDate) ?? null;
-		if (this.dragStickyAllDayCellEl && this.dragStickyAllDayCellEl !== targetEl) {
-			removeCls(this.dragStickyAllDayCellEl, "allday-drop-target");
-		}
-		this.dragStickyAllDayTargetDate = targetDate;
-		this.dragStickyAllDayCellEl = targetEl;
-		if (targetEl) {
-			addCls(targetEl, "allday-drop-target");
-		}
-	}
-
-	private clearStickyAllDayDropTarget(): void {
-		if (this.dragStickyAllDayCellEl) {
-			removeCls(this.dragStickyAllDayCellEl, "allday-drop-target");
-			this.dragStickyAllDayCellEl = null;
-		}
-		this.dragStickyAllDayTargetDate = null;
-	}
-
-	private async handleStickyAllDayDrop(event: EventApi, targetDate: string): Promise<void> {
+	private async handleStickyAllDayDrop(
+		event: EventApi,
+		newDateTime: { start: string; end: string | undefined; allDay: true }
+	): Promise<void> {
 		if (isAnyVirtual(getVirtualKind(event))) return;
 		if (this.healIfOrphanEvent(event)) return;
 
@@ -2653,9 +2409,8 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		if (!filePath || typeof filePath !== "string") return;
 
 		try {
-			const newDateTime = buildStickyAllDayDropDates(targetDate, event.start, event.end, event.allDay);
 			const oldDateTime: EventDateTime = {
-				start: event.start ? toLocalISOString(event.start) : targetDate,
+				start: event.start ? toLocalISOString(event.start) : newDateTime.start,
 				end: event.end ? toLocalISOString(event.end) : undefined,
 				allDay: event.allDay || false,
 			};
@@ -2695,7 +2450,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			},
 			isBlocked: () =>
 				this.isEventInteractionActive() ||
-				this.dragEdgeScrollListener !== null ||
+				this.dragEdgeScroll.isActive() ||
 				container.querySelector(".fc-event-dragging, .fc-event-resizing, .fc-highlight") !== null,
 		});
 		this.register(detach);
