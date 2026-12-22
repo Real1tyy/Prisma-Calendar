@@ -9,7 +9,7 @@ New to this? Start with the [Integrations overview](../features/advanced/integra
 - **Export folder**: folder where exported .ics files are saved (default: `Prisma-Exports`)
 - **Default export time range**: time range pre-selected when opening the export modal (`All events`, `Today`, `This week`, `This month`, `Next 7 days`, `Next 30 days`; default: `All events`)
 - **Default export filter preset**: optional preset from Settings → Rules whose expression is pre-filled when opening the export modal (default: `None`)
-- **Export calendar**: export events to an `.ics` file, narrowed by time range, skipped status, and filter expression
+- **Export calendar**: export events to an `.ics` file, narrowed by time range presets, custom earliest/latest dates or day span, skipped status, and filter expression
 - **Import .ics**: import events from an `.ics` file
 
 See the [Integrations](../features/advanced/integrations) documentation for full details.

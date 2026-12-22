@@ -24,7 +24,7 @@ import {
 	DEFAULT_FILE_MENU_EXPLORER_ACTIONS,
 	DEFAULT_FILE_MENU_HEADER_ACTIONS,
 } from "../context-menu-items";
-import { EXPORT_TIME_RANGE_LABELS, ExportTimeRangeSchema } from "../core/integrations/ics-export-range";
+import { EXPORT_TIME_RANGES } from "../core/integrations/ics-export-range";
 import {
 	computeDedicatedUIPropKeys,
 	computeNotificationDedicatedUIPropKeys,
@@ -185,9 +185,10 @@ const GeneralSettingsSchema = z
 		eventPresets: z.array(EventPresetSchema).catch([]),
 		defaultPresetId: z.string().optional(),
 		exportFolder: z.string().catch("Prisma-Exports").describe("Folder where exported .ics files are saved"),
-		defaultExportTimeRange: ExportTimeRangeSchema.catch("all")
+		defaultExportTimeRange: EXPORT_TIME_RANGES.schema
+			.catch("all")
 			.describe("Default time range pre-selected when opening the ICS export modal")
-			.meta({ title: "Default export time range", enumLabels: EXPORT_TIME_RANGE_LABELS }),
+			.meta({ title: "Default export time range" }),
 		defaultExportFilterPreset: z
 			.string()
 			.catch("")

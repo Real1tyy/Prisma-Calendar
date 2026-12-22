@@ -18,6 +18,8 @@ Writes a calendar's events to an `.ics` file in the calendar's export folder (**
 | `timezone`         | string  | no       | IANA timezone for the exported times, e.g. `Europe/Athens`. Default: `UTC`                                         |
 | `excludeSkipped`   | boolean | no       | Leave out skipped events. Default: `true`                                                                          |
 | `timeRange`        | string  | no       | Narrow exported events to `"all"`, `"today"`, `"this-week"`, `"this-month"`, `"next-7-days"`, or `"next-30-days"`. Default: `"all"` |
+| `startDate`        | string  | no       | Inclusive start date (`YYYY-MM-DD`) for custom date-range filtering; overrides `timeRange` when set                |
+| `endDate`          | string  | no       | Inclusive end date (`YYYY-MM-DD`) for custom date-range filtering; overrides `timeRange` when set                  |
 | `filterExpression` | string  | no       | Export only events whose frontmatter matches, using the same [expression syntax](../../organization/filtering.md) as the calendar's filter |
 
 **Returns:**

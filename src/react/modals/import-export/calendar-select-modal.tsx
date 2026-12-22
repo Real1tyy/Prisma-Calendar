@@ -1,6 +1,12 @@
-import { ModalSchemaForm, openReactModal, SchemaForm, useZodForm } from "@real1ty/obsidian-plugins-react";
+import {
+	DateRangePicker,
+	ModalSchemaForm,
+	openReactModal,
+	SchemaForm,
+	useZodForm,
+} from "@real1ty/obsidian-plugins-react";
 import type { App } from "obsidian";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { z } from "zod";
 
@@ -8,34 +14,55 @@ import { EventFilterFormFields, TIMEZONE_LABELS } from "../../../components/sett
 import { cls, tid } from "../../../constants";
 import type { CalendarBundle } from "../../../core/calendar-bundle";
 import {
-	EXPORT_TIME_RANGE_LABELS,
-	ExportTimeRangeSchema,
+	EXPORT_TIME_RANGES,
+	getEventsDateAxisBounds,
+	getPresetInclusiveDateSpan,
 	selectEventsForExport,
 	type ExportOptions,
 	type ExportTimeRange,
 } from "../../../core/integrations/ics-export";
+import type { CalendarEvent } from "../../../types/calendar";
 import type { FilterPreset } from "../../../types/settings";
 import { resolveFilterPresetExpression } from "../../../utils/filters/logic";
 import { filterPresetFieldOverride } from "../filter-preset-field";
+
+const CUSTOM_TIME_RANGE = "custom" as const;
 
 const CalendarSelectSchema = z.object({
 	calendar: z.string().min(1).default("").meta({ title: "Calendar" }),
 	timezone: z.string().min(1).default("UTC").meta({ title: "Timezone" }),
 	excludeSkipped: z.boolean().default(true).meta({ title: "Exclude skipped events" }),
-	timeRange: ExportTimeRangeSchema.default("all")
-		.meta({ title: "Time range", enumLabels: EXPORT_TIME_RANGE_LABELS })
+	timeRange: z
+		.enum([...EXPORT_TIME_RANGES.keys, CUSTOM_TIME_RANGE])
+		.default("all")
+		.meta({ title: "Time range" })
 		.describe("Only export events whose dates overlap this period"),
 	...EventFilterFormFields,
 });
 
 type CalendarSelectValues = z.infer<typeof CalendarSelectSchema>;
 
+export interface CalendarSelectSubmitValues extends Omit<CalendarSelectValues, "timeRange"> {
+	timeRange: ExportTimeRange;
+	startDate?: string | undefined;
+	endDate?: string | undefined;
+}
+
+interface CustomDateRange {
+	startDate: string;
+	endDate: string;
+}
+
 // Stable identity so the preset dropdown's options memo doesn't churn.
 const NO_PRESETS: FilterPreset[] = [];
+const EMPTY_AXIS = { startDate: "", endDate: "" };
+
+const TOP_SECTIONS = [{ fields: ["calendar", "timezone", "excludeSkipped", "timeRange"] }];
+const FILTER_SECTIONS = [{ fields: ["filterPreset", "filterExpression"] }];
 
 export interface CalendarSelectFormProps {
 	calendars: CalendarBundle[];
-	onSubmit: (values: CalendarSelectValues) => void;
+	onSubmit: (values: CalendarSelectSubmitValues) => void;
 	onCancel: () => void;
 }
 
@@ -55,22 +82,49 @@ function resolveCalendarExportDefaults(bundle: CalendarBundle | undefined): {
 	};
 }
 
-function countExportable(
+function filterNonDateEvents(
 	bundle: CalendarBundle,
 	excludeSkipped: boolean,
-	timeRange: ExportTimeRange,
 	filterExpression: string
-): number | Error {
+): CalendarEvent[] | Error {
 	try {
 		return selectEventsForExport(bundle.eventStore.getAllEvents(), {
 			excludeSkipped,
-			timeRange,
+			timeRange: "all",
+			filterExpression,
+		});
+	} catch (error) {
+		return error instanceof Error ? error : new Error(String(error));
+	}
+}
+
+function countExportable(
+	bundle: CalendarBundle,
+	excludeSkipped: boolean,
+	timeRange: CalendarSelectValues["timeRange"],
+	customRange: CustomDateRange | null,
+	filterExpression: string
+): number | Error {
+	try {
+		const isCustom = timeRange === CUSTOM_TIME_RANGE && customRange !== null;
+		return selectEventsForExport(bundle.eventStore.getAllEvents(), {
+			excludeSkipped,
 			firstDayOfWeek: bundle.settingsStore.currentSettings.firstDayOfWeek,
 			filterExpression,
+			...(isCustom
+				? { startDate: customRange.startDate, endDate: customRange.endDate }
+				: { timeRange: timeRange === CUSTOM_TIME_RANGE ? "all" : timeRange }),
 		}).length;
 	} catch (error) {
 		return error instanceof Error ? error : new Error(String(error));
 	}
+}
+
+function formatRangeSummary(selectedCount: number | Error | undefined, totalMatching: number | null): string {
+	if (selectedCount instanceof Error || totalMatching === null) return "Invalid filter";
+	const count = selectedCount ?? 0;
+	if (count === totalMatching) return `${count} ${count === 1 ? "event" : "events"}`;
+	return `${count} of ${totalMatching} events`;
 }
 
 export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSelectFormProps) {
@@ -85,10 +139,18 @@ export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSe
 		},
 	});
 
+	const [customRange, setCustomRange] = useState<CustomDateRange | null>(null);
+
 	const [calendarId, excludeSkipped, timeRange, filterExpression] = useWatch({
 		control: form.control,
 		name: ["calendar", "excludeSkipped", "timeRange", "filterExpression"],
 	});
+
+	useEffect(() => {
+		if (timeRange !== CUSTOM_TIME_RANGE && customRange !== null) {
+			setCustomRange(null);
+		}
+	}, [timeRange, customRange]);
 
 	const prevCalendarIdRef = useRef(calendarId);
 	useEffect(() => {
@@ -99,6 +161,7 @@ export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSe
 		const { dirtyFields } = form.formState;
 		if (!dirtyFields.timeRange) {
 			form.resetField("timeRange", { defaultValue: nextDefaults.timeRange });
+			setCustomRange(null);
 		}
 		if (!dirtyFields.filterExpression && !dirtyFields.filterPreset) {
 			form.resetField("filterPreset", { defaultValue: nextDefaults.filterPreset });
@@ -108,11 +171,45 @@ export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSe
 
 	const selectedBundle = calendars.find((b) => b.calendarId === calendarId);
 	const filterPresets = selectedBundle?.settingsStore.currentSettings.filterPresets ?? NO_PRESETS;
+	const firstDayOfWeek = selectedBundle?.settingsStore.currentSettings.firstDayOfWeek ?? 1;
+
+	const nonDateFiltered = useMemo(
+		() => (selectedBundle ? filterNonDateEvents(selectedBundle, excludeSkipped, filterExpression) : []),
+		[selectedBundle, excludeSkipped, filterExpression]
+	);
+
+	const axisBounds = useMemo(
+		() => (nonDateFiltered instanceof Error ? null : getEventsDateAxisBounds(nonDateFiltered)),
+		[nonDateFiltered]
+	);
+
+	const activeDateRange = useMemo(() => {
+		if (timeRange === CUSTOM_TIME_RANGE && customRange) return customRange;
+		if (timeRange !== CUSTOM_TIME_RANGE && timeRange !== "all") {
+			return getPresetInclusiveDateSpan(timeRange, new Date(), firstDayOfWeek) ?? EMPTY_AXIS;
+		}
+		return axisBounds ? { startDate: axisBounds.minDate, endDate: axisBounds.maxDate } : EMPTY_AXIS;
+	}, [timeRange, customRange, firstDayOfWeek, axisBounds]);
+
+	const handleDateRangeChange = useCallback(
+		(startDate: string, endDate: string) => {
+			setCustomRange({ startDate, endDate });
+			if (timeRange !== CUSTOM_TIME_RANGE) {
+				form.setValue("timeRange", CUSTOM_TIME_RANGE, { shouldDirty: true });
+			}
+		},
+		[form, timeRange]
+	);
 
 	const counts = useMemo(
 		() =>
-			new Map(calendars.map((b) => [b.calendarId, countExportable(b, excludeSkipped, timeRange, filterExpression)])),
-		[calendars, excludeSkipped, timeRange, filterExpression]
+			new Map(
+				calendars.map((b) => [
+					b.calendarId,
+					countExportable(b, excludeSkipped, timeRange, customRange, filterExpression),
+				])
+			),
+		[calendars, excludeSkipped, timeRange, customRange, filterExpression]
 	);
 
 	const calendarOptions = useMemo(
@@ -127,29 +224,79 @@ export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSe
 		[calendars, counts]
 	);
 
+	const timeRangeOptions = useMemo<Record<string, string>>(
+		() =>
+			timeRange === CUSTOM_TIME_RANGE
+				? { ...EXPORT_TIME_RANGES.labels, [CUSTOM_TIME_RANGE]: "Custom range" }
+				: EXPORT_TIME_RANGES.labels,
+		[timeRange]
+	);
+
 	const selectedCount = counts.get(calendarId);
 	const filterError = selectedCount instanceof Error ? selectedCount.message : null;
+	const totalMatching = nonDateFiltered instanceof Error ? null : nonDateFiltered.length;
+	const dateSummary = formatRangeSummary(selectedCount, totalMatching);
+	const datePickerDisabled = filterError !== null || (timeRange === "all" && axisBounds === null);
+
+	const handleFormSubmit = useCallback(
+		(values: CalendarSelectValues) => {
+			const isCustom = values.timeRange === CUSTOM_TIME_RANGE && customRange !== null;
+			onSubmit({
+				calendar: values.calendar,
+				timezone: values.timezone,
+				excludeSkipped: values.excludeSkipped,
+				filterPreset: values.filterPreset,
+				filterExpression: values.filterExpression,
+				timeRange: values.timeRange === CUSTOM_TIME_RANGE ? "all" : values.timeRange,
+				...(isCustom ? { startDate: customRange.startDate, endDate: customRange.endDate } : {}),
+			});
+		},
+		[customRange, onSubmit]
+	);
 
 	return (
 		<ModalSchemaForm
 			form={form}
-			onSubmit={onSubmit}
+			onSubmit={handleFormSubmit}
 			onCancel={onCancel}
 			submitLabel="Export"
 			submitDisabled={filterError !== null}
 			submitTestId={tid("ics-export-submit")}
 			cancelTestId={tid("ics-export-cancel")}
 		>
-			<SchemaForm
-				form={form}
-				schema={CalendarSelectSchema}
-				fieldOverrides={{
-					calendar: { options: calendarOptions },
-					timezone: { options: TIMEZONE_LABELS },
-					filterPreset: filterPresetFieldOverride(filterPresets, tid("ics-export-control-filterPreset")),
-				}}
-				testIdPrefix={tid("ics-export-")}
-			/>
+			<div className={cls("ics-export-form")}>
+				<SchemaForm
+					form={form}
+					schema={CalendarSelectSchema}
+					sections={TOP_SECTIONS}
+					fieldOverrides={{
+						calendar: { options: calendarOptions },
+						timezone: { options: TIMEZONE_LABELS },
+						timeRange: { options: timeRangeOptions },
+					}}
+					testIdPrefix={tid("ics-export-")}
+				/>
+				<div className={cls("ics-export-date-range")} data-testid={tid("ics-export-date-range")}>
+					<DateRangePicker
+						startDate={activeDateRange.startDate}
+						endDate={activeDateRange.endDate}
+						axisBounds={axisBounds}
+						disabled={datePickerDisabled}
+						summary={dateSummary}
+						testIdPrefix={tid("ics-export-date-")}
+						onChange={handleDateRangeChange}
+					/>
+				</div>
+				<SchemaForm
+					form={form}
+					schema={CalendarSelectSchema}
+					sections={FILTER_SECTIONS}
+					fieldOverrides={{
+						filterPreset: filterPresetFieldOverride(filterPresets, tid("ics-export-control-filterPreset")),
+					}}
+					testIdPrefix={tid("ics-export-")}
+				/>
+			</div>
 			{filterError && (
 				<p className={cls("ics-import-error")} data-testid={tid("ics-export-filter-error")}>
 					{filterError}
@@ -175,6 +322,8 @@ export function openCalendarSelectModal(app: App, calendars: CalendarBundle[]): 
 						timezone: values.timezone,
 						excludeSkipped: values.excludeSkipped,
 						timeRange: values.timeRange,
+						...(values.startDate !== undefined ? { startDate: values.startDate } : {}),
+						...(values.endDate !== undefined ? { endDate: values.endDate } : {}),
 						filterExpression: values.filterExpression,
 					});
 				}}

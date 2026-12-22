@@ -6951,6 +6951,34 @@ body .modal.prisma-weekly-stats-modal {
   margin: 0;
 }
 
+.prisma-ics-export-form {
+  display: flex;
+  flex-direction: column;
+}
+.prisma-ics-export-date-range {
+  margin: 0.5rem 0 0.75rem;
+}
+
+@media (width > 600px) {
+  .prisma-ics-export-form .setting-item-control input[type=text] {
+    min-width: 220px;
+  }
+}
+@media (width <= 600px) {
+  .prisma-ics-export-form .setting-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .prisma-ics-export-form .setting-item-control {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .prisma-ics-export-form .setting-item-control input,
+  .prisma-ics-export-form .setting-item-control select {
+    width: 100%;
+  }
+}
 .prisma-caldav-accounts-container {
   margin: 1rem 0;
   display: flex;

@@ -66,6 +66,7 @@ Follow the dedicated step-by-step [Connect Google Calendar](./integrations/googl
    - **Timezone**: Select timezone for exported events
    - **Exclude skipped events**: Toggle to include/exclude [skipped events](../events/event-skipping)
    - **Time range**: Limit exported events to **All events**, **Today**, **This week** (aligned to the calendar's first day of week), **This month**, **Next 7 days**, or **Next 30 days**
+   - **Earliest / Latest / Days & range slider**: Displays the active date bounds and matching event count reactively as you change presets, skipped filtering, or frontmatter expressions. Drag either knob, pick an **Earliest** or **Latest** date, or edit **Days** (which adjusts **Latest** relative to **Earliest**) to narrow to a custom date window
    - **Filter preset** / **Filter expression**: Export only the events that match — see [Filtering imports, exports and syncs](#filtering-imports-exports-and-syncs)
 
 Set **Default export time range** and **Default export filter preset** under **Settings → Integrations** when you repeat the same export (for example, **This week** or **This month**). Each export modal opens pre-filled with that calendar's defaults.

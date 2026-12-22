@@ -53,6 +53,8 @@ async function runExport(
 		timezone: input.timezone ?? DEFAULT_TIMEZONE,
 		excludeSkipped: input.excludeSkipped ?? true,
 		timeRange: input.timeRange ?? "all",
+		...(input.startDate !== undefined ? { startDate: input.startDate } : {}),
+		...(input.endDate !== undefined ? { endDate: input.endDate } : {}),
 		filterExpression: input.filterExpression ?? "",
 	});
 }

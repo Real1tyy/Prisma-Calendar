@@ -713,10 +713,18 @@
 					"calendarId": {
 						"type": "string"
 					},
+					"endDate": {
+						"description": "Inclusive end date (YYYY-MM-DD) for custom date-range filtering; overrides timeRange when set",
+						"type": "string"
+					},
 					"excludeSkipped": {
 						"type": "boolean"
 					},
 					"filterExpression": {
+						"type": "string"
+					},
+					"startDate": {
+						"description": "Inclusive start date (YYYY-MM-DD) for custom date-range filtering; overrides timeRange when set",
 						"type": "string"
 					},
 					"timeRange": {
@@ -728,6 +736,14 @@
 							"next-7-days",
 							"next-30-days"
 						],
+						"enumLabels": {
+							"all": "All events",
+							"next-30-days": "Next 30 days",
+							"next-7-days": "Next 7 days",
+							"this-month": "This month",
+							"this-week": "This week",
+							"today": "Today"
+						},
 						"type": "string"
 					},
 					"timezone": {

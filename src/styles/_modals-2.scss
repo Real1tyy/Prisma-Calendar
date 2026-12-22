@@ -62,6 +62,41 @@
 	}
 }
 
+.prisma-ics-export {
+	&-form {
+		display: flex;
+		flex-direction: column;
+	}
+
+	&-date-range {
+		margin: 0.5rem 0 0.75rem;
+	}
+}
+
+@media (width > 600px) {
+	.prisma-ics-export-form .setting-item-control input[type="text"] {
+		min-width: 220px;
+	}
+}
+
+@media (width <= 600px) {
+	.prisma-ics-export-form .setting-item {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.5rem;
+	}
+
+	.prisma-ics-export-form .setting-item-control {
+		width: 100%;
+		justify-content: flex-start;
+
+		input,
+		select {
+			width: 100%;
+		}
+	}
+}
+
 // ICS Import Progress Modal
 .prisma-caldav-accounts {
 	&-container {

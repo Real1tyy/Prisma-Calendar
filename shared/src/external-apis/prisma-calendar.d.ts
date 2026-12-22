@@ -154,8 +154,16 @@ export interface PrismaCalendarEditEventInput {
 export type PrismaCalendarEditEventOutput = boolean;
 export interface PrismaCalendarExportCalendarICSInput {
 	calendarId?: string;
+	/**
+	 * Inclusive end date (YYYY-MM-DD) for custom date-range filtering; overrides timeRange when set
+	 */
+	endDate?: string;
 	excludeSkipped?: boolean;
 	filterExpression?: string;
+	/**
+	 * Inclusive start date (YYYY-MM-DD) for custom date-range filtering; overrides timeRange when set
+	 */
+	startDate?: string;
 	timeRange?: "all" | "today" | "this-week" | "this-month" | "next-7-days" | "next-30-days";
 	timezone?: string;
 }
