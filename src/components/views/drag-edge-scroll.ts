@@ -223,7 +223,9 @@ export class DragEdgeScrollController {
 	 */
 	private pinAllDaySectionForDrag(): void {
 		const container = this.options.getContainer();
-		const allDayScroller = container.querySelector<HTMLElement>(`${ALL_DAY_DROP_ZONE} .fc-scroller`);
+		const allDayScroller = container.querySelector<HTMLElement>(
+			".fc-timegrid .fc-scrollgrid-section-body:first-of-type .fc-scroller"
+		);
 		if (!allDayScroller) return;
 		container.style.setProperty("--prisma-drag-allday-height", `${allDayScroller.getBoundingClientRect().height}px`);
 		addCls(container, "drag-allday-pinned");
