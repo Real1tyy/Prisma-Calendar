@@ -279,6 +279,16 @@ button[class*=prisma-]:focus-visible {
   border-color: var(--event-color);
 }
 
+.prisma-calendar-container.prisma-drag-allday-pinned .fc-event-mirror {
+  max-height: 44px;
+  height: auto !important;
+  bottom: auto !important;
+  overflow: hidden;
+}
+.prisma-calendar-container.prisma-drag-allday-pinned .fc-event-mirror .prisma-fc-event-content-wrapper {
+  overflow: hidden;
+}
+
 .prisma-fc-event-content-wrapper {
   display: flex;
   flex-direction: column;
