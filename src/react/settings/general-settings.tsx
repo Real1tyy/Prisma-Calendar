@@ -8,7 +8,6 @@ import {
 	SettingHeading,
 	SettingItem,
 	showUnreleasedChangelogModal,
-	useReleaseCheck,
 	useSchemaField,
 	useSettingsFields,
 } from "@real1ty/obsidian-plugins-react";
@@ -63,13 +62,7 @@ export const GeneralSettingsReact = memo(function GeneralSettingsReact({
 	plugin,
 }: GeneralSettingsProps) {
 	const [licenseKeySecretName, setLicenseKeySecretName] = useSchemaField(plugin.settingsStore, "licenseKeySecretName");
-	const [checkForReleaseUpdates] = useSchemaField(plugin.settingsStore, "checkForReleaseUpdates");
-	const releaseNotice = useReleaseCheck(plugin.releaseCheckService);
-	const updateVersion = checkForReleaseUpdates ? (releaseNotice?.version ?? null) : null;
-	const pluginPage = useMemo(
-		() => ({ onOpen: () => openPluginUpdatePage(PRISMA_CALENDAR_PLUGIN_ID), updateVersion }),
-		[updateVersion]
-	);
+	const openPluginPage = useCallback(() => openPluginUpdatePage(PRISMA_CALENDAR_PLUGIN_ID), []);
 
 	const onSecretChange = useCallback(
 		(value: string) => {
@@ -155,7 +148,11 @@ export const GeneralSettingsReact = memo(function GeneralSettingsReact({
 					pitch: PRO_PITCH,
 				},
 			}}
-			changelog={{ onView: handleViewChangelog, onViewUnreleased: handleViewUnreleased, pluginPage }}
+			changelog={{
+				onView: handleViewChangelog,
+				onViewUnreleased: handleViewUnreleased,
+				onOpenPluginPage: openPluginPage,
+			}}
 			logging={{
 				store: plugin.settingsStore,
 				service: plugin.logging.service,

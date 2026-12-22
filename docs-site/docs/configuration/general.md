@@ -64,7 +64,7 @@ Prisma Calendar can quietly check GitHub for newer releases, at most once every 
 - **Update notice** — **Every startup**, **Once per version** or **Never**. It only applies while **Check for updates** is on.
 
 **Getting to the update:**
-- Click **Update available** in the settings header, or **Update to vX** in **Settings → General → Plugin page**, to open Prisma's page in Obsidian's community plugins browser. With no update known, that button reads **Open plugin page**.
+- Click **Update available** in the settings header to open Prisma's page in Obsidian's community plugins browser, where Obsidian's own **Update** button installs it. **Settings → General → Plugin page → Show in community store** opens the same page at any time.
 - In the command palette, **Prisma Calendar: Update plugin** does the same. It is listed only while a newer version is known. **Prisma Calendar: Open plugin page** is always there.
 
 ## Device Role
