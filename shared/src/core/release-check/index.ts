@@ -1,3 +1,9 @@
+export {
+	buildReleaseUpdateNotice,
+	openPluginUpdatePage,
+	RELEASE_UPDATE_NOTICE_MS,
+	type ReleaseUpdateNoticeInput,
+} from "./announce";
 export { compareVersions, parseVersion } from "./compare-versions";
 export {
 	RELEASE_CHECK_INTERVAL_MS,

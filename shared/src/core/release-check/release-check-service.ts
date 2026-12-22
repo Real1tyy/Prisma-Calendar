@@ -20,6 +20,8 @@ const PersistedStateSchema = z.object({
 
 type PersistedState = z.infer<typeof PersistedStateSchema>;
 
+const ANNOUNCED_SCOPE = "announced";
+
 export interface ReleaseCheckServiceOptions {
 	now?: () => number;
 	fetchRelease?: (owner: string, repo: string) => Promise<GitHubRelease | null>;
@@ -38,6 +40,7 @@ async function fetchLatestRelease(owner: string, repo: string): Promise<GitHubRe
 
 export class ReleaseCheckService {
 	private readonly store: LocalKV<PersistedState>;
+	private readonly announced: LocalKV<string>;
 	private readonly now: () => number;
 	private readonly fetchRelease: (owner: string, repo: string) => Promise<GitHubRelease | null>;
 	readonly notice$: BehaviorSubject<ReleaseUpdateNotice | null>;
@@ -49,6 +52,7 @@ export class ReleaseCheckService {
 		this.now = options.now ?? (() => Date.now());
 		this.fetchRelease = options.fetchRelease ?? fetchLatestRelease;
 		this.store = new LocalKV({ namespace: config.storageKey, schema: PersistedStateSchema });
+		this.announced = new LocalKV({ namespace: config.storageKey, schema: z.string() });
 		const cached = this.store.get("state")?.notice ?? null;
 		this.notice$ = new BehaviorSubject<ReleaseUpdateNotice | null>(this.acceptIfFresher(cached));
 	}
@@ -69,6 +73,19 @@ export class ReleaseCheckService {
 		const notice = this.toNotice(release);
 		this.store.set("state", { checkedAt: this.now(), notice });
 		this.notice$.next(notice);
+		return notice;
+	}
+
+	/**
+	 * The current update, but only the first time it is asked for on this device:
+	 * the version is recorded so a startup notice appears once per release rather
+	 * than on every launch. The settings badge stays as the persistent reminder.
+	 */
+	claimAnnouncement(): ReleaseUpdateNotice | null {
+		if (this.config.isEnabled?.() === false) return null;
+		const notice = this.notice$.getValue();
+		if (!notice || this.announced.get(ANNOUNCED_SCOPE) === notice.version) return null;
+		this.announced.set(ANNOUNCED_SCOPE, notice.version);
 		return notice;
 	}
 
