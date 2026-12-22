@@ -861,6 +861,9 @@ button[class*=prisma-]:focus-visible {
 .prisma-calendar-container .fc-timegrid .fc-daygrid-day-frame {
   min-height: 48px;
 }
+.prisma-calendar-container .fc-timegrid .fc-daygrid-day.prisma-allday-drop-target {
+  background-color: var(--fc-highlight-color);
+}
 .prisma-calendar-container .fc-timegrid-divider.fc-cell-shaded {
   background: transparent;
   border-width: 0;

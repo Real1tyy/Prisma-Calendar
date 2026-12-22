@@ -74,6 +74,11 @@
 		min-height: 48px;
 	}
 
+	// Highlight sticky all-day cell when FullCalendar's OffsetTracker drifted after mid-drag scroll
+	.fc-timegrid .fc-daygrid-day.prisma-allday-drop-target {
+		background-color: var(--fc-highlight-color);
+	}
+
 	// Remove FullCalendar's extra divider row border between all-day and timed grid.
 	// The sticky stack already provides the intended single separator line.
 	.fc-timegrid-divider.fc-cell-shaded {

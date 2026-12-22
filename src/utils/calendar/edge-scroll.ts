@@ -1,3 +1,5 @@
+import { MS_PER_DAY } from "../../constants";
+
 /** Edge a pointer is within, while dragging — the cue to page the calendar. */
 export type EdgeScrollDirection = "prev" | "next" | null;
 
@@ -112,4 +114,63 @@ export function resolveVerticalEdgeScrollDirection(
 		return null;
 	}
 	return verticalEdgeScrollDirection(pointerY, band, threshold);
+}
+
+export interface AllDayCellRect {
+	date: string;
+	left: number;
+	right: number;
+}
+
+/**
+ * Find the sticky all-day cell `data-date` under `(clientX, clientY)` when
+ * FullCalendar's own `OffsetTracker` has drifted due to a mid-drag vertical
+ * scroll. Returns `null` when the pointer is outside `allDayRect` or no cell
+ * column matches `clientX`.
+ */
+export function findStickyAllDayTargetDate(
+	clientX: number,
+	clientY: number,
+	allDayRect: { top: number; bottom: number; left: number; right: number } | null,
+	cells: readonly AllDayCellRect[]
+): string | null {
+	if (!allDayRect || allDayRect.bottom <= allDayRect.top) return null;
+	if (
+		clientY < allDayRect.top ||
+		clientY > allDayRect.bottom ||
+		clientX < allDayRect.left ||
+		clientX > allDayRect.right
+	) {
+		return null;
+	}
+	const hit = cells.find((cell) => cell.date.length > 0 && clientX >= cell.left && clientX <= cell.right);
+	return hit ? hit.date : null;
+}
+
+/**
+ * Compute `newDateTime` for a drop onto the sticky all-day row's `targetDate`.
+ * Timed events collapse to a single all-day date; existing multi-day all-day
+ * events preserve their day span.
+ */
+export function buildStickyAllDayDropDates(
+	targetDate: string,
+	oldStart: Date | null,
+	oldEnd: Date | null,
+	oldAllDay: boolean
+): { start: string; end: string | undefined; allDay: true } {
+	if (oldAllDay && oldStart && oldEnd) {
+		const spanDays = Math.round((oldEnd.getTime() - oldStart.getTime()) / MS_PER_DAY);
+		if (spanDays > 1) {
+			const [y, m, d] = targetDate.split("-").map(Number);
+			if (y !== undefined && m !== undefined && d !== undefined) {
+				const endUtc = new Date(Date.UTC(y, m - 1, d + spanDays));
+				return {
+					start: targetDate,
+					end: endUtc.toISOString().slice(0, 10),
+					allDay: true,
+				};
+			}
+		}
+	}
+	return { start: targetDate, end: undefined, allDay: true };
 }
