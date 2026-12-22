@@ -2649,7 +2649,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		if (isAnyVirtual(getVirtualKind(event))) return;
 		if (this.healIfOrphanEvent(event)) return;
 
-		const filePath = event.extendedProps["filePath"];
+		const filePath: unknown = event.extendedProps["filePath"];
 		if (!filePath || typeof filePath !== "string") return;
 
 		try {
