@@ -1,3 +1,0 @@
-### Fixed
-- Dragging an all-day event into the time grid sizes it to your zoom level instead of always using your **Default duration**: it lasts five time slots (5 minutes at a 1-minute zoom, 10 at 2 minutes), never longer than **Default duration**. See [Calendar View → Zoom Level](./features/calendar/calendar-view.md#zoom-level).
-- Saving Edit Event, assigning categories to one event, or editing an ICS subscription or CalDAV account without changing anything says **No changes made** instead of claiming the event or account was updated, and no longer adds an empty step to undo and Operation history. See [Undo/Redo → Notice links](./features/management/undo-redo.md#notice-links).
