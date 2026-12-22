@@ -50,6 +50,7 @@ import { createPrismaLogging, log, type PrismaLogging } from "./core/logging";
 import { registerPrismaLogsView, type PrismaLogsView } from "./core/logs-view";
 import { installPrismaPerfBridge } from "./core/perf-bridge";
 import { createPrismaSyncGate, waitToFollowSession } from "./core/prisma-sync-gate";
+import { announceReleaseUpdate } from "./core/release-update-notice";
 import { createTimeTrackerSync, type TimeTrackerSync } from "./core/time-tracker-session";
 import { transformLegacyVirtualEventsFiles } from "./core/virtual-event-migration";
 import { buildWhatsNewConfig } from "./core/whats-new-config";
@@ -187,7 +188,7 @@ export default class CustomCalendarPlugin extends Plugin {
 					await this.promptForDeviceRole();
 					await this.ensureCalendarBundlesReady();
 					void this.checkForUpdates();
-					void this.releaseCheckService.checkForUpdates();
+					void announceReleaseUpdate(this.app, this.releaseCheckService);
 				}
 				// Onboarding tour disabled for now — auto-start intentionally not called.
 				// // Auto-start the onboarding tour whenever it hasn't been completed —

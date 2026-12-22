@@ -46,13 +46,16 @@ See [Free vs Pro](../features/free-vs-pro.md) for details on what Pro includes a
 
 ## Check for Updates
 
-Prisma Calendar can quietly check GitHub once a day for newer releases. When a newer version is available, an **Update available** pill appears in the settings header next to the current version — click it to open that version on the [changelog](../changelog.md) page, with its notes and release video, then grab the update from inside Obsidian.
+Prisma Calendar can quietly check GitHub once a day for newer releases. When a newer version is available, you see it in two places:
+
+- **A notice when Obsidian starts.** "Prisma Calendar X is available." with two choices: **Update** opens Prisma's page in Obsidian's community plugins browser, where Obsidian's own **Update** button installs it, and **What's new** opens that version on the [changelog](../changelog.md) page. The notice appears once per new version on each device, so restarting Obsidian does not repeat it.
+- **An Update available pill** in the settings header next to the current version, for as long as you are behind. Click it to open that version on the changelog page, with its notes and release video.
 
 **Behavior:**
 - The check runs at most once every 24 hours per device, started shortly after Obsidian finishes loading the plugin.
 - Only the GitHub Releases API for `Real1tyy/Prisma-Calendar` is contacted — a single anonymous HTTPS request. No telemetry, no identifying headers, no per-vault data.
 - The last-check timestamp is stored in browser `localStorage`, so it does not roam between devices.
-- Drafts, prereleases, and equal-or-older releases are ignored. The badge only appears when the remote version is strictly newer than the one you are running.
+- Drafts, prereleases, and equal-or-older releases are ignored. The notice and the badge only appear when the remote version is strictly newer than the one you are running.
 
 **Toggle:**
 - Settings → General → "Check for updates" — enabled by default.

@@ -1154,7 +1154,7 @@ export const CustomCalendarSettingsSchema = z
 			.boolean()
 			.catch(true)
 			.describe(
-				"Quietly check GitHub once per day for new Prisma Calendar releases. When a newer version is published, an 'Update available' badge appears in settings next to the current version. No telemetry is sent — only a single anonymous HTTPS request to the GitHub releases API."
+				"Quietly check GitHub once per day for new Prisma Calendar releases. When a newer version is published, a notice offers to update it (once per version), and an 'Update available' badge appears in settings next to the current version. No telemetry is sent — only a single anonymous HTTPS request to the GitHub releases API."
 			),
 		syncTimeTracker: z
 			.boolean()
