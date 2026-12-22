@@ -6,7 +6,7 @@ import { useExternalSnapshot } from "../reactive/use-external-snapshot";
 /**
  * React binding for `ReleaseCheckService`. Subscribes to the service's notice
  * stream and triggers a one-shot rate-limited check on mount (no-op when the
- * service has fetched within the last 24h).
+ * service has fetched within its rate-limit window, `RELEASE_CHECK_INTERVAL_MS`).
  *
  * The hook intentionally does not own scheduling — the plugin's `main.ts`
  * still fires a startup check after `onLayoutReady`; the on-mount call here

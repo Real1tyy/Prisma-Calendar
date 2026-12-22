@@ -54,7 +54,7 @@ Server-side telemetry is collected **exclusively** during license verification r
 
 This data is used solely for license validation, activation seat management (up to 5 devices per license), compatibility monitoring, abuse prevention, and product improvement. **If you only use the free features, no license telemetry is collected at all.**
 
-The free version does make one request on its own: the **release update check**, on by default. At most once every 24 hours per device it asks GitHub's public API whether a newer Prisma Calendar version is published. The request is anonymous, carries nothing from your vault and goes to GitHub, not to me; like any web request, GitHub sees your IP address. Turn it off with **Settings → General → Updates → Check for updates**. See [Check for Updates](./configuration/general#check-for-updates).
+The free version does make one request on its own: the **release update check**, on by default. At most once every 4 hours per device it asks GitHub's public API whether a newer Prisma Calendar version is published. The request is anonymous, carries nothing from your vault and goes to GitHub, not to me; like any web request, GitHub sees your IP address. Turn it off with **Settings → General → Updates → Check for updates**. See [Check for Updates](./configuration/general#check-for-updates).
 
 Separately, the optional **General → Review** action sends only the fields listed in [Rate & Review](./configuration/general#rate--review). Nothing is sent unless you press **Submit**. Optional OpenTelemetry forwarding talks only to the endpoint URL you enter on your own infrastructure, never to my servers.
 

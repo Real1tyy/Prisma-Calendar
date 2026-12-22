@@ -12,7 +12,8 @@ import {
 	type ReleaseUpdateNotice,
 } from "./types";
 
-export const RELEASE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/** Frequent enough that a release reaches users the same day, rare enough to stay a handful of anonymous requests per device. */
+export const RELEASE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
 
 const PersistedStateSchema = z.object({
 	checkedAt: z.number(),

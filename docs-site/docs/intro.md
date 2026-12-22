@@ -318,7 +318,7 @@ I regularly publish update videos, and every change is documented in the [change
 
 <br/>
 
-Prisma is 100% local-first. Your notes stay in your vault — nothing is uploaded, synced to my servers, or shared with anyone. There is zero client-side telemetry. Nothing from your vault ever leaves your machine on its own. Server communication is limited to Pro license verification, ratings you explicitly submit through **General → Review**, and, unless you turn it off, a once-a-day anonymous check of GitHub Releases for a newer version. See [Privacy & diagnostics](./privacy.md).
+Prisma is 100% local-first. Your notes stay in your vault — nothing is uploaded, synced to my servers, or shared with anyone. There is zero client-side telemetry. Nothing from your vault ever leaves your machine on its own. Server communication is limited to Pro license verification, ratings you explicitly submit through **General → Review**, and, unless you turn it off, a anonymous check (at most every 4 hours) of GitHub Releases for a newer version. See [Privacy & diagnostics](./privacy.md).
 
 </details>
 
@@ -409,7 +409,7 @@ Prisma Calendar is developed by [Matej Vavro](https://matejvavroproductivity.com
 
 ## Privacy & Telemetry
 
-Prisma Calendar **does not include any client-side telemetry or analytics** — no vault content, file names, or personal data is ever transmitted. Server communication happens during Pro license verification, which sends basic device and version info for activation seat management, and when you explicitly submit a rating through **General → Review**. If you only use the free features and do not submit a rating, nothing is collected. The one request the free version makes on its own is the **release update check** (on by default): at most once a day, an anonymous request to GitHub's public API asks whether a newer version is published, with nothing from your vault in it. Turn it off under **Settings → General → Updates → Check for updates**; see [Check for Updates](./configuration/general.md#check-for-updates). See [Rate & Review](./configuration/general.md#rate--review) for the exact submission fields and license-key choice.
+Prisma Calendar **does not include any client-side telemetry or analytics** — no vault content, file names, or personal data is ever transmitted. Server communication happens during Pro license verification, which sends basic device and version info for activation seat management, and when you explicitly submit a rating through **General → Review**. If you only use the free features and do not submit a rating, nothing is collected. The one request the free version makes on its own is the **release update check** (on by default): at most once every 4 hours, an anonymous request to GitHub's public API asks whether a newer version is published, with nothing from your vault in it. Turn it off under **Settings → General → Updates → Check for updates**; see [Check for Updates](./configuration/general.md#check-for-updates). See [Rate & Review](./configuration/general.md#rate--review) for the exact submission fields and license-key choice.
 
 [Privacy Policy](https://matejvavroproductivity.com/privacy/?utm_campaign=prisma_calendar&utm_source=docs&utm_medium=intro&utm_content=privacy) · [Terms of Service](https://matejvavroproductivity.com/terms/?utm_campaign=prisma_calendar&utm_source=docs&utm_medium=intro&utm_content=terms) · [Legal Notice](https://matejvavroproductivity.com/legal/?utm_campaign=prisma_calendar&utm_source=docs&utm_medium=intro&utm_content=legal)
 

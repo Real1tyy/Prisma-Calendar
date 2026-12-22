@@ -12,7 +12,7 @@ import { CSS_PREFIX, PRISMA_CALENDAR_PLUGIN_ID, settingsDocUrl } from "../consta
 import { log } from "./logging";
 
 /**
- * The startup half of the release check: run the (daily, rate-limited) check,
+ * The startup half of the release check: run the rate-limited (4-hourly) check,
  * then announce a newer version as often as the user chose. Update opens
  * Obsidian's own plugin page, where its Update button installs it.
  */

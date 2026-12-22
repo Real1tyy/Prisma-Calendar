@@ -46,13 +46,13 @@ See [Free vs Pro](../features/free-vs-pro.md) for details on what Pro includes a
 
 ## Check for Updates
 
-Prisma Calendar can quietly check GitHub once a day for newer releases. When a newer version is available, you see it in two places:
+Prisma Calendar can quietly check GitHub for newer releases, at most once every 4 hours. When a newer version is available, you see it in two places:
 
 - **A notice when Obsidian starts.** "Prisma Calendar X is available." with two choices: **Update** opens Prisma's page in Obsidian's community plugins browser, where Obsidian's own **Update** button installs it, and **What's new** opens that version on the [changelog](../changelog.md) page. **Update notice** decides how often it appears: **Every startup** (the default) until you update, **Once per version** on each device, or **Never**.
 - **An Update available pill** in the settings header next to the current version, for as long as you are behind. Click it to open that version on the changelog page, with its notes and release video.
 
 **Behavior:**
-- The check runs at most once every 24 hours per device, started shortly after Obsidian finishes loading the plugin.
+- The check runs shortly after Obsidian finishes loading the plugin, and at most once every 4 hours per device: a restart within 4 hours of the last check reuses its result.
 - Only GitHub's public Releases API is contacted (`https://api.github.com/repos/Real1tyy/Prisma-Calendar/releases/latest`) — a single anonymous HTTPS `GET`. It carries no telemetry, no identifying headers, no license key or device id, and nothing from your vault. Like any web request, GitHub sees your IP address.
 - The check is on by default. With it off, Prisma makes no request to GitHub at all.
 - **Update** in the notice opens Obsidian's own community plugins page (`obsidian://show-plugin?id=prisma-calendar`); Prisma itself sends nothing when you click it.
