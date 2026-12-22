@@ -5,6 +5,7 @@ export {
 	RELEASE_UPDATE_NOTICE_MS,
 	type ReleaseUpdateNoticeInput,
 } from "./announce";
+export { registerPluginCommands, type PluginCommandsOptions } from "./commands";
 export { compareVersions, parseVersion } from "./compare-versions";
 export {
 	RELEASE_CHECK_INTERVAL_MS,

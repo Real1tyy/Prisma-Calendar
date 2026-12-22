@@ -205,6 +205,12 @@ export function buildWhatsNewStyles(p: string): string {
 	justify-content: center;
 	gap: 0.75rem;
 }
+.${p}whats-new-version-web-link {
+	display: block;
+	margin-top: 0.4rem;
+	text-align: center;
+	font-size: var(--font-ui-small);
+}
 .${p}whats-new-scroll-buttons {
 	position: absolute;
 	top: 0;

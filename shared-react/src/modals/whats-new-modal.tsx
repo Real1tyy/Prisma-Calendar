@@ -57,6 +57,8 @@ export interface WhatsNewModalConfig {
 		description: string;
 		cta?: { text: string; href: string };
 	};
+	/** `false` drops the support / upgrade banner, e.g. for a reader who already has Pro. Default `true`. */
+	showSupportSection?: boolean;
 }
 
 interface WhatsNewContentProps {
@@ -320,62 +322,64 @@ export const WhatsNewContent = memo(function WhatsNewContent({
 		<div data-testid={tid("modal")}>
 			{!isFullChangelog && <p className={cls("subtitle")}>Changes since v{fromVersion}</p>}
 
-			<div className={cls("support")}>
-				{/* biome-ignore lint/a11y/useKeyboardHandler: collapsible header */}
-				<div
-					className={cls("support-header")}
-					data-testid={tid("support-header")}
-					onClick={toggleSupport}
-					role="button"
-					tabIndex={0}
-				>
-					<h3>
-						{/* The heading doubles as the CTA so a collapsed banner still leads somewhere. */}
-						<OutboundLink
-							href={headingHref}
-							className={cls("support-link")}
-							testId={tid("support-link")}
-							onClick={stopPropagation}
-						>
-							{headingText}
-						</OutboundLink>
-					</h3>
-					<span className={cls("support-chevron")} data-testid={tid("support-chevron")}>
-						{supportCollapsed ? "▶" : "▼"}
-					</span>
-				</div>
-				<div
-					className={`${cls("support-body")}${supportCollapsed ? ` ${cls("support-collapsed")}` : ""}`}
-					data-testid={tid("support-body")}
-				>
-					{config.supportSection ? (
-						<>
-							<p>{config.supportSection.description}</p>
-							{config.supportSection.cta && (
+			{config.showSupportSection !== false && (
+				<div className={cls("support")}>
+					{/* biome-ignore lint/a11y/useKeyboardHandler: collapsible header */}
+					<div
+						className={cls("support-header")}
+						data-testid={tid("support-header")}
+						onClick={toggleSupport}
+						role="button"
+						tabIndex={0}
+					>
+						<h3>
+							{/* The heading doubles as the CTA so a collapsed banner still leads somewhere. */}
+							<OutboundLink
+								href={headingHref}
+								className={cls("support-link")}
+								testId={tid("support-link")}
+								onClick={stopPropagation}
+							>
+								{headingText}
+							</OutboundLink>
+						</h3>
+						<span className={cls("support-chevron")} data-testid={tid("support-chevron")}>
+							{supportCollapsed ? "▶" : "▼"}
+						</span>
+					</div>
+					<div
+						className={`${cls("support-body")}${supportCollapsed ? ` ${cls("support-collapsed")}` : ""}`}
+						data-testid={tid("support-body")}
+					>
+						{config.supportSection ? (
+							<>
+								<p>{config.supportSection.description}</p>
+								{config.supportSection.cta && (
+									<p>
+										{"👉 "}
+										<a href={config.supportSection.cta.href}>{config.supportSection.cta.text}</a>
+									</p>
+								)}
+							</>
+						) : (
+							<>
+								<p>
+									If this plugin saves you time or improves how you work in Obsidian, consider supporting its
+									development. Your support helps fund ongoing maintenance, new features, and long-term stability.
+								</p>
 								<p>
 									{"👉 "}
-									<a href={config.supportSection.cta.href}>{config.supportSection.cta.text}</a>
+									<a href={config.links.support}>Support my work</a>
 								</p>
-							)}
-						</>
-					) : (
-						<>
-							<p>
-								If this plugin saves you time or improves how you work in Obsidian, consider supporting its development.
-								Your support helps fund ongoing maintenance, new features, and long-term stability.
-							</p>
-							<p>
-								{"👉 "}
-								<a href={config.links.support}>Support my work</a>
-							</p>
-						</>
-					)}
-					<p>
-						You can also explore my <a href={toolsUrl}>other Obsidian plugins and productivity tools</a>, or follow my{" "}
-						<a href={youtubeUrl}>YouTube channel</a> for in-depth tutorials and workflow ideas.
-					</p>
+							</>
+						)}
+						<p>
+							You can also explore my <a href={toolsUrl}>other Obsidian plugins and productivity tools</a>, or follow my{" "}
+							<a href={youtubeUrl}>YouTube channel</a> for in-depth tutorials and workflow ideas.
+						</p>
+					</div>
 				</div>
-			</div>
+			)}
 
 			{changelogSections.length === 0 ? (
 				<div className={cls("empty")}>
@@ -395,6 +399,15 @@ export const WhatsNewContent = memo(function WhatsNewContent({
 							index={versionIndex}
 							onSelect={setVersionIndex}
 						/>
+						{currentVersion !== undefined && (
+							<OutboundLink
+								href={changelogSectionUrl(config.links.changelog, currentVersion)}
+								className={cls("version-web-link")}
+								testId={tid("version-web-link")}
+							>
+								{`View v${currentVersion} on the web`}
+							</OutboundLink>
+						)}
 						<div className={cls("scroll-buttons")}>
 							<button
 								type="button"
@@ -454,14 +467,6 @@ export const WhatsNewContent = memo(function WhatsNewContent({
 				<div className={cls("buttons")}>
 					{config.links.productPage && <FooterButton label="Product Page" href={config.links.productPage} />}
 					<FooterButton label="GitHub" href={config.links.github} />
-					<FooterButton
-						label="Changelog"
-						href={
-							currentVersion !== undefined
-								? changelogSectionUrl(config.links.changelog, currentVersion)
-								: config.links.changelog
-						}
-					/>
 					<FooterButton label="Documentation" href={config.links.documentation} />
 					<FooterButton label="Other Plugins" href={toolsUrl} />
 					<FooterButton label="YouTube" href={youtubeUrl} />

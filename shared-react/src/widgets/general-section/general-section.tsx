@@ -94,6 +94,11 @@ export interface GeneralChangelogConfig extends ToggleableConfig {
 	 * When set, a "View unreleased" row renders under the changelog row.
 	 */
 	onViewUnreleased?: () => void;
+	/**
+	 * Adds a "Plugin page" row that opens the plugin's community page. Its button
+	 * offers the update when `updateVersion` names a newer release.
+	 */
+	pluginPage?: { onOpen: () => void; updateVersion: string | null };
 }
 
 export type GeneralSettingsTransferConfig<T extends Record<string, unknown>> = ToggleableConfig &
@@ -347,6 +352,28 @@ function ChangelogRows({
 				>
 					<button type="button" onClick={config.onViewUnreleased} {...testIdAttr(tid("unreleased-btn"))}>
 						View unreleased
+					</button>
+				</SettingItem>
+			)}
+			{config.pluginPage !== undefined && (
+				<SettingItem
+					name="Plugin page"
+					description={
+						config.pluginPage.updateVersion !== null
+							? `Version ${config.pluginPage.updateVersion} is available. Open the plugin's page in Community plugins to install it.`
+							: "Open the plugin's page in Community plugins, where Obsidian installs updates"
+					}
+					testId={tid("field-plugin-page")}
+				>
+					<button
+						type="button"
+						className={config.pluginPage.updateVersion !== null ? "mod-cta" : undefined}
+						onClick={config.pluginPage.onOpen}
+						{...testIdAttr(tid("plugin-page-btn"))}
+					>
+						{config.pluginPage.updateVersion !== null
+							? `Update to v${config.pluginPage.updateVersion}`
+							: "Open plugin page"}
 					</button>
 				</SettingItem>
 			)}

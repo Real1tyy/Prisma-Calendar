@@ -18,6 +18,11 @@ export interface UpdateAvailableBadgeProps {
 	 * rather than the GitHub release. `hrefOverride` still wins.
 	 */
 	changelogUrl?: string;
+	/**
+	 * Replaces opening a URL when set — e.g. to open the plugin's community page,
+	 * where the update installs. `hrefOverride` and `changelogUrl` are then ignored.
+	 */
+	onActivate?: () => void;
 	/** Optional label override. Defaults to "Update available". */
 	label?: string;
 	/** Optional test id for E2E assertions. */
@@ -28,6 +33,7 @@ export const UpdateAvailableBadge = memo(function UpdateAvailableBadge({
 	service,
 	hrefOverride,
 	changelogUrl,
+	onActivate,
 	label = "Update available",
 	testId,
 }: UpdateAvailableBadgeProps) {
@@ -36,15 +42,21 @@ export const UpdateAvailableBadge = memo(function UpdateAvailableBadge({
 
 	const handleClick = useCallback(() => {
 		if (!notice) return;
+		if (onActivate) {
+			onActivate();
+			return;
+		}
 		const releaseNotes = changelogUrl !== undefined ? changelogSectionUrl(changelogUrl, notice.version) : notice.url;
 		const url = hrefOverride ?? releaseNotes;
 		if (!url) return;
 		openExternal(url);
-	}, [notice, hrefOverride, changelogUrl]);
+	}, [notice, hrefOverride, changelogUrl, onActivate]);
 
 	if (!notice) return null;
 
-	const title = `Version ${notice.version} is available — click to view the release notes`;
+	const title = onActivate
+		? `Version ${notice.version} is available — click to update`
+		: `Version ${notice.version} is available — click to view the release notes`;
 
 	if (hrefOverride === null) {
 		return (
