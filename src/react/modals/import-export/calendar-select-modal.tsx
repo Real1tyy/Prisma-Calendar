@@ -98,11 +98,11 @@ export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSe
 		const nextDefaults = resolveCalendarExportDefaults(calendars.find((b) => b.calendarId === calendarId));
 		const { dirtyFields } = form.formState;
 		if (!dirtyFields.timeRange) {
-			form.setValue("timeRange", nextDefaults.timeRange);
+			form.resetField("timeRange", { defaultValue: nextDefaults.timeRange });
 		}
 		if (!dirtyFields.filterExpression && !dirtyFields.filterPreset) {
-			form.setValue("filterPreset", nextDefaults.filterPreset);
-			form.setValue("filterExpression", nextDefaults.filterExpression);
+			form.resetField("filterPreset", { defaultValue: nextDefaults.filterPreset });
+			form.resetField("filterExpression", { defaultValue: nextDefaults.filterExpression });
 		}
 	}, [calendarId, calendars, form]);
 
