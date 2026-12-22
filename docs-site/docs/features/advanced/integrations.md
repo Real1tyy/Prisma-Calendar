@@ -192,7 +192,7 @@ Category.includes('Work') && Status !== 'Cancelled'
 
 Each of those modals has two fields:
 
-- **Filter preset** — lists the target calendar's [filter presets](../organization/filtering#3-filter-presets-quick-access). Picking one copies its expression into the field below. Editing the preset later does not change what you saved here.
+- **Filter preset** — lists the target calendar's [filter presets](../organization/filtering#3-filter-presets-quick-access) with **Clear** first. Picking a preset copies its expression into the field below, and **Clear** empties it. Editing the preset later does not change what you saved here.
 - **Filter expression** — the rule that decides what is kept. Leave it empty to keep everything.
 
 What the expression is evaluated against:

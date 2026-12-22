@@ -1,11 +1,10 @@
 import { useSchemaField } from "@real1ty/obsidian-plugins-react";
-import { memo, useCallback, useRef, type ChangeEvent } from "react";
+import { memo, useCallback } from "react";
 
 import { cls, tid } from "../../constants";
+import type { FilterPreset } from "../../types/settings";
 import { useBundle } from "../contexts/bundle-context";
-
-const PLACEHOLDER_VALUE = "";
-const CLEAR_VALUE = "__clear__";
+import { FilterPresetSelect } from "../filter-preset-select";
 
 interface FilterPresetSelectorProps {
 	onPresetSelected: (expression: string) => void;
@@ -16,38 +15,18 @@ export const FilterPresetSelector = memo(function FilterPresetSelector({
 }: FilterPresetSelectorProps) {
 	const bundle = useBundle();
 	const [presets] = useSchemaField(bundle.settingsStore, "filterPresets");
-	const selectRef = useRef<HTMLSelectElement>(null);
-
-	const handleChange = useCallback(
-		(event: ChangeEvent<HTMLSelectElement>) => {
-			const value = event.target.value;
-			if (value === CLEAR_VALUE) {
-				onPresetSelected("");
-			} else if (value !== PLACEHOLDER_VALUE) {
-				onPresetSelected(value);
-			}
-			if (selectRef.current) selectRef.current.selectedIndex = 0;
-		},
+	const handleSelect = useCallback(
+		(preset: FilterPreset | null) => onPresetSelected(preset?.expression ?? ""),
 		[onPresetSelected]
 	);
 
 	return (
-		<select
-			ref={selectRef}
+		<FilterPresetSelect
+			presets={presets}
+			triggerLabel="▼"
 			className={`${cls("fc-filter-preset-select")} fc-button fc-button-primary`}
-			data-testid={tid("filter-preset")}
-			defaultValue={PLACEHOLDER_VALUE}
-			onChange={handleChange}
-		>
-			<option value={PLACEHOLDER_VALUE} disabled hidden>
-				▼
-			</option>
-			<option value={CLEAR_VALUE}>Clear</option>
-			{presets.map((preset) => (
-				<option key={`${preset.name}:${preset.expression}`} value={preset.expression}>
-					{preset.name}
-				</option>
-			))}
-		</select>
+			testId={tid("filter-preset")}
+			onSelect={handleSelect}
+		/>
 	);
 });
