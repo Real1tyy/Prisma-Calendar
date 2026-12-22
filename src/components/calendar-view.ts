@@ -121,6 +121,7 @@ import { hashFrontmatter } from "../utils/events/diff";
 import { getCommonCategories } from "../utils/events/frontmatter";
 import { findAdjacentEvent, getSourceEventInfoFromVirtual } from "../utils/events/matching";
 import { invalidatePropertyExtractionCache } from "../utils/filters/expressions";
+import { resolveFilterPresetExpression } from "../utils/filters/logic";
 import { getFilePath, getVirtualKind } from "../utils/frontmatter/extended-props";
 import { emitHover, getFileByPathOrThrow } from "../utils/obsidian";
 import { shouldUseMobileLayout } from "../utils/responsive";
@@ -783,8 +784,10 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private initializeToolbarComponents(toolbarButtons: string[]): void {
 		if (!this.calendar) return;
 
+		const settings = this.bundle.settingsStore.currentSettings;
+		const defaultExpression = resolveFilterPresetExpression(settings.filterPresets, settings.defaultFilterPreset);
 		const buttons = new Set(toolbarButtons);
-		const components = this.getToolbarComponentDefinitions();
+		const components = this.getToolbarComponentDefinitions(defaultExpression);
 
 		// Initialize components in reverse order since they insert after zoom button
 		// Order will be: Zoom → FilterPresetSelector → ExpressionFilter → SearchInput → Untracked
@@ -792,6 +795,16 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			if (buttons.has(component.id)) {
 				component.init();
 			}
+		}
+
+		if (!this.expressionFilter && defaultExpression) {
+			this.expressionFilter = mountExpressionFilter({
+				app: this.app,
+				container: this.container,
+				onFilterChange: () => this.scheduleRefreshEvents(),
+				initialValue: defaultExpression,
+				hidden: true,
+			});
 		}
 	}
 
@@ -1320,7 +1333,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		};
 	}
 
-	private getToolbarComponentDefinitions() {
+	private getToolbarComponentDefinitions(defaultExpression: string) {
 		return [
 			{
 				id: "searchInput",
@@ -1341,6 +1354,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 						app: this.app,
 						container: this.container,
 						onFilterChange: () => this.scheduleRefreshEvents(),
+						initialValue: defaultExpression,
 					});
 				},
 			},
@@ -1357,6 +1371,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 							app: this.app,
 							container: this.container,
 							onFilterChange: () => this.scheduleRefreshEvents(),
+							initialValue: defaultExpression,
 							hidden: true,
 						});
 					}

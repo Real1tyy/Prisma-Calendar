@@ -30,6 +30,7 @@ interface MountOptions {
 	app: App;
 	container: HTMLElement;
 	onFilterChange: () => void;
+	initialValue?: string;
 	/**
 	 * Mount the input invisibly (`.prisma-hidden`) while keeping it fully
 	 * functional. Lets filter presets fill and apply the expression filter even
@@ -74,7 +75,7 @@ function injectFilterWrapper(container: HTMLElement, hidden: boolean): HTMLEleme
 }
 
 function mountFilter(opts: InternalMountOptions): ToolbarFilterHandle {
-	let currentValue = "";
+	let currentValue = opts.initialValue ?? "";
 	const handleRef = createRef<CommittedFilterInputHandle>();
 
 	const handleCommit = (newValue: string) => {
@@ -88,6 +89,7 @@ function mountFilter(opts: InternalMountOptions): ToolbarFilterHandle {
 		? renderReactInline(
 				wrapperEl,
 				createElement(CommittedFilterInput, {
+					initialValue: opts.initialValue,
 					placeholder: opts.placeholder,
 					className: opts.inputClassName,
 					debounceMs: opts.debounceMs,
@@ -126,7 +128,7 @@ export function mountSearchFilter(opts: MountOptions): ToolbarFilterHandle {
 }
 
 export function mountExpressionFilter(opts: MountOptions): ToolbarFilterHandle {
-	let getCurrent = () => "";
+	let getCurrent = () => opts.initialValue ?? "";
 	const matcher = createExpressionMatcher(() => getCurrent());
 	const handle = mountFilter({
 		...opts,

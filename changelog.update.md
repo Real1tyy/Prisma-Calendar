@@ -1,0 +1,2 @@
+### Added
+- **Default filter preset on view open**: Choose a **Default filter preset** under **Settings → Rules → Filter presets** (None by default) to pre-fill that preset's expression into the toolbar filter whenever a Calendar, Timeline, Heatmap or Gantt view opens, while still letting you clear or change the filter for that session. See [Filtering](./features/organization/filtering.md#3-filter-presets-quick-access).

@@ -1807,6 +1807,11 @@
 								"title": "Default duration (minutes)",
 								"type": "integer"
 							},
+							"defaultFilterPreset": {
+								"default": "",
+								"description": "Filter preset automatically pre-filled into the expression filter when a calendar view opens",
+								"type": "string"
+							},
 							"defaultMinutesBefore": {
 								"description": "Default notification time for timed events. Leave empty for no default. 0 = notify when event starts, 15 = notify 15 minutes before",
 								"maximum": 9007199254740991,
@@ -3275,6 +3280,7 @@
 							"showColorDots",
 							"skipUnderscoreProperties",
 							"filterPresets",
+							"defaultFilterPreset",
 							"dragEdgeScrollDelayMs",
 							"batchActionButtons",
 							"toolbarButtons",
@@ -4696,6 +4702,11 @@
 								"maximum": 9007199254740991,
 								"title": "Default duration (minutes)",
 								"type": "integer"
+							},
+							"defaultFilterPreset": {
+								"default": "",
+								"description": "Filter preset automatically pre-filled into the expression filter when a calendar view opens",
+								"type": "string"
 							},
 							"defaultMinutesBefore": {
 								"description": "Default notification time for timed events. Leave empty for no default. 0 = notify when event starts, 15 = notify 15 minutes before",

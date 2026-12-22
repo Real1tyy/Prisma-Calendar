@@ -5,6 +5,7 @@ import React, { memo, useCallback, useState, type ReactNode } from "react";
 import { cls, tid } from "../../constants";
 import type { CalendarSettingsStore } from "../../core/settings-store";
 import { SingleCalendarConfigSchema, type FilterPreset } from "../../types/settings";
+import { DefaultFilterPresetSetting } from "./_default-filter-preset-setting";
 import { HelpBox } from "./_help-box";
 import { PrismaSection } from "./_section";
 
@@ -550,7 +551,15 @@ const FilterPresetsSection = memo(function FilterPresetsSection({ settingsStore 
 				</div>
 			</div>
 
-			<FilterPresetsList filterPresets={filterPresets} setFilterPresets={setFilterPresets} />
+			<DefaultFilterPresetSetting
+				settingsStore={settingsStore}
+				fieldKey="defaultFilterPreset"
+				name="Default filter preset"
+				description="Automatically pre-fill this preset's expression into the filter bar when a calendar view opens. Leave as None to start unfiltered."
+				testId={tid("rules-default-filter-preset")}
+			/>
+
+			<FilterPresetsList filterPresets={filterPresets} settingsStore={settingsStore} />
 
 			<SettingItem name="Add filter preset" description="Add a new filter preset">
 				<button type="button" onClick={handleAdd}>
@@ -563,20 +572,43 @@ const FilterPresetsSection = memo(function FilterPresetsSection({ settingsStore 
 
 interface FilterPresetsListProps {
 	filterPresets: FilterPreset[];
-	setFilterPresets: (next: FilterPreset[] | ((prev: FilterPreset[]) => FilterPreset[])) => void;
+	settingsStore: CalendarSettingsStore;
 }
 
-const FilterPresetsList = memo(function FilterPresetsList({ filterPresets, setFilterPresets }: FilterPresetsListProps) {
+const FilterPresetsList = memo(function FilterPresetsList({ filterPresets, settingsStore }: FilterPresetsListProps) {
 	const updatePreset = useCallback(
 		(index: number, patch: Partial<FilterPreset>) => {
-			setFilterPresets((prev) => prev.map((p, i) => (i === index ? { ...p, ...patch } : p)));
+			void settingsStore.updateSettings((prev) => {
+				const target = prev.filterPresets[index];
+				const nextPresets = prev.filterPresets.map((p, i) => (i === index ? { ...p, ...patch } : p));
+				if (!target || patch.name === undefined || target.name === patch.name) {
+					return { ...prev, filterPresets: nextPresets };
+				}
+				const replacement = patch.name.trim() ? patch.name : "";
+				return {
+					...prev,
+					filterPresets: nextPresets,
+					defaultFilterPreset: prev.defaultFilterPreset === target.name ? replacement : prev.defaultFilterPreset,
+				};
+			});
 		},
-		[setFilterPresets]
+		[settingsStore]
 	);
 
 	const deletePreset = useCallback(
-		(index: number) => setFilterPresets((prev) => prev.filter((_, i) => i !== index)),
-		[setFilterPresets]
+		(index: number) => {
+			void settingsStore.updateSettings((prev) => {
+				const target = prev.filterPresets[index];
+				const nextPresets = prev.filterPresets.filter((_, i) => i !== index);
+				if (!target) return { ...prev, filterPresets: nextPresets };
+				return {
+					...prev,
+					filterPresets: nextPresets,
+					defaultFilterPreset: prev.defaultFilterPreset === target.name ? "" : prev.defaultFilterPreset,
+				};
+			});
+		},
+		[settingsStore]
 	);
 
 	if (filterPresets.length === 0) {

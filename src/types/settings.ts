@@ -781,6 +781,10 @@ const CalendarSettingsSchema = z
 				"Hide frontmatter properties that start with underscore (e.g., _ZettelID) in event previews and edit modals"
 			),
 		filterPresets: z.array(FilterPresetSchema).catch([]), // Named filter expressions for quick access
+		defaultFilterPreset: z
+			.string()
+			.catch("")
+			.describe("Filter preset automatically pre-filled into the expression filter when a calendar view opens"),
 		dragEdgeScrollDelayMs: z
 			.number()
 			.int()

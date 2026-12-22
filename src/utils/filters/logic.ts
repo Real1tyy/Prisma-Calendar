@@ -16,6 +16,14 @@ export function matchesSearch(searchValue: string, data: { title?: string; meta?
 	return includesFolded(title, searchValue);
 }
 
+export function resolveFilterPresetExpression(
+	presets: ReadonlyArray<{ name: string; expression: string }>,
+	presetName: string | undefined
+): string {
+	if (!presetName) return "";
+	return presets.find((preset) => preset.name === presetName)?.expression ?? "";
+}
+
 export interface ExpressionMatcher {
 	evaluate: (frontmatter: Frontmatter) => boolean;
 	invalidate: () => void;

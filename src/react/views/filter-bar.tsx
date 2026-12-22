@@ -4,13 +4,18 @@ import {
 	type CommittedFilterInputHandle,
 } from "@real1ty/obsidian-plugins-react";
 import type { App } from "obsidian";
-import { memo, useCallback, useEffect, useRef, type RefObject } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 import { CSS_PREFIX } from "../../constants";
 import type { CalendarBundle } from "../../core/calendar-bundle";
 import type { CalendarEvent } from "../../types/calendar";
-import { createExpressionMatcher, matchesSearch, type ExpressionMatcher } from "../../utils/filters/logic";
-import { BundleContext } from "../contexts/bundle-context";
+import {
+	createExpressionMatcher,
+	matchesSearch,
+	resolveFilterPresetExpression,
+	type ExpressionMatcher,
+} from "../../utils/filters/logic";
+import { BundleContext, useBundle } from "../contexts/bundle-context";
 import { FilterPresetSelector } from "./filter-preset-selector";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -47,6 +52,11 @@ export function useFilterBarHandle(): {
 }
 
 export const FilterBar = memo(function FilterBar({ onFilterChange, onHandleReady }: FilterBarProps) {
+	const bundle = useBundle();
+	const [initialExpression] = useState(() => {
+		const { filterPresets, defaultFilterPreset } = bundle.settingsStore.currentSettings;
+		return resolveFilterPresetExpression(filterPresets, defaultFilterPreset);
+	});
 	const searchHandle = useRef<CommittedFilterInputHandle>(null);
 	const expressionHandle = useRef<CommittedFilterInputHandle>(null);
 
@@ -72,13 +82,15 @@ export const FilterBar = memo(function FilterBar({ onFilterChange, onHandleReady
 				matchesSearch(searchHandle.current?.getValue() ?? "", { title: event.title }) &&
 				getMatcher().evaluate(event.meta),
 		});
-	}, [onHandleReady, getMatcher]);
+		if (initialExpression) onFilterChange();
+	}, [onHandleReady, getMatcher, initialExpression, onFilterChange]);
 
 	return (
 		<div className="prisma-view-filter-bar" data-testid="prisma-filter-bar">
 			<FilterPresetSelector onPresetSelected={onPresetSelected} />
 			<CommittedFilterInput
 				handleRef={expressionHandle}
+				initialValue={initialExpression}
 				placeholder="Status === 'Done'"
 				className="prisma-fc-expression-input"
 				debounceMs={EXPRESSION_DEBOUNCE_MS}

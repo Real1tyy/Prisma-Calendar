@@ -457,6 +457,10 @@ export type PrismaCalendarGetSettingsOutput = {
 	defaultAggregationMode: DefaultGroupingMode;
 	defaultDaysBefore?: AllDayEventsDaysBefore;
 	defaultDurationMinutes: DefaultDurationMinutes;
+	/**
+	 * Filter preset automatically pre-filled into the expression filter when a calendar view opens
+	 */
+	defaultFilterPreset: string;
 	defaultMinutesBefore?: TimedEventsMinutesBefore;
 	defaultMobileView: DefaultMobileView;
 	defaultNodeColor: DefaultEventColor;
@@ -1870,6 +1874,10 @@ export interface PrismaCalendarUpdateSettingsInput {
 		defaultAggregationMode?: DefaultGroupingMode;
 		defaultDaysBefore?: AllDayEventsDaysBefore;
 		defaultDurationMinutes?: DefaultDurationMinutes;
+		/**
+		 * Filter preset automatically pre-filled into the expression filter when a calendar view opens
+		 */
+		defaultFilterPreset?: string;
 		defaultMinutesBefore?: TimedEventsMinutesBefore;
 		defaultMobileView?: DefaultMobileView;
 		defaultNodeColor?: DefaultEventColor;
