@@ -1,5 +1,5 @@
 //! An edit form that saves nothing must say so, not claim a successful update
-//! ([[spec-fix-all-day-event-drop-duration]]). Every edit flow compares what it
+//! ([[knowledge-edit-outcome]]). Every edit flow compares what it
 //! opened with against what was submitted, through these, before it writes.
 import { Notice } from "obsidian";
 
