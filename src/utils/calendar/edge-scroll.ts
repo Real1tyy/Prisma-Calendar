@@ -162,7 +162,7 @@ export function buildStickyAllDayDropDates(
 		const spanDays = Math.round((oldEnd.getTime() - oldStart.getTime()) / MS_PER_DAY);
 		if (spanDays > 1) {
 			const [y, m, d] = targetDate.split("-").map(Number);
-			if (y !== undefined && m !== undefined && d !== undefined) {
+			if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) {
 				const endUtc = new Date(Date.UTC(y, m - 1, d + spanDays));
 				return {
 					start: targetDate,
