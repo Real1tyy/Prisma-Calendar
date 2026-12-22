@@ -279,25 +279,6 @@ button[class*=prisma-]:focus-visible {
   border-color: var(--event-color);
 }
 
-.prisma-calendar-container.prisma-drag-allday-pinned .fc-timegrid-event-harness > .fc-timegrid-event.fc-event-mirror,
-.prisma-calendar-container.prisma-drag-allday-pinned .fc-event-mirror {
-  max-height: 44px;
-  height: auto;
-  bottom: auto;
-  overflow: hidden;
-}
-.prisma-calendar-container.prisma-drag-allday-pinned .fc-event-mirror .prisma-fc-event-content-wrapper {
-  overflow: hidden;
-}
-
-.prisma-calendar-event.fc-event-dragging {
-  max-height: 44px;
-  overflow: hidden;
-}
-.prisma-calendar-event.fc-event-dragging .prisma-fc-event-content-wrapper {
-  overflow: hidden;
-}
-
 .prisma-fc-event-content-wrapper {
   display: flex;
   flex-direction: column;
