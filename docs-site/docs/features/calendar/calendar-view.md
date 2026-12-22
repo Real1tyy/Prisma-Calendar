@@ -75,7 +75,7 @@ In Week and Day view, each day column keeps an empty gutter on its right, beside
 
 Zoom controls the granularity of time slots in day and week views. The default zoom levels are `1, 2, 3, 5, 10, 15, 20, 30, 45, 60` minutes, configurable in **Settings → Calendar → Time Display → Zoom levels**. The viewport stays centered on the same time when zooming.
 
-**Dragging an all-day event into the time grid** turns it into a timed event one slot long at the current zoom level. At a 5-minute zoom it becomes a 5-minute event, matching what you see while dragging. Resize it afterwards to set the length you want. **Default duration** applies only when you create an event.
+**Dragging an all-day event into the time grid** turns it into a timed event five time slots long at the current zoom level, never longer than your **Default duration**. With the default 60 minutes, a 1-minute zoom gives a 5-minute event, a 2-minute zoom a 10-minute event, and from a 12-minute zoom up it is 60 minutes. Resize it afterwards to set the length you want.
 
 **Pinch to zoom.** On a phone or tablet, put two fingers on the day or week grid and spread them to zoom in (shorter slots), or pinch them together to zoom out (longer slots). One long pinch steps through several zoom levels — one each time the gap between your fingers grows or shrinks by about a quarter — and the time between your fingers stays in place. Pinching does nothing in month, list and year views.
 

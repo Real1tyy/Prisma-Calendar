@@ -64,6 +64,8 @@ export class EditEventCommand implements Command {
 	}
 }
 
+const DROPPED_ALL_DAY_SLOTS = 5;
+
 export class UpdateEventCommand implements Command {
 	private originalFrontmatter?: Frontmatter;
 	private originalFilePath: string;
@@ -88,12 +90,14 @@ export class UpdateEventCommand implements Command {
 		const settings = this.bundle.settingsStore.currentSettings;
 
 		// FullCalendar clears the end when an all-day event is dropped into the time
-		// grid and previews it one slot tall; save what it showed. Default duration is
-		// for creating events, not for moving one.
+		// grid. Size it to the zoom the user is looking at (five slots), so a fine
+		// zoom gives a short block, capped at Default duration so a coarse zoom never
+		// makes it longer than a newly created event.
 		let endTime = this.newDateTime.end;
 		if (!endTime && !this.newDateTime.allDay) {
 			const startDate = new Date(this.newDateTime.start);
-			startDate.setMinutes(startDate.getMinutes() + settings.slotDurationMinutes);
+			const minutes = Math.min(DROPPED_ALL_DAY_SLOTS * settings.slotDurationMinutes, settings.defaultDurationMinutes);
+			startDate.setMinutes(startDate.getMinutes() + minutes);
 			endTime = toLocalISOString(startDate);
 		}
 
