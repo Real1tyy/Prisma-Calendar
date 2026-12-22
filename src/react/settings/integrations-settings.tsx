@@ -162,7 +162,6 @@ const IntegrationsSection = memo(function IntegrationsSection({ settingsStore, a
 				shape={{
 					exportFolder: S.exportFolder,
 					defaultExportTimeRange: S.defaultExportTimeRange,
-					syncedNoteNaming: S.syncedNoteNaming,
 				}}
 			/>
 
@@ -173,6 +172,8 @@ const IntegrationsSection = memo(function IntegrationsSection({ settingsStore, a
 				description="Automatically pre-fill this preset's expression when opening the ICS export window. Leave as None to start unfiltered."
 				testId={tid("integrations-default-export-filter-preset")}
 			/>
+
+			<PrismaSection store={settingsStore} shape={{ syncedNoteNaming: S.syncedNoteNaming }} />
 
 			<div className={cls("settings-integrations-buttons")}>
 				<button type="button" className={cls("settings-integration-button")} onClick={handleExport}>
