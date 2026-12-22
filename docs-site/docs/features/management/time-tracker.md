@@ -42,7 +42,7 @@ While a session is running or paused on break, Prisma Calendar displays a single
 Clicking the header indicator (or running **Restore time-tracking session**) opens the focused **Active Session** modal:
 
 - **Timers**:
-  - **Total** (`HH:MM:SS`): Total elapsed time since the session started.
+  - **Total** (`HH:MM:SS`): Total elapsed time since the event's Start Date. Saving an earlier start in **Edit Event** increases Total; saving a later start decreases it. The header timer follows the same start, and stopping keeps your edited Start Date. The current work stretch and accumulated breaks are kept when you adjust the start.
   - **Total Break** (`HH:MM:SS`): Cumulative break duration across all breaks in the session. Saved to the Break property in minutes (with decimal precision) when stopped.
   - **Session** / **Current break** (`HH:MM:SS`): Tracks the current continuous work stretch while running, or the active break duration while paused.
 - **Session Controls**:

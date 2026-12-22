@@ -23,6 +23,7 @@ import type { UpdateEventData } from "../types/event-boundaries";
 import type { EventPreset, SingleCalendarConfig } from "../types/settings";
 import { getEventName } from "../utils/events/naming";
 import { formatDateTimeForInput } from "../utils/format";
+import { temporalKindOf } from "../utils/frontmatter/predicates";
 import { writeMetadataToFrontmatter } from "../utils/frontmatter/writer";
 import { getCategoriesFromFilePath } from "../utils/obsidian";
 import { findBundleById } from "./api/bundle-resolver";
@@ -370,7 +371,17 @@ class MinimizedModalManagerClass {
 
 		const current = this.savedState;
 		if (current && current.calendarId === session.calendarId && current.filePath === session.filePath) {
-			this.applySession({ ...current, stopwatch: { ...session.stopwatch } }, bundle);
+			this.applySession(
+				{
+					...current,
+					stopwatch: withNoteStart(
+						session.stopwatch,
+						current.originalFrontmatter,
+						bundle.settingsStore.currentSettings
+					),
+				},
+				bundle
+			);
 			return true;
 		}
 
@@ -388,7 +399,8 @@ class MinimizedModalManagerClass {
 		const settings = bundle.settingsStore.currentSettings;
 		const frontmatter: Frontmatter = app.metadataCache.getFileCache(file)?.frontmatter ?? {};
 		const title = getEventName(settings.titleProp, frontmatter, file.path, settings.calendarTitleProp) ?? file.basename;
-		const start = new Date(session.stopwatch.startTime ?? Date.now());
+		const stopwatch = withNoteStart(session.stopwatch, frontmatter, settings);
+		const start = new Date(stopwatch.startTime ?? Date.now());
 		const now = new Date();
 		const derived = deriveEditFormState(app, bundle, {
 			title,
@@ -408,7 +420,7 @@ class MinimizedModalManagerClass {
 		this.applySession(
 			{
 				formState,
-				stopwatch: { ...session.stopwatch },
+				stopwatch,
 				modalType: "edit",
 				filePath: file.path,
 				originalFrontmatter: derived.originalFrontmatter,
@@ -494,8 +506,16 @@ class MinimizedModalManagerClass {
 				return;
 			}
 
-			// Refresh form data from the file; stopwatch state stays intact.
+			// The note owns its start; editing it changes Total without restarting
+			// the current work stretch or break, and never writes back to disk.
 			this.patchState((prev) => {
+				const stopwatch = withNoteStart(prev.stopwatch, frontmatter, settings);
+				if (stopwatch.startTime !== prev.stopwatch.startTime) {
+					log.debug("time-tracker", "Adopted edited event start", {
+						previousStartTime: prev.stopwatch.startTime,
+						startTime: stopwatch.startTime,
+					});
+				}
 				// The session's name field holds whatever was typed but not saved. A
 				// write that leaves the note's name as it was (a break, a category
 				// change) keeps that draft; a name given elsewhere wins.
@@ -506,6 +526,7 @@ class MinimizedModalManagerClass {
 				const draftTitle =
 					resolvedTitle && (renamedOnDisk || !prev.formState.title) ? resolvedTitle : prev.formState.title;
 				return {
+					stopwatch,
 					filePath: event.filePath,
 					originalFrontmatter: frontmatter,
 					title: draftTitle || resolvedTitle,
@@ -518,6 +539,9 @@ class MinimizedModalManagerClass {
 					allDay: event.source.isAllDay,
 					formState: {
 						...prev.formState,
+						...(stopwatch !== prev.stopwatch && stopwatch.startTime !== null
+							? { startDate: formatDateTimeForInput(new Date(stopwatch.startTime)) }
+							: {}),
 						title: draftTitle,
 						categories: metadata.categories ?? [],
 						location: metadata.location ?? "",
@@ -1014,6 +1038,18 @@ class MinimizedModalManagerClass {
 }
 
 export const MinimizedModalManager = new MinimizedModalManagerClass();
+
+function withNoteStart(
+	snapshot: StopwatchSnapshot,
+	frontmatter: Frontmatter,
+	settings: SingleCalendarConfig
+): StopwatchSnapshot {
+	if (temporalKindOf(frontmatter, settings) !== "timed") return snapshot;
+	const value = frontmatter[settings.startDateProp];
+	const date = toDate(value instanceof Date || typeof value === "string" ? value : null);
+	if (!date || date.getTime() === snapshot.startTime) return snapshot;
+	return { ...snapshot, startTime: date.getTime() };
+}
 
 /**
  * Compute the snapshot a stopwatch would have after firing `stop()`. Used by
