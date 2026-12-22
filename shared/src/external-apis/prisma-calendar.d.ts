@@ -156,6 +156,7 @@ export interface PrismaCalendarExportCalendarICSInput {
 	calendarId?: string;
 	excludeSkipped?: boolean;
 	filterExpression?: string;
+	timeRange?: "all" | "today" | "this-week" | "this-month" | "next-7-days" | "next-30-days";
 	timezone?: string;
 }
 export interface PrismaCalendarExportCalendarICSOutput {
@@ -457,6 +458,11 @@ export type PrismaCalendarGetSettingsOutput = {
 	defaultAggregationMode: DefaultGroupingMode;
 	defaultDaysBefore?: AllDayEventsDaysBefore;
 	defaultDurationMinutes: DefaultDurationMinutes;
+	/**
+	 * Filter preset automatically pre-filled in the filter expression when opening the ICS export modal
+	 */
+	defaultExportFilterPreset: string;
+	defaultExportTimeRange: DefaultExportTimeRange;
 	/**
 	 * Filter preset automatically pre-filled into the expression filter when a calendar view opens
 	 */
@@ -947,6 +953,10 @@ export type AllDayEventsDaysBefore = number;
  */
 export type DefaultDurationMinutes = number;
 /**
+ * Default time range pre-selected when opening the ICS export modal
+ */
+export type DefaultExportTimeRange = "all" | "today" | "this-week" | "this-month" | "next-7-days" | "next-30-days";
+/**
  * Default notification time for timed events. Leave empty for no default. 0 = notify when event starts, 15 = notify 15 minutes before
  */
 export type TimedEventsMinutesBefore = number;
@@ -1418,6 +1428,10 @@ export type PrismaCalendarToggleSkipOutput = boolean;
  */
 
 /**
+ * Default time range pre-selected when opening the ICS export modal
+ */
+
+/**
  * Default notification time for timed events. Leave empty for no default. 0 = notify when event starts, 15 = notify 15 minutes before
  */
 
@@ -1874,6 +1888,11 @@ export interface PrismaCalendarUpdateSettingsInput {
 		defaultAggregationMode?: DefaultGroupingMode;
 		defaultDaysBefore?: AllDayEventsDaysBefore;
 		defaultDurationMinutes?: DefaultDurationMinutes;
+		/**
+		 * Filter preset automatically pre-filled in the filter expression when opening the ICS export modal
+		 */
+		defaultExportFilterPreset?: string;
+		defaultExportTimeRange?: DefaultExportTimeRange;
 		/**
 		 * Filter preset automatically pre-filled into the expression filter when a calendar view opens
 		 */

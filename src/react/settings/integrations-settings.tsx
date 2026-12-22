@@ -33,6 +33,7 @@ import {
 	openICSAddModal,
 	openICSEditModal,
 } from "../modals";
+import { DefaultFilterPresetSetting } from "./_default-filter-preset-setting";
 import { HelpBox } from "./_help-box";
 import { PrismaSection } from "./_section";
 import { ProUpgradeBanner } from "./pro-upgrade-banner";
@@ -158,7 +159,19 @@ const IntegrationsSection = memo(function IntegrationsSection({ settingsStore, a
 
 			<PrismaSection
 				store={settingsStore}
-				shape={{ exportFolder: S.exportFolder, syncedNoteNaming: S.syncedNoteNaming }}
+				shape={{
+					exportFolder: S.exportFolder,
+					defaultExportTimeRange: S.defaultExportTimeRange,
+					syncedNoteNaming: S.syncedNoteNaming,
+				}}
+			/>
+
+			<DefaultFilterPresetSetting
+				settingsStore={settingsStore}
+				fieldKey="defaultExportFilterPreset"
+				name="Default export filter preset"
+				description="Automatically pre-fill this preset's expression when opening the ICS export window. Leave as None to start unfiltered."
+				testId={tid("integrations-default-export-filter-preset")}
 			/>
 
 			<div className={cls("settings-integrations-buttons")}>

@@ -10,7 +10,7 @@ type PresetKey = {
 
 interface DefaultFilterPresetSettingProps {
 	settingsStore: CalendarSettingsStore;
-	fieldKey: Extract<PresetKey, "defaultFilterPreset">;
+	fieldKey: Extract<PresetKey, "defaultFilterPreset" | "defaultExportFilterPreset">;
 	name: string;
 	description: string;
 	testId: string;

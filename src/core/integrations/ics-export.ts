@@ -14,6 +14,23 @@ import { appendZ } from "../../utils/dates/iso";
 import { extractZettelId, PHYSICAL_INSTANCE_PATTERN, removeZettelId } from "../../utils/events/zettel-id";
 import { compileFrontmatterFilter, InvalidFilterExpressionError } from "../../utils/filters/logic";
 import { log } from "../logging";
+import {
+	EXPORT_TIME_RANGE_LABELS,
+	EXPORT_TIME_RANGES,
+	ExportTimeRangeSchema,
+	getExportTimeRangeBounds,
+	isEventInExportTimeRange,
+	type ExportTimeRange,
+} from "./ics-export-range";
+
+export {
+	EXPORT_TIME_RANGE_LABELS,
+	EXPORT_TIME_RANGES,
+	ExportTimeRangeSchema,
+	getExportTimeRangeBounds,
+	isEventInExportTimeRange,
+	type ExportTimeRange,
+};
 
 interface NotificationSettings {
 	minutesBeforeProp?: string | undefined;
@@ -397,20 +414,32 @@ export interface ExportOptions {
 	timezone: string;
 	excludeSkipped: boolean;
 	filterExpression: string;
+	timeRange?: ExportTimeRange;
+	now?: Date;
 }
 
 export interface ExportSelection {
 	excludeSkipped: boolean;
 	filterExpression: string;
+	timeRange?: ExportTimeRange;
+	firstDayOfWeek?: number;
+	now?: Date;
 }
 
 /**
- * Narrows by each note's frontmatter, the same input the calendar view's
+ * Narrows by time range and each note's frontmatter, the same input the calendar view's
  * expression filter sees. Throws `InvalidFilterExpressionError`.
  */
 export function selectEventsForExport(events: CalendarEvent[], selection: ExportSelection): CalendarEvent[] {
 	const matches = compileFrontmatterFilter(selection.filterExpression);
-	return events.filter((e) => !(selection.excludeSkipped && e.skipped) && matches(e.meta));
+	const bounds = getExportTimeRangeBounds(
+		selection.timeRange ?? "all",
+		selection.now ?? new Date(),
+		selection.firstDayOfWeek ?? 1
+	);
+	return events.filter(
+		(e) => !(selection.excludeSkipped && e.skipped) && isEventInExportTimeRange(e, bounds) && matches(e.meta)
+	);
 }
 
 export type ICSExportOutcome =
@@ -435,7 +464,10 @@ export async function writeCalendarICS(app: App, options: ExportOptions): Promis
 	try {
 		let events: CalendarEvent[];
 		try {
-			events = selectEventsForExport(bundle.eventStore.getAllEvents(), options);
+			events = selectEventsForExport(bundle.eventStore.getAllEvents(), {
+				...options,
+				firstDayOfWeek: settings.firstDayOfWeek,
+			});
 		} catch (error) {
 			if (!(error instanceof InvalidFilterExpressionError)) throw error;
 			return exportFailure(error.message);

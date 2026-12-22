@@ -589,6 +589,8 @@ const FilterPresetsList = memo(function FilterPresetsList({ filterPresets, setti
 					...prev,
 					filterPresets: nextPresets,
 					defaultFilterPreset: prev.defaultFilterPreset === target.name ? replacement : prev.defaultFilterPreset,
+					defaultExportFilterPreset:
+						prev.defaultExportFilterPreset === target.name ? replacement : prev.defaultExportFilterPreset,
 				};
 			});
 		},
@@ -605,6 +607,8 @@ const FilterPresetsList = memo(function FilterPresetsList({ filterPresets, setti
 					...prev,
 					filterPresets: nextPresets,
 					defaultFilterPreset: prev.defaultFilterPreset === target.name ? "" : prev.defaultFilterPreset,
+					defaultExportFilterPreset:
+						prev.defaultExportFilterPreset === target.name ? "" : prev.defaultExportFilterPreset,
 				};
 			});
 		},

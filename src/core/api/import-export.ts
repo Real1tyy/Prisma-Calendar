@@ -52,6 +52,7 @@ async function runExport(
 		bundle,
 		timezone: input.timezone ?? DEFAULT_TIMEZONE,
 		excludeSkipped: input.excludeSkipped ?? true,
+		timeRange: input.timeRange ?? "all",
 		filterExpression: input.filterExpression ?? "",
 	});
 }

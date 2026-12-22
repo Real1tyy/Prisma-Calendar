@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { ParsedEvent } from "../../types";
 import { AIOperationsSchema } from "../../types/ai";
 import { SingleCalendarConfigSchema } from "../../types/settings";
+import { ExportTimeRangeSchema } from "../integrations/ics-export-range";
 
 export type { AIMode, AIOperation as PrismaAIOperation } from "../../types/ai";
 
@@ -138,6 +139,7 @@ export const PrismaExportCalendarICSInputSchema = z.object({
 	calendarId: z.string().optional(),
 	timezone: z.string().optional(),
 	excludeSkipped: z.boolean().optional(),
+	timeRange: ExportTimeRangeSchema.optional(),
 	filterExpression: z.string().optional(),
 });
 

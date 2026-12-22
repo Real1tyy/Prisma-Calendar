@@ -719,6 +719,17 @@
 					"filterExpression": {
 						"type": "string"
 					},
+					"timeRange": {
+						"enum": [
+							"all",
+							"today",
+							"this-week",
+							"this-month",
+							"next-7-days",
+							"next-30-days"
+						],
+						"type": "string"
+					},
 					"timezone": {
 						"type": "string"
 					}
@@ -1806,6 +1817,33 @@
 								"maximum": 9007199254740991,
 								"title": "Default duration (minutes)",
 								"type": "integer"
+							},
+							"defaultExportFilterPreset": {
+								"default": "",
+								"description": "Filter preset automatically pre-filled in the filter expression when opening the ICS export modal",
+								"type": "string"
+							},
+							"defaultExportTimeRange": {
+								"default": "all",
+								"description": "Default time range pre-selected when opening the ICS export modal",
+								"enum": [
+									"all",
+									"today",
+									"this-week",
+									"this-month",
+									"next-7-days",
+									"next-30-days"
+								],
+								"enumLabels": {
+									"all": "All events",
+									"next-30-days": "Next 30 days",
+									"next-7-days": "Next 7 days",
+									"this-month": "This month",
+									"this-week": "This week",
+									"today": "Today"
+								},
+								"title": "Default export time range",
+								"type": "string"
 							},
 							"defaultFilterPreset": {
 								"default": "",
@@ -3199,6 +3237,8 @@
 							"virtualEventsFileName",
 							"eventPresets",
 							"exportFolder",
+							"defaultExportTimeRange",
+							"defaultExportFilterPreset",
 							"enableKeyboardNavigation",
 							"autoAssignZettelId",
 							"indexSubdirectories",
@@ -4702,6 +4742,33 @@
 								"maximum": 9007199254740991,
 								"title": "Default duration (minutes)",
 								"type": "integer"
+							},
+							"defaultExportFilterPreset": {
+								"default": "",
+								"description": "Filter preset automatically pre-filled in the filter expression when opening the ICS export modal",
+								"type": "string"
+							},
+							"defaultExportTimeRange": {
+								"default": "all",
+								"description": "Default time range pre-selected when opening the ICS export modal",
+								"enum": [
+									"all",
+									"today",
+									"this-week",
+									"this-month",
+									"next-7-days",
+									"next-30-days"
+								],
+								"enumLabels": {
+									"all": "All events",
+									"next-30-days": "Next 30 days",
+									"next-7-days": "Next 7 days",
+									"this-month": "This month",
+									"this-week": "This week",
+									"today": "Today"
+								},
+								"title": "Default export time range",
+								"type": "string"
 							},
 							"defaultFilterPreset": {
 								"default": "",
