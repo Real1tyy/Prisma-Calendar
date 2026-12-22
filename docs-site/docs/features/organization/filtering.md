@@ -121,6 +121,7 @@ Project === 'Work' && Priority === 'High' && Status !== 'Done'
 - **Features**:
   - Save named presets with custom expressions
   - One-click application from dropdown
+  - **Default filter preset**: Pick one of your presets in Settings → Rules → Filter Presets to pre-fill its expression into the filter bar whenever a Calendar, Timeline, Heatmap, or Gantt view opens (defaults to **None**). You can still edit or clear the filter for the current session without changing the setting.
   - "Clear" option to reset filters
   - Hotkey support via `Open filter preset selector` command
 

@@ -62,10 +62,17 @@ Follow the dedicated step-by-step [Connect Google Calendar](./integrations/googl
 1. Open command palette (`Ctrl/Cmd + P`)
 2. Run **"Prisma Calendar: Export calendar as ICS"**
 3. Select export options:
-   - **Calendar**: Choose which calendar to export
+   - **Calendar**: Choose which calendar to export (the label updates live with the matching event count)
    - **Timezone**: Select timezone for exported events
    - **Exclude skipped events**: Toggle to include/exclude [skipped events](../events/event-skipping)
+   - **Time range**: Limit exported events to **All events**, **Today**, **This week** (aligned to the calendar's first day of week), **This month**, **Next 7 days**, or **Next 30 days**
    - **Filter preset** / **Filter expression**: Export only the events that match — see [Filtering imports, exports and syncs](#filtering-imports-exports-and-syncs)
+
+Set **Default export time range** and **Default export filter preset** under **Settings → Integrations** when you repeat the same export (for example, **This week** or **This month**). Each export modal opens pre-filled with that calendar's defaults.
+
+:::warning Exporting large calendars to Google Calendar
+Google Calendar enforces import rate limits and rejects or fails large `.ics` imports. If your calendar has thousands of events, choose a narrow **Time range** (such as **This week** or **This month**) and optionally combine it with a **Filter expression** to keep each export small.
+:::
 
 ![Export Modal](/img/integrations_export.png)
 

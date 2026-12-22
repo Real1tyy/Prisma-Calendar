@@ -17,6 +17,7 @@ Writes a calendar's events to an `.ics` file in the calendar's export folder (**
 | `calendarId`       | string  | no       | Target calendar ID                                                                                                 |
 | `timezone`         | string  | no       | IANA timezone for the exported times, e.g. `Europe/Athens`. Default: `UTC`                                         |
 | `excludeSkipped`   | boolean | no       | Leave out skipped events. Default: `true`                                                                          |
+| `timeRange`        | string  | no       | Narrow exported events to `"all"`, `"today"`, `"this-week"`, `"this-month"`, `"next-7-days"`, or `"next-30-days"`. Default: `"all"` |
 | `filterExpression` | string  | no       | Export only events whose frontmatter matches, using the same [expression syntax](../../organization/filtering.md) as the calendar's filter |
 
 **Returns:**
@@ -34,6 +35,7 @@ Writes a calendar's events to an `.ics` file in the calendar's export folder (**
 const result = await window.PrismaCalendar.exportCalendarICS({
   calendarId: "default",
   timezone: "Europe/Athens",
+  timeRange: "this-week",
   filterExpression: "Category.includes('Work')",
 });
 if (result.success) console.log(`Exported ${result.eventCount} events to ${result.filePath}`);
@@ -43,7 +45,7 @@ else console.warn(result.error);
 **URL:**
 
 ```
-obsidian://prisma-calendar?call=exportCalendarICS&calendarId=default&timezone=Europe/Athens
+obsidian://prisma-calendar?call=exportCalendarICS&calendarId=default&timezone=Europe/Athens&timeRange=this-week
 ```
 
 ### From a script outside Obsidian

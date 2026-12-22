@@ -87,6 +87,10 @@ Prisma pulls in the events, creates a note per event, and re-syncs on the interv
 
 Google also supports CalDAV, but it needs OAuth 2.0 credentials and is far more involved. The secret iCal address above is the simpler path. For CalDAV, see [CalDAV Integration](../integrations.md#caldav-integration).
 
+## Exporting Prisma events to Google Calendar
+
+To bring Prisma Calendar events into Google Calendar, export an `.ics` file with [Exporting Events](../integrations.md#exporting-events). Google Calendar enforces import rate limits and fails on very large `.ics` files, so pick a **Time range** (such as **This week** or **This month**) and optionally a **Filter expression** before exporting.
+
 ## Still not syncing?
 
 If Google Calendar still isn't showing up after following these steps, [send me your feedback](https://matejvavroproductivity.com/feedback?utm_campaign=prisma_calendar&utm_source=docs&utm_medium=google_calendar&utm_content=feedback) — happy to help.

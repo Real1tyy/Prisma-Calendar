@@ -94,11 +94,12 @@ Create named filter expressions for quick access via the calendar toolbar dropdo
 - Click the ▼ dropdown button in the calendar toolbar (next to the zoom button)
 - Select a preset to apply its filter instantly
 - Select "Clear" to remove the active filter
+- Optionally pick a **Default filter preset** (defaults to **None**) so its expression is pre-filled whenever Calendar, Timeline, Heatmap, or Gantt opens
 
 **Notes:**
 - Filter presets use the same expression syntax as event filtering
-- Presets are per-calendar configuration
-- Active preset filters are temporary and reset when the calendar is reloaded
+- Presets and the default filter preset are per-calendar configuration
+- Changing or clearing the toolbar filter during a session stays temporary until the view reopens, when the configured default filter preset (if any) applies again
 
 ## Categories Settings
 
