@@ -87,10 +87,13 @@ export class UpdateEventCommand implements Command {
 
 		const settings = this.bundle.settingsStore.currentSettings;
 
+		// FullCalendar clears the end when an all-day event is dropped into the time
+		// grid and previews it one slot tall; save what it showed. Default duration is
+		// for creating events, not for moving one.
 		let endTime = this.newDateTime.end;
 		if (!endTime && !this.newDateTime.allDay) {
 			const startDate = new Date(this.newDateTime.start);
-			startDate.setMinutes(startDate.getMinutes() + settings.defaultDurationMinutes);
+			startDate.setMinutes(startDate.getMinutes() + settings.slotDurationMinutes);
 			endTime = toLocalISOString(startDate);
 		}
 
