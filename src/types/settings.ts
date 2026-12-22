@@ -2,6 +2,8 @@ import {
 	ColorSchema,
 	LoggingSettingsSchema,
 	normalizeDirectoryPath,
+	RELEASE_NOTICE_FREQUENCIES,
+	RELEASE_NOTICE_FREQUENCY_LABELS,
 	type SettingsStore,
 } from "@real1ty/obsidian-plugins";
 import {
@@ -1154,8 +1156,15 @@ export const CustomCalendarSettingsSchema = z
 			.boolean()
 			.catch(true)
 			.describe(
-				"Quietly check GitHub once per day for new Prisma Calendar releases. When a newer version is published, a notice offers to update it (once per version), and an 'Update available' badge appears in settings next to the current version. No telemetry is sent — only a single anonymous HTTPS request to the GitHub releases API."
+				"Quietly check GitHub once per day for new Prisma Calendar releases. When a newer version is published, an 'Update available' badge appears in settings next to the current version, and the update notice below can tell you at startup. No telemetry is sent — only a single anonymous HTTPS request to the GitHub releases API."
 			),
+		releaseUpdateNotice: z
+			.enum(RELEASE_NOTICE_FREQUENCIES)
+			.catch("always")
+			.describe(
+				"When the update check finds a newer version, show a notice as Obsidian starts with an Update button that opens Prisma Calendar's page in the community plugins browser. Needs Check for updates."
+			)
+			.meta({ title: "Update notice", enumLabels: RELEASE_NOTICE_FREQUENCY_LABELS }),
 		syncTimeTracker: z
 			.boolean()
 			.catch(true)

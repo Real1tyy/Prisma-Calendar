@@ -1,5 +1,3 @@
-import type { App } from "obsidian";
-
 import type { LinkNoticeOptions } from "../../utils/notice";
 import type { ReleaseUpdateNotice } from "./types";
 
@@ -28,25 +26,16 @@ export function buildReleaseUpdateNotice({
 	};
 }
 
-interface ObsidianInternals {
-	workspace: { protocolHandler?: { dispatch?: (params: Record<string, string>) => void } };
-	setting?: { open(): void; openTabById(id: string): void };
+export function pluginUpdateUri(pluginId: string): string {
+	return `obsidian://show-plugin?id=${encodeURIComponent(pluginId)}`;
 }
 
 /**
  * Open Obsidian's own community-plugin page for `pluginId`, whose Update button
- * installs the new version. Goes through the internal handler behind the
- * documented `obsidian://show-plugin?id=…` URI (read from the 1.15 asar): it
- * works on desktop and mobile without leaving the app. Unofficial, so when it is
- * missing fall back to the Community plugins tab, one tap from "Check for updates".
+ * installs the new version. The documented `obsidian://show-plugin` URI, opened
+ * the way Notebook Navigator does it: Obsidian routes it back to itself on
+ * desktop and mobile, and in restricted mode it opens the Community plugins tab.
  */
-export function openPluginUpdatePage(app: App, pluginId: string): void {
-	const internals = app as unknown as ObsidianInternals;
-	const dispatch = internals.workspace.protocolHandler?.dispatch;
-	if (typeof dispatch === "function") {
-		dispatch.call(internals.workspace.protocolHandler, { action: "show-plugin", id: pluginId });
-		return;
-	}
-	internals.setting?.open();
-	internals.setting?.openTabById("community-plugins");
+export function openPluginUpdatePage(pluginId: string): void {
+	window.open(pluginUpdateUri(pluginId));
 }

@@ -188,7 +188,7 @@ export default class CustomCalendarPlugin extends Plugin {
 					await this.promptForDeviceRole();
 					await this.ensureCalendarBundlesReady();
 					void this.checkForUpdates();
-					void announceReleaseUpdate(this.app, this.releaseCheckService);
+					void announceReleaseUpdate(this.releaseCheckService, this.settingsStore.currentSettings.releaseUpdateNotice);
 				}
 				// Onboarding tour disabled for now — auto-start intentionally not called.
 				// // Auto-start the onboarding tour whenever it hasn't been completed —

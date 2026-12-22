@@ -8,6 +8,17 @@ export const ReleaseUpdateNoticeSchema = z.object({
 
 export type ReleaseUpdateNotice = z.infer<typeof ReleaseUpdateNoticeSchema>;
 
+/** How often a found update is announced with a startup notice. */
+export const RELEASE_NOTICE_FREQUENCIES = ["always", "once", "never"] as const;
+
+export type ReleaseNoticeFrequency = (typeof RELEASE_NOTICE_FREQUENCIES)[number];
+
+export const RELEASE_NOTICE_FREQUENCY_LABELS: Record<ReleaseNoticeFrequency, string> = {
+	always: "Every startup",
+	once: "Once per version",
+	never: "Never",
+};
+
 export interface ReleaseCheckServiceConfig {
 	owner: string;
 	repo: string;

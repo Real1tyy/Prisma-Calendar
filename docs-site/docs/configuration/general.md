@@ -48,7 +48,7 @@ See [Free vs Pro](../features/free-vs-pro.md) for details on what Pro includes a
 
 Prisma Calendar can quietly check GitHub once a day for newer releases. When a newer version is available, you see it in two places:
 
-- **A notice when Obsidian starts.** "Prisma Calendar X is available." with two choices: **Update** opens Prisma's page in Obsidian's community plugins browser, where Obsidian's own **Update** button installs it, and **What's new** opens that version on the [changelog](../changelog.md) page. The notice appears once per new version on each device, so restarting Obsidian does not repeat it.
+- **A notice when Obsidian starts.** "Prisma Calendar X is available." with two choices: **Update** opens Prisma's page in Obsidian's community plugins browser, where Obsidian's own **Update** button installs it, and **What's new** opens that version on the [changelog](../changelog.md) page. **Update notice** decides how often it appears: **Every startup** (the default) until you update, **Once per version** on each device, or **Never**.
 - **An Update available pill** in the settings header next to the current version, for as long as you are behind. Click it to open that version on the changelog page, with its notes and release video.
 
 **Behavior:**
@@ -57,9 +57,9 @@ Prisma Calendar can quietly check GitHub once a day for newer releases. When a n
 - The last-check timestamp is stored in browser `localStorage`, so it does not roam between devices.
 - Drafts, prereleases, and equal-or-older releases are ignored. The notice and the badge only appear when the remote version is strictly newer than the one you are running.
 
-**Toggle:**
-- Settings → General → "Check for updates" — enabled by default.
-- Turning it off skips the check entirely. The badge disappears immediately. Re-enabling triggers a fresh check on the next plugin load.
+**Settings** (Settings → General → Updates):
+- **Check for updates** — enabled by default. Turning it off skips the check entirely: the badge disappears immediately and no notice appears. Re-enabling triggers a fresh check on the next plugin load.
+- **Update notice** — **Every startup**, **Once per version** or **Never**. It only applies while **Check for updates** is on.
 
 ## Device Role
 

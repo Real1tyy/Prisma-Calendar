@@ -8,6 +8,7 @@ import {
 	ReleaseUpdateNoticeSchema,
 	type GitHubRelease,
 	type ReleaseCheckServiceConfig,
+	type ReleaseNoticeFrequency,
 	type ReleaseUpdateNotice,
 } from "./types";
 
@@ -77,15 +78,18 @@ export class ReleaseCheckService {
 	}
 
 	/**
-	 * The current update, but only the first time it is asked for on this device:
-	 * the version is recorded so a startup notice appears once per release rather
-	 * than on every launch. The settings badge stays as the persistent reminder.
+	 * The update a startup notice should announce, or `null`. `"once"` records the
+	 * version on this device, so each release is announced a single time; the
+	 * settings badge stays as the persistent reminder either way.
 	 */
-	claimAnnouncement(): ReleaseUpdateNotice | null {
-		if (this.config.isEnabled?.() === false) return null;
+	announcementFor(frequency: ReleaseNoticeFrequency): ReleaseUpdateNotice | null {
+		if (frequency === "never" || this.config.isEnabled?.() === false) return null;
 		const notice = this.notice$.getValue();
-		if (!notice || this.announced.get(ANNOUNCED_SCOPE) === notice.version) return null;
-		this.announced.set(ANNOUNCED_SCOPE, notice.version);
+		if (!notice) return null;
+		if (frequency === "once") {
+			if (this.announced.get(ANNOUNCED_SCOPE) === notice.version) return null;
+			this.announced.set(ANNOUNCED_SCOPE, notice.version);
+		}
 		return notice;
 	}
 

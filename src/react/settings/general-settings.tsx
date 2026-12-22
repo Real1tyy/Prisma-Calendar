@@ -170,7 +170,7 @@ export const GeneralSettingsReact = memo(function GeneralSettingsReact({
 			{calendarSection("Planning system", PLANNING_FIELDS)}
 			<MultiDeviceHelp />
 			{calendarSection("Interface", INTERFACE_FIELDS)}
-			{mainSection("Updates", ["checkForReleaseUpdates"])}
+			{mainSection("Updates", ["checkForReleaseUpdates", "releaseUpdateNotice"])}
 			{calendarSection("Event defaults", EVENT_DEFAULTS_FIELDS)}
 			{calendarSection("Time tracker", ["stopwatchColor", "stopwatchBreakColor"])}
 			{mainSection("Time tracker sessions", ["syncTimeTracker"])}

@@ -1,6 +1,7 @@
 export {
 	buildReleaseUpdateNotice,
 	openPluginUpdatePage,
+	pluginUpdateUri,
 	RELEASE_UPDATE_NOTICE_MS,
 	type ReleaseUpdateNoticeInput,
 } from "./announce";
@@ -10,5 +11,5 @@ export {
 	ReleaseCheckService,
 	type ReleaseCheckServiceOptions,
 } from "./release-check-service";
-export type { GitHubRelease, ReleaseCheckServiceConfig, ReleaseUpdateNotice } from "./types";
-export { ReleaseUpdateNoticeSchema } from "./types";
+export type { GitHubRelease, ReleaseCheckServiceConfig, ReleaseNoticeFrequency, ReleaseUpdateNotice } from "./types";
+export { RELEASE_NOTICE_FREQUENCIES, RELEASE_NOTICE_FREQUENCY_LABELS, ReleaseUpdateNoticeSchema } from "./types";
