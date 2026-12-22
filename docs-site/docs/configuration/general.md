@@ -63,6 +63,10 @@ Prisma Calendar can quietly check GitHub once a day for newer releases. When a n
 - **Check for updates** — enabled by default. Turning it off skips the check entirely: the badge disappears immediately and no notice appears. Re-enabling triggers a fresh check on the next plugin load.
 - **Update notice** — **Every startup**, **Once per version** or **Never**. It only applies while **Check for updates** is on.
 
+**Getting to the update:**
+- Click **Update available** in the settings header, or **Update to vX** in **Settings → General → Plugin page**, to open Prisma's page in Obsidian's community plugins browser. With no update known, that button reads **Open plugin page**.
+- In the command palette, **Prisma Calendar: Update plugin** does the same. It is listed only while a newer version is known. **Prisma Calendar: Open plugin page** is always there.
+
 ## Device Role
 
 **Reader mode** prevents the plugin from automatically writing to files without user interaction.
@@ -275,6 +279,8 @@ The FAQ and troubleshooting tabs render the **actual documentation pages, bundle
 ### Changelog viewer
 
 Click **View changelog** to read the changelog one version at a time, starting with the newest release. The version sits in the middle of the modal between two arrows: **‹** moves to the newer version and **›** to the older one — or press the **←** and **→** keys. To jump straight to a version, click the version box, type part of its number (`2.1`, say) and pick it from the list, or press **Enter** to take the highlighted match. The **↑** and **↓** buttons at the right of the version bar jump to the top or bottom of a long version.
+
+Under the version box, **View vX on the web** opens the version you're reading on the [online changelog](../changelog.md). You can also open the changelog by clicking the version number in the settings header, or with the **Prisma Calendar: Show changelog** command. With Pro active, the modal leaves out the "Unlock the full experience with Pro" banner.
 
 When a version has a release walkthrough video, a **Release video** heading at the top of that version holds the YouTube player. Press play to watch it with sound right in the modal, or **Watch on YouTube** to open it in your browser. Click the heading to collapse the video; it stays collapsed as you move between versions until you open it again or close the modal. Videos are looked up online as you navigate, so a video published after a release still appears. Offline, versions simply show without one.
 

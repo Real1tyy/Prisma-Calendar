@@ -203,26 +203,21 @@
 
 .prisma-settings-hero-version {
 	font-size: var(--font-ui-small);
-	color: var(--text-faint);
+	color: var(--text-accent);
 	white-space: nowrap;
 	padding: 2px 8px;
-	background: none;
-	border: 1px solid var(--background-modifier-border);
+	background: hsla(var(--color-accent-hsl), 0.08);
+	border: 1px solid hsla(var(--color-accent-hsl), 0.3);
 	border-radius: 4px;
 	cursor: pointer;
 	transition:
 		border-color 0.15s ease,
-		color 0.15s ease;
+		background-color 0.15s ease;
 	flex-shrink: 0;
 
 	&:hover {
-		border-color: var(--text-faint);
-		color: var(--text-muted);
-	}
-
-	&.is-copied {
-		border-color: var(--color-green);
-		color: var(--color-green);
+		border-color: hsla(var(--color-accent-hsl), 0.6);
+		background: hsla(var(--color-accent-hsl), 0.15);
 	}
 }
 

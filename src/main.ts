@@ -4,6 +4,7 @@ import {
 	describeError,
 	ensureDirectory,
 	normalizeDirectory,
+	registerPluginCommands,
 	ReleaseCheckService,
 	setIconPickerImplementation,
 	SettingsStore,
@@ -30,7 +31,7 @@ import { deletedEventsCodeBlock } from "./components/deleted-events-block";
 import { showICSImportProgressModal } from "./components/modals";
 import { registerPrismaBasesView } from "./components/views/bases-calendar-view";
 import { virtualEventsCodeBlock } from "./components/virtual-events-block";
-import { CSS_PREFIX } from "./constants";
+import { CSS_PREFIX, PRISMA_CALENDAR_PLUGIN_ID } from "./constants";
 import {
 	CalendarBundle,
 	DeviceRoleStore,
@@ -53,7 +54,7 @@ import { createPrismaSyncGate, waitToFollowSession } from "./core/prisma-sync-ga
 import { announceReleaseUpdate } from "./core/release-update-notice";
 import { createTimeTrackerSync, type TimeTrackerSync } from "./core/time-tracker-session";
 import { transformLegacyVirtualEventsFiles } from "./core/virtual-event-migration";
-import { buildWhatsNewConfig } from "./core/whats-new-config";
+import { buildWhatsNewConfig, openPrismaChangelog } from "./core/whats-new-config";
 import { openCalendarSelectModal, openDeviceRoleModal, openFirstLaunchModal, openICSImportModal } from "./react/modals";
 // Onboarding tour disabled for now — kept in the codebase but not wired up.
 // import { startPrismaTour } from "./react/onboarding/prisma-tour";
@@ -169,6 +170,13 @@ export default class CustomCalendarPlugin extends Plugin {
 		this.registerAIChatView();
 		this.logsView = registerPrismaLogsView(this);
 		registerPrismaCalendarCommands(this);
+		registerPluginCommands(this, {
+			pluginId: PRISMA_CALENDAR_PLUGIN_ID,
+			openChangelog: () => openPrismaChangelog(this, "command"),
+			updateAvailable: () =>
+				this.settingsStore.currentSettings.checkForReleaseUpdates &&
+				this.releaseCheckService.notice$.getValue() !== null,
+		});
 		registerFileMenuActions(this);
 
 		const licenseSubscription = this.licenseManager.isPro$.subscribe((isPro) => {
@@ -485,7 +493,7 @@ export default class CustomCalendarPlugin extends Plugin {
 		const lastSeenVersion = this.settingsStore.currentSettings.version;
 
 		if (lastSeenVersion !== currentVersion) {
-			const config = buildWhatsNewConfig(CHANGELOG_CONTENT, "whats_new");
+			const config = buildWhatsNewConfig(CHANGELOG_CONTENT, "whats_new", this.licenseManager.isPro);
 			showWhatsNewReactModal(this.app, this, config, lastSeenVersion, currentVersion);
 			await this.settingsStore.updateSettings((settings) => ({
 				...settings,

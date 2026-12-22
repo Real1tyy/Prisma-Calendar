@@ -1,5 +1,5 @@
+import { openPluginUpdatePage } from "@real1ty/obsidian-plugins";
 import {
-	Copyable,
 	Dropdown,
 	ObsidianIcon,
 	openRenameModal,
@@ -12,9 +12,10 @@ import {
 import { Notice } from "obsidian";
 import { memo, useCallback, useMemo, useState } from "react";
 
-import { cls, CSS_PREFIX, settingsDocUrl, tid } from "../../constants";
+import { cls, CSS_PREFIX, PRISMA_CALENDAR_PLUGIN_ID, tid } from "../../constants";
 import { FREE_MAX_CALENDARS } from "../../core/license";
 import { CalendarSettingsStore } from "../../core/settings-store";
+import { openPrismaChangelog } from "../../core/whats-new-config";
 import type CustomCalendarPlugin from "../../main";
 import {
 	createDefaultCalendarConfig,
@@ -159,6 +160,8 @@ export const SettingsRoot = memo(function SettingsRoot({ plugin }: SettingsRootP
 	}, [selectedBundle]);
 
 	const scrollRef = useScrollRestore(plugin.settingsSessionState.scrollTop, ".vertical-tab-content");
+	const openUpdatePage = useCallback(() => openPluginUpdatePage(PRISMA_CALENDAR_PLUGIN_ID), []);
+	const openChangelog = useCallback(() => openPrismaChangelog(plugin, "settings_version"), [plugin]);
 
 	return (
 		<>
@@ -176,13 +179,19 @@ export const SettingsRoot = memo(function SettingsRoot({ plugin }: SettingsRootP
 							{checkForReleaseUpdates && (
 								<UpdateAvailableBadge
 									service={plugin.releaseCheckService}
-									changelogUrl={settingsDocUrl("/changelog", "update_badge")}
+									onActivate={openUpdatePage}
 									testId="prisma-settings-update-badge"
 								/>
 							)}
-							<Copyable text={version} className={cls("settings-hero-version")} successMessage={`Copied ${version}`}>
+							<button
+								type="button"
+								className={cls("settings-hero-version")}
+								data-testid={tid("settings-hero-version")}
+								title="Open the changelog"
+								onClick={openChangelog}
+							>
 								v{version}
-							</Copyable>
+							</button>
 							<button
 								type="button"
 								className={cls("settings-hero-collapse-toggle")}

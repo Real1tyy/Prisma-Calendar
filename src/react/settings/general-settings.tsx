@@ -1,4 +1,4 @@
-import { buildUtmUrl, FULL_CHANGELOG_FROM_VERSION } from "@real1ty/obsidian-plugins";
+import { buildUtmUrl, openPluginUpdatePage } from "@real1ty/obsidian-plugins";
 import {
 	Button,
 	DoctorSection,
@@ -8,18 +8,18 @@ import {
 	SettingHeading,
 	SettingItem,
 	showUnreleasedChangelogModal,
-	showWhatsNewReactModal,
+	useReleaseCheck,
 	useSchemaField,
 	useSettingsFields,
 } from "@real1ty/obsidian-plugins-react";
 import { memo, useCallback, useMemo, useState } from "react";
 
-import { cls, docsUrl, settingsDocUrl, tid } from "../../constants";
+import { cls, docsUrl, PRISMA_CALENDAR_PLUGIN_ID, settingsDocUrl, tid } from "../../constants";
 import { LICENSE_SECRET_ID } from "../../core/api/license-activation";
 import { createPrismaHealthChecks } from "../../core/diagnostics";
 import { ACCOUNT_URL, FREE_MAX_EVENT_PRESETS } from "../../core/license";
 import type { CalendarSettingsStore } from "../../core/settings-store";
-import { buildWhatsNewConfig } from "../../core/whats-new-config";
+import { buildWhatsNewConfig, openPrismaChangelog } from "../../core/whats-new-config";
 import type CustomCalendarPlugin from "../../main";
 import { CustomCalendarSettingsSchema, SingleCalendarConfigSchema } from "../../types/settings";
 import { PRISMA_NON_TRANSFERABLE_SETTINGS, PRISMA_SETTINGS_TRANSFER_FILENAME } from "../../utils/settings-transfer";
@@ -63,6 +63,13 @@ export const GeneralSettingsReact = memo(function GeneralSettingsReact({
 	plugin,
 }: GeneralSettingsProps) {
 	const [licenseKeySecretName, setLicenseKeySecretName] = useSchemaField(plugin.settingsStore, "licenseKeySecretName");
+	const [checkForReleaseUpdates] = useSchemaField(plugin.settingsStore, "checkForReleaseUpdates");
+	const releaseNotice = useReleaseCheck(plugin.releaseCheckService);
+	const updateVersion = checkForReleaseUpdates ? (releaseNotice?.version ?? null) : null;
+	const pluginPage = useMemo(
+		() => ({ onOpen: () => openPluginUpdatePage(PRISMA_CALENDAR_PLUGIN_ID), updateVersion }),
+		[updateVersion]
+	);
 
 	const onSecretChange = useCallback(
 		(value: string) => {
@@ -87,13 +94,13 @@ export const GeneralSettingsReact = memo(function GeneralSettingsReact({
 		[handleOpenDoctor]
 	);
 
-	const handleViewChangelog = useCallback(() => {
-		const config = buildWhatsNewConfig(plugin.changelogContent, "settings");
-		showWhatsNewReactModal(plugin.app, plugin, config, FULL_CHANGELOG_FROM_VERSION, plugin.manifest.version);
-	}, [plugin]);
+	const handleViewChangelog = useCallback(() => openPrismaChangelog(plugin, "settings"), [plugin]);
 
 	const handleViewUnreleased = useCallback(() => {
-		showUnreleasedChangelogModal(plugin.app, buildWhatsNewConfig(plugin.changelogContent, "settings_unreleased"));
+		showUnreleasedChangelogModal(
+			plugin.app,
+			buildWhatsNewConfig(plugin.changelogContent, "settings_unreleased", plugin.licenseManager.isPro)
+		);
 	}, [plugin]);
 
 	const calendarSection = (heading: string, fields: string[]) => (
@@ -148,7 +155,7 @@ export const GeneralSettingsReact = memo(function GeneralSettingsReact({
 					pitch: PRO_PITCH,
 				},
 			}}
-			changelog={{ onView: handleViewChangelog, onViewUnreleased: handleViewUnreleased }}
+			changelog={{ onView: handleViewChangelog, onViewUnreleased: handleViewUnreleased, pluginPage }}
 			logging={{
 				store: plugin.settingsStore,
 				service: plugin.logging.service,
