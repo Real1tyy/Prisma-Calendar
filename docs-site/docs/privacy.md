@@ -5,14 +5,14 @@ description: What stays on your device, what leaves it and when, and how diagnos
 
 # Privacy & diagnostics
 
-Prisma Calendar is local-first. Your notes, file names, and settings stay in your vault. There is no client-side telemetry or analytics to my servers, and nothing leaves your vault without either an explicit action or a feature you turn on yourself.
+Prisma Calendar is local-first. Your notes, file names, and settings stay in your vault. There is no client-side telemetry or analytics to my servers, and nothing from your vault leaves your device without an explicit action or a feature you turn on yourself. The only request made by default is the anonymous release update check described below, which sends nothing from your vault and can be turned off.
 
 ## What leaves your device, and when
 
 Three built-in features contact a server on their own, and each is documented where you meet it:
 
 - **License verification** for Pro features — see [License & activation](./configuration/license) and the [privacy FAQ](./faq#-privacy--telemetry) for the exact fields sent.
-- **The update check** — a single anonymous request to GitHub Releases, described under [General settings](./configuration/general).
+- **The release update check** *(on by default)* — at most once every 24 hours per device, shortly after Obsidian starts, one anonymous HTTPS `GET` to GitHub's public API (`https://api.github.com/repos/Real1tyy/Prisma-Calendar/releases/latest`) to see whether a newer version is out. It carries nothing from your vault, no license key, device id or account; like any web request, GitHub sees your IP address. A newer version shows as the **Update available** pill and, depending on **Update notice**, as a startup notice whose **Update** button opens Obsidian's own community plugins page. Turn the check off with **Settings → General → Updates → Check for updates**. See [Check for Updates](./configuration/general#check-for-updates).
 - **Release videos in the changelog** — while the changelog is open (it opens by itself after an update), each version you view asks my server whether it has a release video. The request carries only the plugin's name and that version number, with no id and nothing from your vault. See [Changelog viewer](./configuration/general#changelog-viewer).
 
 **View unreleased** reads the public changelog page on this site, and only when you click it.

@@ -53,7 +53,9 @@ Prisma Calendar can quietly check GitHub once a day for newer releases. When a n
 
 **Behavior:**
 - The check runs at most once every 24 hours per device, started shortly after Obsidian finishes loading the plugin.
-- Only the GitHub Releases API for `Real1tyy/Prisma-Calendar` is contacted — a single anonymous HTTPS request. No telemetry, no identifying headers, no per-vault data.
+- Only GitHub's public Releases API is contacted (`https://api.github.com/repos/Real1tyy/Prisma-Calendar/releases/latest`) — a single anonymous HTTPS `GET`. It carries no telemetry, no identifying headers, no license key or device id, and nothing from your vault. Like any web request, GitHub sees your IP address.
+- The check is on by default. With it off, Prisma makes no request to GitHub at all.
+- **Update** in the notice opens Obsidian's own community plugins page (`obsidian://show-plugin?id=prisma-calendar`); Prisma itself sends nothing when you click it.
 - The last-check timestamp is stored in browser `localStorage`, so it does not roam between devices.
 - Drafts, prereleases, and equal-or-older releases are ignored. The notice and the badge only appear when the remote version is strictly newer than the one you are running.
 

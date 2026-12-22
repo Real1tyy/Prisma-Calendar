@@ -326,7 +326,7 @@ This isn't a side project. It's my work. Pro is what makes that sustainable — 
 
 <br>
 
-Prisma is 100% local-first. Your notes stay in your vault — nothing is uploaded, synced to my servers, or shared with anyone. There is zero client-side telemetry. The only server communication is Pro license verification, and if you use the free version, no data leaves your machine at all.
+Prisma is 100% local-first. Your notes stay in your vault — nothing is uploaded, synced to my servers, or shared with anyone. There is zero client-side telemetry. Nothing from your vault ever leaves your machine on its own. The network requests Prisma makes are Pro license verification and, unless you turn it off, a once-a-day anonymous check of GitHub Releases for a newer version. Every request is listed under [Privacy & Telemetry](#privacy--telemetry).
 
 </details>
 
@@ -417,7 +417,7 @@ Prisma Calendar is developed by [Matej Vavro](https://matejvavroproductivity.com
 
 ## Privacy & Telemetry
 
-Prisma Calendar **does not include any client-side telemetry or analytics** to my servers — no vault content, file names, or personal data is transmitted unless you explicitly act or configure your own integration. **If you use only the local free features, no data leaves your device.**
+Prisma Calendar **does not include any client-side telemetry or analytics** to my servers — no vault content, file names, or personal data is transmitted unless you explicitly act or configure your own integration. **If you use only the local free features, nothing from your vault leaves your device.** The one request the free version makes on its own is the anonymous release update check below, which you can turn off.
 
 ### Network use disclosure
 
@@ -426,7 +426,8 @@ Prisma Calendar makes network requests only for the features listed below:
 - **Optional user-configured OpenTelemetry (OTLP) export** *(off by default)*: when you enter your own OTLP/HTTP collector URL, optional SecretStorage credential, and switch it on for a device under **Settings → General → Logging → Send to OpenTelemetry**, logs and traces are sent via Obsidian's `requestUrl` directly to your configured endpoint (`<endpoint>/v1/logs` and `<endpoint>/v1/traces`). There is no default endpoint and no built-in key; note paths, property values, and note text are redacted by default unless you enable **Include full detail**, and secrets are always stripped.
 - **External calendar integrations (Pro, user-configured)**: syncs events only with CalDAV servers and ICS URLs you explicitly configure.
 - **Pro license verification (Pro)**: sends your license key, plugin version, Obsidian version, platform, device id, and device name to verify activation seats.
-- **Release update check (optional)** and **Changelog release videos**: checks GitHub Releases for newer plugin versions and asks `matejvavroproductivity.com` whether an opened changelog version has a release video (carrying only plugin name and version).
+- **Release update check** *(on by default; turn it off under **Settings → General → Updates → Check for updates**)*: at most once every 24 hours per device, shortly after Obsidian starts, Prisma sends one anonymous HTTPS `GET` to GitHub's public API (`https://api.github.com/repos/Real1tyy/Prisma-Calendar/releases/latest`) to see whether a newer version is published. Nothing from your vault is sent, and neither is a license key, device id or account. Like any web request, GitHub sees your IP address. A newer version shows as the **Update available** pill in settings and, depending on **Update notice** (every startup, once per version, or never), as a notice when Obsidian starts. Its **Update** button opens Obsidian's own community plugins page and makes no request of its own.
+- **Changelog release videos**: while the changelog is open, each version you view asks `matejvavroproductivity.com` whether it has a release video, carrying only the plugin name and version.
 - **Manual feedback, ratings, and bug reports**: sent only when you press **Submit**.
 
 [Privacy Policy](https://matejvavroproductivity.com/privacy/?utm_campaign=prisma_calendar&utm_source=github&utm_medium=repo&utm_content=readme_privacy) · [Terms of Service](https://matejvavroproductivity.com/terms/?utm_campaign=prisma_calendar&utm_source=github&utm_medium=repo&utm_content=readme_terms) · [Legal Notice](https://matejvavroproductivity.com/legal/?utm_campaign=prisma_calendar&utm_source=github&utm_medium=repo&utm_content=readme_legal)
