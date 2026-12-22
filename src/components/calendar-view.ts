@@ -59,7 +59,6 @@ import { openEventsModal } from "../react/modals/event-list/events-modal-content
 import { openEventCreateModal } from "../react/modals/event/event-create-modal";
 import { showStatsModal } from "../react/modals/stats/stats-modal";
 import { IndexingOverlay } from "../react/views/indexing-overlay";
-import { ScrollJumpControls } from "../react/views/scroll-jump-controls";
 import { ZoomControl } from "../react/views/zoom-control";
 import {
 	isAnyVirtual,
@@ -265,7 +264,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 		await this.waitForLayout(this.container);
 		this.initializeCalendar(this.container);
-		this.mountScrollJumpControls();
 
 		const isProSub = this.bundle.plugin.licenseManager.isPro$.subscribe((isPro) => {
 			if (!isPro && this.showConnections) {
@@ -804,25 +802,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		this.eventFeed = feed;
 
 		this.register(mountEventLoadProgress(this.rootEl, feed, this.app));
-	}
-
-	/**
-	 * Appended as the tab host's last child so its `position: sticky; bottom: 0`
-	 * pins the buttons to the bottom of the visible area of the scrolling tab
-	 * content, wherever the grid is scrolled.
-	 */
-	private mountScrollJumpControls(): void {
-		const scroller =
-			this.rootEl.closest<HTMLElement>(".prisma-tab-content") ?? this.rootEl.closest<HTMLElement>(".view-content");
-		if (!scroller) return;
-		this.register(
-			renderReactInHost(
-				this.rootEl,
-				createElement(ScrollJumpControls, { scroller, isEnabled: () => this.isMobileLayout }),
-				this.app,
-				{ cssPrefix: CSS_PREFIX, hostClass: cls("scroll-jump-mount") }
-			)
-		);
 	}
 
 	private mountIndexingOverlay(): void {

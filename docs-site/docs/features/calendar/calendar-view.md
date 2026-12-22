@@ -93,8 +93,6 @@ On a phone or tablet, the calendar responds to these gestures:
 
 **Moving events by touch.** Press and hold an event to pick it up, then move it. While you drag or resize, the calendar stays still under your finger — in the calendar view, the daily calendar and Bases calendar views alike; hold the event near the top of the time grid (just under the day headers) or near the bottom to scroll the day, or near the left or right edge to move to the previous or next period. A pinch never picks up an event, even with a finger resting on one, and putting a second finger down while you drag doesn't zoom.
 
-**Jumping to the top or bottom.** While you scroll a calendar that is taller than the screen, two round buttons appear at the bottom right: **↑** jumps back to the top (the toolbar and the morning), **↓** jumps to the end of the day or list. Each one shows only when there is somewhere to go in its direction, and both fade away about a second and a half after you stop scrolling, so they never cover the calendar while you read it. They appear on phones and in narrow panes, not in the desktop layout.
-
 **Swiping between periods.** Swipe at any speed: a quick flick and a slow drag both change the period. A swipe has to be mostly sideways, so scrolling up and down through the day never changes the period by accident. Swipes are ignored while you drag or resize an event, and whenever two fingers are on the screen.
 
 **Opening Obsidian's sidebars.** A swipe that starts on the calendar always belongs to the calendar, so it never pulls out a sidebar. To open one, either:
