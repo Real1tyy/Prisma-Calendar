@@ -269,12 +269,12 @@ button[class*=prisma-]:focus-visible {
   flex-shrink: 0;
 }
 
-.prisma-calendar-container .fc-event:hover,
-.prisma-calendar-container .fc-daygrid-event:hover,
-.prisma-calendar-container .fc-daygrid-dot-event:hover {
+.prisma-calendar-container:not(.prisma-drag-allday-pinned) .fc-event:hover,
+.prisma-calendar-container:not(.prisma-drag-allday-pinned) .fc-daygrid-event:hover,
+.prisma-calendar-container:not(.prisma-drag-allday-pinned) .fc-daygrid-dot-event:hover {
   filter: brightness(1.15) saturate(1.1);
 }
-.prisma-calendar-container .fc-event:hover {
+.prisma-calendar-container:not(.prisma-drag-allday-pinned) .fc-event:hover {
   background-color: var(--event-color);
   border-color: var(--event-color);
 }

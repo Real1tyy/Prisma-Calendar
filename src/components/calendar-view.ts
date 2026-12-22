@@ -36,6 +36,7 @@ import {
 	CSS_PREFIX,
 	DOUBLE_TAP_DELAY_MS,
 	DRAG_EDGE_THRESHOLD_PX,
+	DRAG_VERTICAL_SCROLL_DELAY_MS,
 	DRAG_VERTICAL_SCROLL_SPEED_PX,
 	EVENT_HIGHLIGHT_DURATION_MS,
 	INITIAL_SIZE_UPDATE_DELAY_MS,
@@ -92,8 +93,8 @@ import {
 } from "../utils/calendar/calendar-focus";
 import {
 	edgeScrollDirection,
+	resolveVerticalEdgeScrollDirection,
 	shouldPageOnDrag,
-	verticalEdgeScrollDirection,
 	visibleGridBand,
 	type EdgeScrollDirection,
 	type VerticalEdgeScrollDirection,
@@ -203,6 +204,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private edgeBandEnteredAt = 0;
 	private dragVerticalScroller: HTMLElement | null = null;
 	private dragVerticalScrollDir: VerticalEdgeScrollDirection = null;
+	private dragVerticalBandEnteredAt = 0;
 	private dragVerticalScrollFrame: number | null = null;
 	private refreshRafId: number | null = null;
 	private lastMobileTapTime = 0;
@@ -2437,7 +2439,19 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 					(el) => el.getBoundingClientRect().bottom
 				);
 				const band = visibleGridBand(this.dragVerticalScroller.getBoundingClientRect(), covers);
-				this.dragVerticalScrollDir = verticalEdgeScrollDirection(point.clientY, band, EDGE_THRESHOLD);
+				const allDaySection = this.container.querySelector<HTMLElement>(
+					".fc-timegrid .fc-scrollgrid-section-body:first-of-type"
+				);
+				const nextDir = resolveVerticalEdgeScrollDirection(
+					point.clientY,
+					band,
+					EDGE_THRESHOLD,
+					allDaySection?.getBoundingClientRect() ?? null
+				);
+				if (nextDir !== this.dragVerticalScrollDir) {
+					this.dragVerticalScrollDir = nextDir;
+					this.dragVerticalBandEnteredAt = nextDir ? Date.now() : 0;
+				}
 				if (this.dragVerticalScrollDir) this.ensureVerticalScrollLoop();
 			}
 
@@ -2533,7 +2547,9 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				this.dragVerticalScrollFrame = null;
 				return;
 			}
-			scroller.scrollTop += dir === "up" ? -DRAG_VERTICAL_SCROLL_SPEED_PX : DRAG_VERTICAL_SCROLL_SPEED_PX;
+			if (Date.now() - this.dragVerticalBandEnteredAt >= DRAG_VERTICAL_SCROLL_DELAY_MS) {
+				scroller.scrollTop += dir === "up" ? -DRAG_VERTICAL_SCROLL_SPEED_PX : DRAG_VERTICAL_SCROLL_SPEED_PX;
+			}
 			this.dragVerticalScrollFrame = window.requestAnimationFrame(step);
 		};
 		this.dragVerticalScrollFrame = window.requestAnimationFrame(step);
@@ -2560,6 +2576,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			this.dragVerticalScrollFrame = null;
 		}
 		this.dragVerticalScrollDir = null;
+		this.dragVerticalBandEnteredAt = 0;
 		this.dragVerticalScroller = null;
 		this.lastEdgeScrollTime = 0;
 		this.edgeBand = null;

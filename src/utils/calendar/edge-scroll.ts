@@ -95,3 +95,21 @@ export function visibleGridBand(
 	const covered = coverBottoms.filter((bottom) => bottom > scroller.top && bottom < scroller.bottom);
 	return { top: Math.max(scroller.top, ...covered), bottom: scroller.bottom };
 }
+
+/**
+ * Resolve vertical edge-scroll direction while respecting the sticky all-day
+ * drop zone. Hovering over the all-day row itself must not scroll the grid
+ * underneath it (which would shift FullCalendar's sticky `OffsetTracker`
+ * coordinates and break the all-day drop hitbox).
+ */
+export function resolveVerticalEdgeScrollDirection(
+	pointerY: number,
+	band: { top: number; bottom: number },
+	threshold: number,
+	allDayRect: { top: number; bottom: number } | null
+): VerticalEdgeScrollDirection {
+	if (allDayRect && allDayRect.bottom > allDayRect.top && pointerY >= allDayRect.top && pointerY <= allDayRect.bottom) {
+		return null;
+	}
+	return verticalEdgeScrollDirection(pointerY, band, threshold);
+}

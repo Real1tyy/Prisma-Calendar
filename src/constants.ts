@@ -272,4 +272,6 @@ export const DOUBLE_TAP_DELAY_MS = 300;
 export const DRAG_EDGE_THRESHOLD_PX = 50;
 /** Per-animation-frame scroll step (px) when an event drag rests near the time grid's top/bottom edge. */
 export const DRAG_VERTICAL_SCROLL_SPEED_PX = 8;
+/** Dwell time (ms) in the vertical edge band before auto-scrolling starts, so crossing the band to drop in the all-day row does not shift sticky hitboxes. */
+export const DRAG_VERTICAL_SCROLL_DELAY_MS = 150;
 export const MS_PER_DAY = 24 * 60 * 60 * 1000;

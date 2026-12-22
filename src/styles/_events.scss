@@ -83,7 +83,7 @@
 }
 
 // Prevent FullCalendar's default dark hover overlay
-.prisma-calendar-container {
+.prisma-calendar-container:not(.prisma-drag-allday-pinned) {
 	.fc-event:hover,
 	.fc-daygrid-event:hover,
 	.fc-daygrid-dot-event:hover {
