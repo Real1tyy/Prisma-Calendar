@@ -99,15 +99,27 @@
 
 // Compact drag mirror so tall or zoomed-in events do not obscure the calendar while dragging
 .prisma-calendar-container.prisma-drag-allday-pinned {
+	.fc-timegrid-event-harness > .fc-timegrid-event.fc-event-mirror,
 	.fc-event-mirror {
 		max-height: 44px;
-		height: auto !important;
-		bottom: auto !important;
+		height: auto;
+		bottom: auto;
 		overflow: hidden;
+	}
 
-		.prisma-fc-event-content-wrapper {
-			overflow: hidden;
-		}
+	.fc-event-mirror .prisma-fc-event-content-wrapper {
+		overflow: hidden;
+	}
+}
+
+// FullCalendar's ElementMirror clones the source event onto document.body with
+// .fc-event-dragging and an inline pixel height when outside a hit or on touch.
+.prisma-calendar-event.fc-event-dragging {
+	max-height: 44px;
+	overflow: hidden;
+
+	.prisma-fc-event-content-wrapper {
+		overflow: hidden;
 	}
 }
 
