@@ -214,7 +214,7 @@ button[class*=prisma-]:focus-visible {
   background-color: var(--event-color);
   border-color: var(--event-color);
 }
-.prisma-calendar-event:hover {
+.prisma-calendar-container:not(.prisma-drag-allday-pinned) .prisma-calendar-event:hover {
   transform: translateY(-1px);
   filter: brightness(1.15) saturate(1.1);
 }

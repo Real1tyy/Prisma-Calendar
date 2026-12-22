@@ -166,9 +166,11 @@ import {
 } from "./views/shared-calendar-options";
 import { installStableDayRows } from "./views/stable-day-rows";
 
+// The section's <tr> scrolls offscreen; its sticky <td> carries this visible body.
+const ALL_DAY_DROP_ZONE = ".fc-timegrid .fc-daygrid-body";
+
 /** What pins over the top of the time grid while it scrolls (toolbar, day headers, all-day row). */
-const STICKY_GRID_COVERS =
-	".fc-header-toolbar, .fc-scrollgrid-section-header, .fc-timegrid .fc-scrollgrid-section-body:first-of-type";
+const STICKY_GRID_COVERS = `.fc-header-toolbar, .fc-scrollgrid-section-header, ${ALL_DAY_DROP_ZONE}`;
 
 export class CalendarComponent extends MountableComponent(Component, "prisma") implements CalendarHost {
 	calendar: Calendar | null = null;
@@ -2439,9 +2441,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 					(el) => el.getBoundingClientRect().bottom
 				);
 				const band = visibleGridBand(this.dragVerticalScroller.getBoundingClientRect(), covers);
-				const allDaySection = this.container.querySelector<HTMLElement>(
-					".fc-timegrid .fc-scrollgrid-section-body:first-of-type"
-				);
+				const allDaySection = this.container.querySelector<HTMLElement>(ALL_DAY_DROP_ZONE);
 				const nextDir = resolveVerticalEdgeScrollDirection(
 					point.clientY,
 					band,
