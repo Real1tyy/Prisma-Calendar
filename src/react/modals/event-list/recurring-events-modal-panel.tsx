@@ -1,3 +1,4 @@
+import { requireEdits } from "@real1ty/obsidian-plugins";
 import { Notice } from "obsidian";
 import { useCallback, useMemo, useState, type CSSProperties } from "react";
 
@@ -113,7 +114,7 @@ export function RecurringEventsModalPanel({
 				settings.defaultNodeColor,
 				currentCategories
 			).then(async (selectedCategories) => {
-				if (!selectedCategories) return;
+				if (!selectedCategories || !requireEdits(currentCategories, selectedCategories)) return;
 				try {
 					const command = assignCategories(bundle, item.filePath, selectedCategories);
 					await bundle.commandManager.executeCommand(command);

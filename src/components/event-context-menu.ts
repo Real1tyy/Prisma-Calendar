@@ -5,6 +5,7 @@ import {
 	isObsidianLink,
 	MacroCommand,
 	parseIntoList,
+	requireEdits,
 	toLocalISOString,
 	type Frontmatter,
 } from "@real1ty/obsidian-plugins";
@@ -988,7 +989,7 @@ export class EventContextMenu {
 				settings.defaultNodeColor,
 				currentCategories
 			);
-			if (selected) {
+			if (selected && requireEdits(currentCategories, selected)) {
 				await this.runCommand(() => assignCategories(this.bundle, filePath, selected), {
 					success: "Categories updated",
 					error: "Failed to assign categories",

@@ -1,2 +1,3 @@
 ### Fixed
 - Dragging an all-day event into the time grid makes it one slot long at your current zoom level, the size it shows while you drag, instead of your **Default duration**, which only applies when you create an event. See [Calendar View → Zoom Level](./features/calendar/calendar-view.md#zoom-level).
+- Saving Edit Event, assigning categories to one event, or editing an ICS subscription or CalDAV account without changing anything says **No changes made** instead of claiming the event or account was updated, and no longer adds an empty step to undo and Operation history. See [Undo/Redo → Notice links](./features/management/undo-redo.md#notice-links).

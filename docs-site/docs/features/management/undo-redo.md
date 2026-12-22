@@ -77,6 +77,8 @@ The notice that confirms an operation includes compact icon buttons and stays up
 
 Creating or editing an event from its modal shows all four icons; deleting, the other right-click actions and virtual events show **Undo**, **Redo** and **View in history**. To get short, plain notices instead, turn off **Show actions in event notices** in [General settings](../../configuration/general.md#calendar-directory).
 
+Saving a form you didn't change writes nothing and adds nothing to the history. A short **No changes made** notice tells you so. This applies to Edit Event, assigning categories to one event, and editing an ICS subscription or CalDAV account.
+
 ### What you see
 
 Every recorded operation, one row each, newest at the top — flip to oldest-first with the sort button. Each row shows:

@@ -1,3 +1,4 @@
+import { requireEdits } from "@real1ty/obsidian-plugins";
 import { ModalForm, openReactModal, SchemaForm, useZodForm } from "@real1ty/obsidian-plugins-react";
 import { Notice, type App } from "obsidian";
 import { useCallback } from "react";
@@ -21,6 +22,21 @@ interface ICSEditFormProps {
 	onCancel: () => void;
 }
 
+export function editedICSSubscription(
+	subscription: ICSSubscription,
+	values: ICSSubscriptionEditFormValues
+): ICSSubscription {
+	return {
+		...subscription,
+		name: values.name,
+		enabled: values.enabled,
+		syncIntervalMinutes: values.syncIntervalMinutes,
+		timezone: values.timezone,
+		icon: values.icon || undefined,
+		filterExpression: values.filterExpression.trim(),
+	};
+}
+
 function ICSEditForm({ settingsStore, subscription, onSubmit, onCancel }: ICSEditFormProps) {
 	const form = useZodForm({
 		schema: ICSEditSchema,
@@ -38,22 +54,16 @@ function ICSEditForm({ settingsStore, subscription, onSubmit, onCancel }: ICSEdi
 
 	const handleSubmit = useCallback(() => {
 		void form.handleSubmit(async (values: ICSSubscriptionEditFormValues) => {
+			if (!requireEdits(subscription, editedICSSubscription(subscription, values))) {
+				onSubmit();
+				return;
+			}
 			await settingsStore.updateSettings((s) => ({
 				...s,
 				icsSubscriptions: {
 					...s.icsSubscriptions,
 					subscriptions: s.icsSubscriptions.subscriptions.map((sub) =>
-						sub.id === subscription.id
-							? {
-									...sub,
-									name: values.name,
-									enabled: values.enabled,
-									syncIntervalMinutes: values.syncIntervalMinutes,
-									timezone: values.timezone,
-									icon: values.icon || undefined,
-									filterExpression: values.filterExpression.trim(),
-								}
-							: sub
+						sub.id === subscription.id ? editedICSSubscription(sub, values) : sub
 					),
 				},
 			}));
@@ -61,7 +71,7 @@ function ICSEditForm({ settingsStore, subscription, onSubmit, onCancel }: ICSEdi
 			new Notice(`Updated subscription: ${values.name}`);
 			onSubmit();
 		})();
-	}, [form, subscription.id, settingsStore, onSubmit]);
+	}, [form, subscription, settingsStore, onSubmit]);
 
 	return (
 		<ModalForm onSubmit={handleSubmit} onCancel={onCancel}>

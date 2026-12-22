@@ -1,4 +1,4 @@
-import { parseIntoList } from "@real1ty/obsidian-plugins";
+import { parseIntoList, requireEdits } from "@real1ty/obsidian-plugins";
 import { Notice, TFile, type App, type MenuItem } from "obsidian";
 
 import { CONTEXT_MENU_BUTTON_LABELS, FILE_MENU_ACTION_LABELS } from "../context-menu-items";
@@ -238,13 +238,14 @@ function openEventGroups(app: App, bundle: CalendarBundle, event: CalendarEvent)
 
 async function assignCategoriesTo(app: App, bundle: CalendarBundle, filePath: string): Promise<void> {
 	const settings = bundle.settingsStore.currentSettings;
+	const currentCategories = getCategoriesFromFilePath(app, filePath, settings.categoryProp);
 	const selected = await openCategoryAssignModal(
 		app,
 		bundle.categoryTracker.getCategoriesWithColors(),
 		settings.defaultNodeColor,
-		getCategoriesFromFilePath(app, filePath, settings.categoryProp)
+		currentCategories
 	);
-	if (!selected) return;
+	if (!selected || !requireEdits(currentCategories, selected)) return;
 
 	await runEventCommand(bundle, () => assignCategories(bundle, filePath, selected), {
 		success: "Categories updated",

@@ -1,4 +1,9 @@
-import { frontmatterFormChanges, parseIntoList, serializeFrontmatterValue } from "@real1ty/obsidian-plugins";
+import {
+	frontmatterFormChanges,
+	parseIntoList,
+	requireEdits,
+	serializeFrontmatterValue,
+} from "@real1ty/obsidian-plugins";
 import { openConfirmation, showReactModal } from "@real1ty/obsidian-plugins-react";
 import type { App } from "obsidian";
 
@@ -356,6 +361,25 @@ async function handleEditSubmit(
 	if (!saveData.filePath) {
 		console.error("[EventEdit] Broken invariant: updateEvent reached without filePath.");
 		return false;
+	}
+
+	// Normalised exactly like the baseline (read-only: no automatic "already notified"
+	// stamp), so only what the user changed counts — the stamp alone is not an edit.
+	const userFrontmatter = buildEventSaveData(
+		values,
+		settings,
+		originalFrontmatter,
+		originalCustomPropertyKeys,
+		true
+	).preservedFrontmatter;
+	if (
+		saveData.content === undefined &&
+		!requireEdits(
+			{ frontmatter: baselineFrontmatter, title: baselineTitle },
+			{ frontmatter: userFrontmatter, title: values.formState.title }
+		)
+	) {
+		return true;
 	}
 
 	const patch = frontmatterFormChanges(baselineFrontmatter, saveData.preservedFrontmatter);

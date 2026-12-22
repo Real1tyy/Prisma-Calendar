@@ -5,6 +5,7 @@ import {
 	frontmatterFields,
 	frontmatterOwnedChanges,
 	parseAsLocalDate,
+	requireEdits,
 	toLocalISOString,
 } from "@real1ty/obsidian-plugins";
 import { Notice, TFile, type App } from "obsidian";
@@ -940,7 +941,7 @@ class MinimizedModalManagerClass {
 		const defaultColor = settings.defaultNodeColor;
 
 		void openCategoryAssignModal(app, categories, defaultColor, currentCategories).then(async (selectedCategories) => {
-			if (!selectedCategories) return;
+			if (!selectedCategories || !requireEdits(currentCategories, selectedCategories)) return;
 			try {
 				if (!state.filePath) return;
 				const command = assignCategories(bundle, state.filePath, selectedCategories);

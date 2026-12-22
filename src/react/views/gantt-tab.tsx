@@ -1,4 +1,4 @@
-import { ColorEvaluator, parseIntoList } from "@real1ty/obsidian-plugins";
+import { ColorEvaluator, parseIntoList, requireEdits } from "@real1ty/obsidian-plugins";
 import {
 	createCustomizableContextMenu,
 	renderReactInline,
@@ -155,7 +155,8 @@ function buildBarMenuItems(
 				const currentCats = parseIntoList(frontmatter[settings.categoryProp], { splitCommas: true });
 				const categories = bundle.categoryTracker.getCategoriesWithColors();
 				void openCategoryAssignModal(app, categories, settings.defaultNodeColor, currentCats).then((selected) => {
-					if (selected) void bundle.commandManager.executeCommand(assignCategories(bundle, ev.ref.filePath, selected));
+					if (selected && requireEdits(currentCats, selected))
+						void bundle.commandManager.executeCommand(assignCategories(bundle, ev.ref.filePath, selected));
 				});
 			}),
 		},

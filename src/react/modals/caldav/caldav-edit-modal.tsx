@@ -1,4 +1,4 @@
-import { describeError } from "@real1ty/obsidian-plugins";
+import { describeError, requireEdits } from "@real1ty/obsidian-plugins";
 import { ModalForm, openReactModal, SchemaForm, useZodForm } from "@real1ty/obsidian-plugins-react";
 import { Notice, type App } from "obsidian";
 import { useCallback, useState } from "react";
@@ -30,6 +30,23 @@ interface CalDAVEditFormProps {
 	account: CalDAVAccount;
 	onSubmit: () => void;
 	onCancel: () => void;
+}
+
+export function editedCalDAVAccount(
+	account: CalDAVAccount,
+	values: CalDAVEditFormValues,
+	selectedCalendars: string[]
+): CalDAVAccount {
+	return {
+		...account,
+		name: values.name,
+		enabled: values.enabled,
+		syncIntervalMinutes: values.syncIntervalMinutes,
+		timezone: values.timezone,
+		selectedCalendars,
+		icon: values.icon || undefined,
+		filterExpression: values.filterExpression.trim(),
+	};
 }
 
 function CalDAVEditForm({ app, settingsStore, plugin, calendarId, account, onSubmit, onCancel }: CalDAVEditFormProps) {
@@ -75,6 +92,10 @@ function CalDAVEditForm({ app, settingsStore, plugin, calendarId, account, onSub
 
 	const handleSubmit = useCallback(() => {
 		void form.handleSubmit(async (values: CalDAVEditFormValues) => {
+			if (!requireEdits(account, editedCalDAVAccount(account, values, selectedCalendars))) {
+				onSubmit();
+				return;
+			}
 			const removedCalendars = account.selectedCalendars.filter((url) => !selectedCalendars.includes(url));
 
 			if (removedCalendars.length > 0) {
@@ -91,18 +112,7 @@ function CalDAVEditForm({ app, settingsStore, plugin, calendarId, account, onSub
 				caldav: {
 					...s.caldav,
 					accounts: s.caldav.accounts.map((a) =>
-						a.id === account.id
-							? {
-									...a,
-									name: values.name,
-									enabled: values.enabled,
-									syncIntervalMinutes: values.syncIntervalMinutes,
-									timezone: values.timezone,
-									selectedCalendars,
-									icon: values.icon || undefined,
-									filterExpression: values.filterExpression.trim(),
-								}
-							: a
+						a.id === account.id ? editedCalDAVAccount(a, values, selectedCalendars) : a
 					),
 				},
 			}));
