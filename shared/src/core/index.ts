@@ -2,6 +2,7 @@ export * from "./commands";
 export * from "./customizable-ui-state";
 export * from "./data-access";
 export * from "./diagnostics";
+export * from "./edit-outcome";
 export * from "./evaluator";
 export * from "./event-statistics";
 export * from "./file";
