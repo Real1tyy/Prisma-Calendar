@@ -2,9 +2,12 @@ import {
 	buildPropertyMapping,
 	canonicalizeRecordKeys,
 	canonicalizeValue,
+	err,
 	includesFolded,
+	ok,
 	sanitizeExpression,
 	toCanonicalText,
+	type Result,
 } from "@real1ty/obsidian-plugins";
 import jsep from "jsep";
 
@@ -276,6 +279,23 @@ export function compileFrontmatterFilter(expression: string): FrontmatterPredica
 			throw new InvalidFilterExpressionError(trimmed, error);
 		}
 	};
+}
+
+/** Filters `items` with a frontmatter expression, returning `err(message)` on invalid syntax instead of throwing. */
+export function filterByFrontmatterExpression<T>(
+	items: readonly T[],
+	expression: string,
+	getFrontmatter: (item: T) => Frontmatter
+): Result<T[]> {
+	try {
+		const matches = compileFrontmatterFilter(expression);
+		return ok(items.filter((item) => matches(getFrontmatter(item))));
+	} catch (error) {
+		if (error instanceof InvalidFilterExpressionError) {
+			return err(error.message);
+		}
+		throw error;
+	}
 }
 
 export function createExpressionMatcher(getExpression: () => string): ExpressionMatcher {

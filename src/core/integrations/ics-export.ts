@@ -1,8 +1,10 @@
 import {
 	extractContentAfterFrontmatter,
 	getFilenameFromPath,
+	ok,
 	serializeFrontmatterValue,
 	toUnicodeSlug,
+	type Result,
 } from "@real1ty/obsidian-plugins";
 import ICAL from "ical.js";
 import { Notice, TFile, type App } from "obsidian";
@@ -12,7 +14,7 @@ import type { SingleCalendarConfig } from "../../types/settings";
 import { allDayEnd } from "../../utils/dates/all-day";
 import { appendZ } from "../../utils/dates/iso";
 import { extractZettelId, PHYSICAL_INSTANCE_PATTERN, removeZettelId } from "../../utils/events/zettel-id";
-import { compileFrontmatterFilter, InvalidFilterExpressionError } from "../../utils/filters/logic";
+import { filterByFrontmatterExpression } from "../../utils/filters/logic";
 import { log } from "../logging";
 import {
 	EXPORT_TIME_RANGES,
@@ -20,7 +22,6 @@ import {
 	getEventsDateAxisBounds,
 	getExportTimeRangeBounds,
 	getPresetInclusiveDateSpan,
-	InvalidExportDateRangeError,
 	isEventInExportTimeRange,
 	type ExportTimeRange,
 } from "./ics-export-range";
@@ -31,7 +32,6 @@ export {
 	getEventsDateAxisBounds,
 	getExportTimeRangeBounds,
 	getPresetInclusiveDateSpan,
-	InvalidExportDateRangeError,
 	isEventInExportTimeRange,
 	type ExportTimeRange,
 };
@@ -436,22 +436,26 @@ export interface ExportSelection {
 
 /**
  * Narrows by time range (or custom inclusive `startDate`/`endDate`) and each note's frontmatter,
- * the same input the calendar view's expression filter sees. Throws `InvalidFilterExpressionError`
- * or `InvalidExportDateRangeError`.
+ * the same input the calendar view's expression filter sees. Returns an error `Result` when a date
+ * range or filter expression is invalid instead of throwing.
  */
-export function selectEventsForExport(events: CalendarEvent[], selection: ExportSelection): CalendarEvent[] {
-	const matches = compileFrontmatterFilter(selection.filterExpression);
-	const bounds =
+export function selectEventsForExport(events: CalendarEvent[], selection: ExportSelection): Result<CalendarEvent[]> {
+	const boundsResult =
 		selection.startDate || selection.endDate
 			? getCustomDateRangeBounds(selection.startDate, selection.endDate)
-			: getExportTimeRangeBounds(
-					selection.timeRange ?? "all",
-					selection.now ?? new Date(),
-					selection.firstDayOfWeek ?? 1
+			: ok(
+					getExportTimeRangeBounds(
+						selection.timeRange ?? "all",
+						selection.now ?? new Date(),
+						selection.firstDayOfWeek ?? 1
+					)
 				);
-	return events.filter(
-		(e) => !(selection.excludeSkipped && e.skipped) && isEventInExportTimeRange(e, bounds) && matches(e.meta)
+	if (!boundsResult.ok) return boundsResult;
+
+	const visibleInRange = events.filter(
+		(e) => !(selection.excludeSkipped && e.skipped) && isEventInExportTimeRange(e, boundsResult.value)
 	);
+	return filterByFrontmatterExpression(visibleInRange, selection.filterExpression, (e) => e.meta);
 }
 
 export type ICSExportOutcome =
@@ -474,18 +478,14 @@ export async function writeCalendarICS(app: App, options: ExportOptions): Promis
 	const vaultName = app.vault.getName();
 
 	try {
-		let events: CalendarEvent[];
-		try {
-			events = selectEventsForExport(bundle.eventStore.getAllEvents(), {
-				...options,
-				firstDayOfWeek: settings.firstDayOfWeek,
-			});
-		} catch (error) {
-			if (!(error instanceof InvalidFilterExpressionError || error instanceof InvalidExportDateRangeError)) {
-				throw error;
-			}
-			return exportFailure(error.message);
+		const selection = selectEventsForExport(bundle.eventStore.getAllEvents(), {
+			...options,
+			firstDayOfWeek: settings.firstDayOfWeek,
+		});
+		if (!selection.ok) {
+			return exportFailure(selection.error);
 		}
+		const events = selection.value;
 
 		if (events.length === 0) {
 			return exportFailure("No events to export");

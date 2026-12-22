@@ -1,3 +1,4 @@
+import { ok, type Result } from "@real1ty/obsidian-plugins";
 import {
 	DateRangePicker,
 	ModalSchemaForm,
@@ -86,16 +87,12 @@ function filterNonDateEvents(
 	bundle: CalendarBundle,
 	excludeSkipped: boolean,
 	filterExpression: string
-): CalendarEvent[] | Error {
-	try {
-		return selectEventsForExport(bundle.eventStore.getAllEvents(), {
-			excludeSkipped,
-			timeRange: "all",
-			filterExpression,
-		});
-	} catch (error) {
-		return error instanceof Error ? error : new Error(String(error));
-	}
+): Result<CalendarEvent[]> {
+	return selectEventsForExport(bundle.eventStore.getAllEvents(), {
+		excludeSkipped,
+		timeRange: "all",
+		filterExpression,
+	});
 }
 
 function countExportable(
@@ -104,25 +101,22 @@ function countExportable(
 	timeRange: CalendarSelectValues["timeRange"],
 	customRange: CustomDateRange | null,
 	filterExpression: string
-): number | Error {
-	try {
-		const isCustom = timeRange === CUSTOM_TIME_RANGE && customRange !== null;
-		return selectEventsForExport(bundle.eventStore.getAllEvents(), {
-			excludeSkipped,
-			firstDayOfWeek: bundle.settingsStore.currentSettings.firstDayOfWeek,
-			filterExpression,
-			...(isCustom
-				? { startDate: customRange.startDate, endDate: customRange.endDate }
-				: { timeRange: timeRange === CUSTOM_TIME_RANGE ? "all" : timeRange }),
-		}).length;
-	} catch (error) {
-		return error instanceof Error ? error : new Error(String(error));
-	}
+): Result<number> {
+	const isCustom = timeRange === CUSTOM_TIME_RANGE && customRange !== null;
+	const selection = selectEventsForExport(bundle.eventStore.getAllEvents(), {
+		excludeSkipped,
+		firstDayOfWeek: bundle.settingsStore.currentSettings.firstDayOfWeek,
+		filterExpression,
+		...(isCustom
+			? { startDate: customRange.startDate, endDate: customRange.endDate }
+			: { timeRange: timeRange === CUSTOM_TIME_RANGE ? "all" : timeRange }),
+	});
+	return selection.ok ? ok(selection.value.length) : selection;
 }
 
-function formatRangeSummary(selectedCount: number | Error | undefined, totalMatching: number | null): string {
-	if (selectedCount instanceof Error || totalMatching === null) return "Invalid filter";
-	const count = selectedCount ?? 0;
+function formatRangeSummary(selectedCount: Result<number> | undefined, totalMatching: number | null): string {
+	if (!selectedCount?.ok || totalMatching === null) return "Invalid filter";
+	const count = selectedCount.value;
 	if (count === totalMatching) return `${count} ${count === 1 ? "event" : "events"}`;
 	return `${count} of ${totalMatching} events`;
 }
@@ -182,10 +176,11 @@ export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSe
 
 	const { totalMatching, axisBounds } = useMemo(() => {
 		const bundle = calendars.find((b) => b.calendarId === calendarId);
-		const filtered = bundle ? filterNonDateEvents(bundle, excludeSkipped, filterExpression) : [];
-		return filtered instanceof Error
-			? { totalMatching: null, axisBounds: null }
-			: { totalMatching: filtered.length, axisBounds: getEventsDateAxisBounds(filtered) };
+		if (!bundle) return { totalMatching: 0, axisBounds: null };
+		const filtered = filterNonDateEvents(bundle, excludeSkipped, filterExpression);
+		return filtered.ok
+			? { totalMatching: filtered.value.length, axisBounds: getEventsDateAxisBounds(filtered.value) }
+			: { totalMatching: null, axisBounds: null };
 	}, [calendars, calendarId, excludeSkipped, filterExpression]);
 
 	const activeDateRange = resolveActiveDateRange(timeRange, effectiveCustomRange, firstDayOfWeek, axisBounds);
@@ -216,7 +211,7 @@ export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSe
 			Object.fromEntries(
 				calendars.map((b) => {
 					const count = counts.get(b.calendarId);
-					const suffix = count instanceof Error ? "invalid filter" : `${count} events`;
+					const suffix = !count || !count.ok ? "invalid filter" : `${count.value} events`;
 					return [b.calendarId, `${b.settingsStore.currentSettings.name} (${suffix})`];
 				})
 			),
@@ -232,7 +227,7 @@ export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSe
 	);
 
 	const selectedCount = counts.get(calendarId);
-	const filterError = selectedCount instanceof Error ? selectedCount.message : null;
+	const filterError = selectedCount && !selectedCount.ok ? selectedCount.error : null;
 	const dateSummary = formatRangeSummary(selectedCount, totalMatching);
 	const datePickerDisabled = filterError !== null || (timeRange === "all" && axisBounds === null);
 

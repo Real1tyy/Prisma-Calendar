@@ -2,10 +2,13 @@ import {
 	addCalendarDays,
 	calendarDayIndex,
 	defineEnum,
+	err,
 	formatDateInputValue,
+	ok,
 	parseDateInputValue,
 	toLocalISOString,
 	type EnumValue,
+	type Result,
 } from "@real1ty/obsidian-plugins";
 
 import { isTimedEvent, type CalendarEvent } from "../../types/calendar";
@@ -20,13 +23,6 @@ export interface DateBounds {
 export interface InclusiveDateSpan {
 	startDate: string;
 	endDate: string;
-}
-
-export class InvalidExportDateRangeError extends Error {
-	constructor(message: string) {
-		super(message);
-		this.name = "InvalidExportDateRangeError";
-	}
 }
 
 function startOfLocalDay(date: Date): Date {
@@ -106,32 +102,32 @@ export function getPresetInclusiveDateSpan(
 
 /**
  * Converts optional inclusive `YYYY-MM-DD` custom bounds into half-open
- * `[start, end)` local calendar bounds. Throws `InvalidExportDateRangeError`
- * when a non-empty bound is malformed or `startDate > endDate`.
+ * `[start, end)` local calendar bounds, or returns an error `Result` when a
+ * non-empty bound is malformed or `startDate > endDate`.
  */
-export function getCustomDateRangeBounds(startDate?: string, endDate?: string): DateBounds | null {
+export function getCustomDateRangeBounds(startDate?: string, endDate?: string): Result<DateBounds | null> {
 	const trimmedStart = startDate?.trim() ?? "";
 	const trimmedEnd = endDate?.trim() ?? "";
-	if (!trimmedStart && !trimmedEnd) return null;
+	if (!trimmedStart && !trimmedEnd) return ok(null);
 
 	const start = trimmedStart ? parseDateInputValue(trimmedStart) : null;
 	if (trimmedStart && !start) {
-		throw new InvalidExportDateRangeError(`Invalid startDate "${trimmedStart}" — expected YYYY-MM-DD`);
+		return err(`Invalid startDate "${trimmedStart}" — expected YYYY-MM-DD`);
 	}
 
 	const endDay = trimmedEnd ? parseDateInputValue(trimmedEnd) : null;
 	if (trimmedEnd && !endDay) {
-		throw new InvalidExportDateRangeError(`Invalid endDate "${trimmedEnd}" — expected YYYY-MM-DD`);
+		return err(`Invalid endDate "${trimmedEnd}" — expected YYYY-MM-DD`);
 	}
 
 	if (start && endDay && start > endDay) {
-		throw new InvalidExportDateRangeError("startDate must be on or before endDate");
+		return err("startDate must be on or before endDate");
 	}
 
-	return {
+	return ok({
 		start,
 		end: endDay ? addDays(endDay, 1) : null,
-	};
+	});
 }
 
 function normIso(iso: string): string {
