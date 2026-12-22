@@ -127,8 +127,21 @@ function formatRangeSummary(selectedCount: number | Error | undefined, totalMatc
 	return `${count} of ${totalMatching} events`;
 }
 
+function resolveActiveDateRange(
+	timeRange: CalendarSelectValues["timeRange"],
+	customRange: CustomDateRange | null,
+	firstDayOfWeek: number,
+	axisBounds: { minDate: string; maxDate: string } | null
+): CustomDateRange {
+	if (timeRange === CUSTOM_TIME_RANGE && customRange) return customRange;
+	if (timeRange !== CUSTOM_TIME_RANGE && timeRange !== "all") {
+		return getPresetInclusiveDateSpan(timeRange, new Date(), firstDayOfWeek) ?? EMPTY_AXIS;
+	}
+	return axisBounds ? { startDate: axisBounds.minDate, endDate: axisBounds.maxDate } : EMPTY_AXIS;
+}
+
 export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSelectFormProps) {
-	const initialBundle = calendars[0];
+	const initialBundle = calendars.at(0);
 	const initialDefaults = resolveCalendarExportDefaults(initialBundle);
 	const form = useZodForm({
 		schema: CalendarSelectSchema,
@@ -145,12 +158,7 @@ export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSe
 		control: form.control,
 		name: ["calendar", "excludeSkipped", "timeRange", "filterExpression"],
 	});
-
-	useEffect(() => {
-		if (timeRange !== CUSTOM_TIME_RANGE && customRange !== null) {
-			setCustomRange(null);
-		}
-	}, [timeRange, customRange]);
+	const effectiveCustomRange = timeRange === CUSTOM_TIME_RANGE ? customRange : null;
 
 	const prevCalendarIdRef = useRef(calendarId);
 	useEffect(() => {
@@ -161,7 +169,6 @@ export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSe
 		const { dirtyFields } = form.formState;
 		if (!dirtyFields.timeRange) {
 			form.resetField("timeRange", { defaultValue: nextDefaults.timeRange });
-			setCustomRange(null);
 		}
 		if (!dirtyFields.filterExpression && !dirtyFields.filterPreset) {
 			form.resetField("filterPreset", { defaultValue: nextDefaults.filterPreset });
@@ -173,23 +180,15 @@ export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSe
 	const filterPresets = selectedBundle?.settingsStore.currentSettings.filterPresets ?? NO_PRESETS;
 	const firstDayOfWeek = selectedBundle?.settingsStore.currentSettings.firstDayOfWeek ?? 1;
 
-	const nonDateFiltered = useMemo(
-		() => (selectedBundle ? filterNonDateEvents(selectedBundle, excludeSkipped, filterExpression) : []),
-		[selectedBundle, excludeSkipped, filterExpression]
-	);
+	const { totalMatching, axisBounds } = useMemo(() => {
+		const bundle = calendars.find((b) => b.calendarId === calendarId);
+		const filtered = bundle ? filterNonDateEvents(bundle, excludeSkipped, filterExpression) : [];
+		return filtered instanceof Error
+			? { totalMatching: null, axisBounds: null }
+			: { totalMatching: filtered.length, axisBounds: getEventsDateAxisBounds(filtered) };
+	}, [calendars, calendarId, excludeSkipped, filterExpression]);
 
-	const axisBounds = useMemo(
-		() => (nonDateFiltered instanceof Error ? null : getEventsDateAxisBounds(nonDateFiltered)),
-		[nonDateFiltered]
-	);
-
-	const activeDateRange = useMemo(() => {
-		if (timeRange === CUSTOM_TIME_RANGE && customRange) return customRange;
-		if (timeRange !== CUSTOM_TIME_RANGE && timeRange !== "all") {
-			return getPresetInclusiveDateSpan(timeRange, new Date(), firstDayOfWeek) ?? EMPTY_AXIS;
-		}
-		return axisBounds ? { startDate: axisBounds.minDate, endDate: axisBounds.maxDate } : EMPTY_AXIS;
-	}, [timeRange, customRange, firstDayOfWeek, axisBounds]);
+	const activeDateRange = resolveActiveDateRange(timeRange, effectiveCustomRange, firstDayOfWeek, axisBounds);
 
 	const handleDateRangeChange = useCallback(
 		(startDate: string, endDate: string) => {
@@ -206,10 +205,10 @@ export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSe
 			new Map(
 				calendars.map((b) => [
 					b.calendarId,
-					countExportable(b, excludeSkipped, timeRange, customRange, filterExpression),
+					countExportable(b, excludeSkipped, timeRange, effectiveCustomRange, filterExpression),
 				])
 			),
-		[calendars, excludeSkipped, timeRange, customRange, filterExpression]
+		[calendars, excludeSkipped, timeRange, effectiveCustomRange, filterExpression]
 	);
 
 	const calendarOptions = useMemo(
@@ -234,13 +233,12 @@ export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSe
 
 	const selectedCount = counts.get(calendarId);
 	const filterError = selectedCount instanceof Error ? selectedCount.message : null;
-	const totalMatching = nonDateFiltered instanceof Error ? null : nonDateFiltered.length;
 	const dateSummary = formatRangeSummary(selectedCount, totalMatching);
 	const datePickerDisabled = filterError !== null || (timeRange === "all" && axisBounds === null);
 
 	const handleFormSubmit = useCallback(
 		(values: CalendarSelectValues) => {
-			const isCustom = values.timeRange === CUSTOM_TIME_RANGE && customRange !== null;
+			const isCustom = values.timeRange === CUSTOM_TIME_RANGE && effectiveCustomRange !== null;
 			onSubmit({
 				calendar: values.calendar,
 				timezone: values.timezone,
@@ -248,10 +246,10 @@ export function CalendarSelectForm({ calendars, onSubmit, onCancel }: CalendarSe
 				filterPreset: values.filterPreset,
 				filterExpression: values.filterExpression,
 				timeRange: values.timeRange === CUSTOM_TIME_RANGE ? "all" : values.timeRange,
-				...(isCustom ? { startDate: customRange.startDate, endDate: customRange.endDate } : {}),
+				...(isCustom ? { startDate: effectiveCustomRange.startDate, endDate: effectiveCustomRange.endDate } : {}),
 			});
 		},
-		[customRange, onSubmit]
+		[effectiveCustomRange, onSubmit]
 	);
 
 	return (

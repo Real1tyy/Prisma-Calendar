@@ -58,9 +58,9 @@ export function defineEnum<const TEntries extends Record<string, unknown>>(
 	const keys = Object.freeze(rawKeys) as unknown as readonly [EnumKey<TEntries>, ...EnumKey<TEntries>[]];
 	const labels = extractLabels(entries);
 	const baseSchema = z.enum(keys as unknown as [EnumKey<TEntries>, ...EnumKey<TEntries>[]]);
-	const schema = (
-		labels ? baseSchema.meta({ enumLabels: labels as Record<string, string> }) : baseSchema
-	) as z.ZodEnum<{ [K in EnumKey<TEntries>]: K }>;
+	const schema = (labels ? baseSchema.meta({ enumLabels: labels }) : baseSchema) as z.ZodEnum<{
+		[K in EnumKey<TEntries>]: K;
+	}>;
 
 	return Object.freeze({
 		keys,

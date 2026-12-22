@@ -579,7 +579,7 @@ const FilterPresetsList = memo(function FilterPresetsList({ filterPresets, setti
 	const updatePreset = useCallback(
 		(index: number, patch: Partial<FilterPreset>) => {
 			void settingsStore.updateSettings((prev) => {
-				const target = prev.filterPresets[index];
+				const target = prev.filterPresets.at(index);
 				const nextPresets = prev.filterPresets.map((p, i) => (i === index ? { ...p, ...patch } : p));
 				if (!target || patch.name === undefined || target.name === patch.name) {
 					return { ...prev, filterPresets: nextPresets };
@@ -600,7 +600,7 @@ const FilterPresetsList = memo(function FilterPresetsList({ filterPresets, setti
 	const deletePreset = useCallback(
 		(index: number) => {
 			void settingsStore.updateSettings((prev) => {
-				const target = prev.filterPresets[index];
+				const target = prev.filterPresets.at(index);
 				const nextPresets = prev.filterPresets.filter((_, i) => i !== index);
 				if (!target) return { ...prev, filterPresets: nextPresets };
 				return {
