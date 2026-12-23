@@ -65,6 +65,11 @@ export interface SidebarTabDefinition {
 	render: SidebarTabRender;
 }
 
+export interface SidebarTabFocusOptions {
+	/** Emit `focus$` so the content takes focus. Default: true. */
+	takeFocus?: boolean;
+}
+
 export interface SidebarTabHandle {
 	readonly viewType: string;
 	/** The auto-registered command's id, un-prefixed (`show-<id>`). */
@@ -74,9 +79,13 @@ export interface SidebarTabHandle {
 	/**
 	 * Navigate to the tab, as its `Show` command does: undo a manual close,
 	 * expand a collapsed sidebar, select the tab, and emit `focus$`. A no-op when
-	 * the tab is already on screen or its rule doesn't match.
+	 * the tab is already on screen or its rule doesn't match. `takeFocus: false`
+	 * reveals without emitting `focus$` — for opening the tab mid-gesture, where a
+	 * focused input would pop a phone keyboard over the drop target.
 	 */
-	focus(): Promise<void>;
+	focus(options?: SidebarTabFocusOptions): Promise<void>;
+	/** Collapse the sidebar holding the tab. A no-op when the tab isn't on screen in a sidebar. */
+	collapse(): void;
 	/** Remove the tab and its command and stop managing it. Idempotent. */
 	unregister(): void;
 }

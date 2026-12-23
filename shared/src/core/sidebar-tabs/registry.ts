@@ -9,6 +9,7 @@ import type {
 	SidebarSide,
 	SidebarTabContext,
 	SidebarTabDefinition,
+	SidebarTabFocusOptions,
 	SidebarTabHandle,
 	SidebarTabRenderContext,
 } from "./types";
@@ -108,7 +109,8 @@ export class SidebarTabRegistry {
 			viewType,
 			commandId: entry.commandId,
 			refresh: () => this.schedule(),
-			focus: () => this.focus(def.id),
+			focus: (options) => this.focus(def.id, options),
+			collapse: () => this.collapse(def.id),
 			unregister: () => this.unregister(def.id),
 		};
 	}
@@ -203,7 +205,7 @@ export class SidebarTabRegistry {
 	 * recreates the tab, then `revealLeaf` (which expands a collapsed sidebar and
 	 * selects the tab) and ask the content to take focus.
 	 */
-	private async focus(id: string): Promise<void> {
+	private async focus(id: string, { takeFocus = true }: SidebarTabFocusOptions = {}): Promise<void> {
 		const entry = this.entries.get(id);
 		if (!entry || !this.isAvailable(entry)) return;
 		const workspace = this.plugin.app.workspace;
@@ -216,8 +218,20 @@ export class SidebarTabRegistry {
 		const leaf = workspace.getLeavesOfType(entry.viewType).at(0);
 		if (!leaf || !this.entries.has(id)) return;
 		await workspace.revealLeaf(leaf);
+		if (!takeFocus) return;
 		if (entry.focus$.observed) entry.focus$.next();
 		else entry.pendingFocus = true;
+	}
+
+	private collapse(id: string): void {
+		const entry = this.entries.get(id);
+		if (!entry) return;
+		const workspace = this.plugin.app.workspace;
+		const leaf = workspace.getLeavesOfType(entry.viewType).at(0);
+		if (!leaf || !isLeafShown(leaf)) return;
+		const location = this.locate(leaf);
+		if (location === "left") workspace.leftSplit.collapse();
+		else if (location === "right") workspace.rightSplit.collapse();
 	}
 
 	private addCommand(entry: Entry): void {
