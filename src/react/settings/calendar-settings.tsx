@@ -126,7 +126,7 @@ const DayCellColoringSection = memo(function DayCellColoringSection({ settingsSt
 
 	return (
 		<>
-			<PrismaSection store={settingsStore} shape={shape} fields={["dayCellColoring"]} />
+			<PrismaSection store={settingsStore} shape={shape} heading="Day cells" fields={["dayCellColoring"]} />
 			{mode === "uniform" && (
 				<PrismaSection
 					store={settingsStore}

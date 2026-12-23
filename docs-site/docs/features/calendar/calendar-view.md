@@ -232,7 +232,7 @@ Since adjacent months always have different parity, this creates a clear visual 
 - Out-of-month overflow days (the faded days in month view) use a slightly stronger tint for additional contrast.
 - Changes take effect immediately — no need to reopen the calendar.
 
-Configure in **Settings → Calendar → Visual Appearance → Day cell coloring**.
+Configure in **Settings → Calendar → Day cells → Day cell coloring**.
 
 ## Sticky Headers
 
