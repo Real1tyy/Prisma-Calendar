@@ -156,6 +156,13 @@ const GeneralSettingsSchema = z
 				"Comma-separated values always shown as groups, in this order, even when empty — so you can drag events onto them. Other values found in your notes follow."
 			)
 			.meta({ title: "Group values" }),
+		untrackedShowEmptyNoValueGroup: z
+			.boolean()
+			.catch(true)
+			.describe(
+				'Keep the "No <property>" group visible even when empty so events can always be dragged into it to clear the property.'
+			)
+			.meta({ title: 'Always show "No <property>" group' }),
 		showOperationNoticeActions: z
 			.boolean()
 			.catch(true)

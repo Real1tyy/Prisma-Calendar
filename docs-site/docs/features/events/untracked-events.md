@@ -26,12 +26,13 @@ See [Filtering](../organization/filtering.md) for expression syntax and examples
 
 The panel is a tab in Obsidian's sidebar that belongs to its calendar:
 
-- **It appears while the calendar is open.** As long as a calendar is the view in your main area, its panel is in the sidebar. Open a note, a canvas or anything else and the panel is removed; switch back to the calendar and it returns. Clicking into the panel itself doesn't count as leaving the calendar.
-- **Bases calendars get it too.** A [Bases calendar](../views/bases-calendar-view.md) set to a calendar shows that calendar's panel, whether you open the `.base` file or a note that embeds it. Switch the base to another view and the panel is removed. Dragging rows onto a Bases calendar isn't supported; schedule from the calendar view.
+- **It appears while a calendar grid is open.** The panel stays in the sidebar while the active main-area view renders a FullCalendar grid for that calendar: the **Calendar**, **Dual Daily**, **Daily + Stats**, and **Monthly + Stats** tabs, or a [Bases calendar](../views/bases-calendar-view.md) set to it. Switch to **Timeline**, **Heatmap**, **Gantt**, **Reflection**, **Dashboard**, or **Heatmap Monthly + Stats** (or open a note or canvas) and the panel is removed; switch back to a grid tab and it returns. Clicking into the panel itself doesn't count as leaving the calendar.
+- **Bases calendars get it too.** A [Bases calendar](../views/bases-calendar-view.md) set to a calendar shows that calendar's panel, whether you open the `.base` file or a note that embeds it, with full bidirectional drag-and-drop. Switch the base to another view and the panel is removed.
 - **Each calendar has its own.** With several calendars, you see the panel of the calendar you're looking at, listing only that calendar's untracked events. The tab's tooltip names it: **Untracked events (Main Calendar)**.
 - **On by default, on the right.** Choose the side, or turn the panel off, in **Settings → Calendar → Untracked events sidebar**:
   - **Show untracked events sidebar** — on or off.
   - **Sidebar placement** — **Left sidebar** or **Right sidebar**.
+  - **Always show "No \<property\>" group** — keep the `No <property>` group visible even when empty (on by default).
 
   Both take effect immediately: switching sides moves the open panel, and turning it off removes it.
 - **Jump to it from the keyboard.** Each calendar has a **"Show untracked events (Main Calendar)"** command (named after the calendar). It opens the sidebar if it is collapsed, brings the panel to the front if another tab is showing, and puts the cursor in the search box. If the panel is already in front, it does nothing. Bind it to a hotkey in **Settings → Hotkeys**.
@@ -66,11 +67,12 @@ Double-click any row to open its note. A single click starts a drag, so use doub
 Set **Group by property** in **Settings → Calendar → Untracked events sidebar** — say `Status` — and the panel sorts your untracked events by that property's value:
 
 - **A tab per value, plus All.** Every tab shows how many events it holds, and the counts follow the search box. A group tab lists only its own events; **All** shows every group as a section.
-- **Collapsible sections.** On **All**, click a section's header to fold it away, or use **Collapse all** / **Expand all**.
-- **Drag between groups to change the value.** Drop a row on another section, another tab, or the open group's list, and I write that value into the note's frontmatter. Dropping on **No Status** removes the property. Each move undoes like any other edit.
-- **Park an event straight into a group.** Dragging a block from the calendar onto a section or tab clears its dates and sets the group's value in one step — one undo restores both.
+- **Collapsible sections.** On **All**, click a section's header to fold it away, or use the collapse/expand icon button next to the search box.
+- **Drag between groups to change the value.** Drop a row on another section, another tab, or the open group's list, and I write that value into the note's frontmatter and move the row into the target group right away. Dropping on **No Status** removes the property. Each move undoes like any other edit.
+- **Drag a whole group onto the calendar.** Dragging a group's header onto any calendar grid schedules every event in that group at the target time or day in one undoable step.
+- **Park an event straight into a group.** Dragging a block from any calendar grid (including **Dual Daily**, **Daily + Stats**, **Monthly + Stats**, and **Bases calendars**) onto a section or tab clears its dates and sets the group's value in one step — one undo restores both.
 
-The groups listed under **Group values** (for example `Todo`, `Doing`, `Done`) always appear in that order, even while empty, so there is always somewhere to drop. Any other value found in your notes gets its own group after them, alphabetically, and events without the property land in **No Status** (named after your property), which shows only while it holds something. A list property is grouped by its first item.
+**No Status** (named after your property) comes **first** — immediately after **All** — and stays visible even at count `0` when **Always show "No \<property\>" group** is enabled, so you always have a drop target to clear the property. The groups listed under **Group values** (for example `Todo`, `Doing`, `Done`) follow in that order, even while empty, and any other value found in your notes gets its own group after them, alphabetically. A list property is grouped by its first item.
 
 ## Drag & Drop — Into the Calendar
 
@@ -89,9 +91,9 @@ Drag any row from the panel onto the calendar to give it a date. The panel sits 
 
 ## Drag & Drop — Back Out of the Calendar
 
-Drag any event from the calendar onto the panel to remove its dates and make it untracked again. Date properties (Start Date, End Date, Date, All Day) are all cleared and the event appears in the panel.
+Drag any event from the **Calendar**, **Dual Daily**, **Daily + Stats**, **Monthly + Stats**, or **Bases calendar** views onto the panel to remove its dates and make it untracked again. Date properties (Start Date, End Date, Date, All Day) are all cleared and the event appears in the panel.
 
-Dragging toward the side where the panel is never pages the calendar out from under you: holding an event over the panel keeps the current week, and passing over the calendar's edge on the way there doesn't page either. To page the calendar during a drag on that side, rest the pointer at the calendar's own edge (still on the calendar, not the panel) for a moment. On the side without the panel, the edge pages as soon as you reach it.
+Dragging toward the side where the panel sits never pages the calendar out from under you, no matter how long you linger near that edge while aiming at the panel or a group section. On the opposite side without a panel, dragging to the edge still pages the calendar normally.
 
 A drop only counts for the calendar it belongs to: dropping calendar A's event on calendar B's panel does nothing. Dragging between an Obsidian **popout window** and the main window is not supported — the calendar and the panel have to be in the same window.
 

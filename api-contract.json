@@ -3177,6 +3177,12 @@
 								"title": "Group values",
 								"type": "array"
 							},
+							"untrackedShowEmptyNoValueGroup": {
+								"default": true,
+								"description": "Keep the \"No <property>\" group visible even when empty so events can always be dragged into it to clear the property.",
+								"title": "Always show \"No <property>\" group",
+								"type": "boolean"
+							},
 							"untrackedSidebarPlacement": {
 								"default": "right",
 								"description": "Which sidebar the untracked events panel appears in. Changes apply immediately.",
@@ -3247,6 +3253,7 @@
 							"untrackedSidebarPlacement",
 							"untrackedGroupByProperty",
 							"untrackedGroupValues",
+							"untrackedShowEmptyNoValueGroup",
 							"showOperationNoticeActions",
 							"locale",
 							"markPastInstancesAsDone",
@@ -6101,6 +6108,12 @@
 								},
 								"title": "Group values",
 								"type": "array"
+							},
+							"untrackedShowEmptyNoValueGroup": {
+								"default": true,
+								"description": "Keep the \"No <property>\" group visible even when empty so events can always be dragged into it to clear the property.",
+								"title": "Always show \"No <property>\" group",
+								"type": "boolean"
 							},
 							"untrackedSidebarPlacement": {
 								"default": "right",

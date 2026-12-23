@@ -24,6 +24,7 @@ import { EventContextMenu } from "../event-context-menu";
 import { clearProUpgradeBanner, renderProUpgradeBanner } from "../settings/pro-upgrade-banner";
 import {
 	applyContainerStyles,
+	attachSharedUntrackedCalendarDragBridge,
 	buildCalendarIconCache,
 	buildCoreCalendarOptions,
 	buildSharedEventClassNames,
@@ -35,12 +36,14 @@ import {
 	handleSharedDateSelection,
 	handleSharedEventClick,
 	handleSharedEventUpdate,
+	handleSharedExternalUntrackedDrop,
 	installDragGuards,
 	mapEventToPrismaInput,
 	SELECTION_GUARD_DELAY_MS,
 	syncCalendarSettings,
 	type DragGuards,
 	type SharedCalendarDeps,
+	type UntrackedCalendarDragBridge,
 } from "./shared-calendar-options";
 
 export const BASES_CALENDAR_VIEW_ID = "prisma-calendar";
@@ -70,6 +73,7 @@ class PrismaBasesView extends BasesView {
 	private previousRenderingKey: string | null = null;
 	private eventContextMenu: EventContextMenu | null = null;
 	private batchSelectionManager: BatchSelectionManager | null = null;
+	private untrackedDragBridge: UntrackedCalendarDragBridge | null = null;
 	private calendarIconCache = new Map<string, string | undefined>();
 	private cachedPrismaEvents: FCPrismaEventInput[] = [];
 	private cachedNow = new Date();
@@ -130,6 +134,8 @@ class PrismaBasesView extends BasesView {
 		// marker first: the untracked tab's rule must stop matching right away.
 		this.calendarContainerEl?.removeAttribute(BASES_CALENDAR_ID_ATTR);
 		if (this.currentBundleId) this.plugin.getBundleById(this.currentBundleId)?.refreshUntrackedSidebar();
+		this.untrackedDragBridge?.destroy();
+		this.untrackedDragBridge = null;
 		this.batchSelectionManager = null;
 		this.dragGuards?.dispose();
 		this.dragGuards = null;
@@ -303,6 +309,11 @@ class PrismaBasesView extends BasesView {
 		const viewType = this.resolveView();
 		this.currentViewType = viewType;
 
+		this.untrackedDragBridge = attachSharedUntrackedCalendarDragBridge({
+			container: this.calendarContainerEl,
+			bundle,
+		});
+
 		const calendarOptions: CalendarOptions = {
 			...coreOptions,
 			plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
@@ -325,11 +336,19 @@ class PrismaBasesView extends BasesView {
 			selectable: true,
 			selectMirror: true,
 			unselectAuto: true,
+			droppable: true,
+			fixedMirrorParent: activeDocument.body,
+			eventReceive: (info) => {
+				info.revert();
+			},
 			eventAllow: (_dropInfo: unknown, draggedEvent: { extendedProps: Record<string, unknown> } | null) =>
 				draggedEvent ? isFileBackedEvent(draggedEvent) : false,
 			eventContent: eventContentCallback,
 			eventClassNames: eventClassNamesCallback,
 			eventDidMount: eventDidMountCallback,
+			eventDragStart: (info) => this.untrackedDragBridge?.onEventDragStart(info.event),
+			eventDragStop: () => this.untrackedDragBridge?.onEventDragStop(),
+			drop: (info) => void handleSharedExternalUntrackedDrop(this.app, bundle, info, "BasesCalendarView"),
 			eventClick: (info: { event: CalendarEventData & { id: string } }) => {
 				if (this.batchSelectionManager?.isInSelectionMode()) {
 					if (isBatchSelectable(info.event)) {

@@ -42,7 +42,7 @@ The calendar toolbar provides navigation and actions:
 
 ## Untracked Events
 
-While a Bases calendar is open — as a `.base` file or embedded in a note — the [untracked events panel](../events/untracked-events.md#the-sidebar-panel) of the calendar it is set to sits in the sidebar, with the same search, **+ Create untracked event** and **▶** start-tracking buttons. To schedule an untracked event by dragging it onto the grid, use the calendar view.
+While a Bases calendar is open — as a `.base` file or embedded in a note — the [untracked events panel](../events/untracked-events.md#the-sidebar-panel) of the calendar it is set to sits in the sidebar, with the same search, **+ Create untracked event**, and **▶** start-tracking buttons. Dragging works in both directions directly on the Bases grid: drag any untracked row (or group header) from the sidebar onto a time slot or day cell to schedule it, or drag a scheduled block from the Bases calendar onto the sidebar (or a specific group) to clear its dates in one undoable step.
 
 ## Batch Operations
 

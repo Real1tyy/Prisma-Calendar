@@ -1,17 +1,20 @@
 import type { Calendar, CalendarApi, CalendarOptions, EventContentArg } from "@fullcalendar/core";
 import allLocales from "@fullcalendar/core/locales-all";
+import type { DropArg } from "@fullcalendar/interaction";
 import {
+	batchCommand,
 	calculateDuration,
+	calculateEndTime,
 	formatDuration,
 	toLocalISOString,
 	type ColorEvaluator,
 	type IconEvaluator,
 } from "@real1ty/obsidian-plugins";
-import { Platform, type App } from "obsidian";
+import { Platform, TFile, type App } from "obsidian";
 
 import { cls, tid, toggleCls } from "../../constants";
 import type { CalendarBundle } from "../../core/calendar-bundle";
-import { UpdateEventCommand } from "../../core/commands";
+import { UpdateEventCommand, updateFrontmatter } from "../../core/commands";
 import { openEventCreateModal } from "../../react/modals/event/event-create-modal";
 import {
 	isAnyVirtual,
@@ -24,7 +27,8 @@ import {
 import type { SingleCalendarConfig } from "../../types/settings";
 import { lockDragScroll } from "../../utils/calendar/drag-scroll-lock";
 import { stripZ } from "../../utils/dates/iso";
-import { isBatchSelectable } from "../../utils/events/classification";
+import { isPointInsideVisibleElement } from "../../utils/dom-utils";
+import { isBatchSelectable, isFileBackedEvent } from "../../utils/events/classification";
 import { resolveAllEventColors, resolveEventColor } from "../../utils/events/color";
 import { hashFrontmatter } from "../../utils/events/diff";
 import { cleanupTitle } from "../../utils/events/naming";
@@ -32,6 +36,8 @@ import { getDisplayProperties, renderPropertyValue } from "../../utils/frontmatt
 import { parseFCExtendedProps } from "../../utils/frontmatter/extended-props";
 import { emitHover } from "../../utils/obsidian";
 import { shouldUseMobileLayout } from "../../utils/responsive";
+import { findUntrackedGroupAt, type UntrackedGroupValue } from "../../utils/untracked-groups";
+import { findUntrackedSidebarPanel } from "../../utils/untracked-sidebar";
 import type { BatchSelectionManager } from "../batch-selection-manager";
 import {
 	applyEventMountStyling,
@@ -536,4 +542,172 @@ export async function handleSharedEventUpdate(
 		console.error(`[${logPrefix}] ${errorMessage}`, error);
 		info.revert();
 	}
+}
+
+function buildScheduledFrontmatterUpdates(
+	settings: SingleCalendarConfig,
+	date: Date,
+	allDay: boolean
+): Map<string, string | null> {
+	const localISO = toLocalISOString(date);
+	const dateStr = localISO.split("T")[0];
+	const timeStr = localISO.split("T")[1];
+	const propertyUpdates = new Map<string, string | null>();
+
+	if (allDay) {
+		propertyUpdates.set(settings.startDayProp, dateStr);
+		propertyUpdates.set(settings.endDayProp, null);
+		propertyUpdates.set(settings.allDayProp, "true");
+		propertyUpdates.set(settings.startDateProp, null);
+		propertyUpdates.set(settings.endDateProp, null);
+	} else {
+		const startDateTime = `${dateStr}T${timeStr}`;
+		const endTime = calculateEndTime(timeStr, settings.defaultDurationMinutes);
+		const endDateTime = `${dateStr}T${endTime}`;
+
+		propertyUpdates.set(settings.startDateProp, startDateTime);
+		propertyUpdates.set(settings.endDateProp, endDateTime);
+		propertyUpdates.set(settings.allDayProp, "false");
+		propertyUpdates.set(settings.startDayProp, null);
+		propertyUpdates.set(settings.endDayProp, null);
+	}
+
+	return propertyUpdates;
+}
+
+function parseGroupFilePaths(raw: string): string[] {
+	try {
+		const parsed: unknown = JSON.parse(raw);
+		if (!Array.isArray(parsed)) return [];
+		return parsed.filter((item): item is string => typeof item === "string" && item.length > 0);
+	} catch {
+		return [];
+	}
+}
+
+/**
+ * Schedules a single untracked row (`data-file-path`) or an entire group header
+ * (`data-group-file-paths`) dropped from the untracked sidebar onto any
+ * FullCalendar grid.
+ */
+export async function handleSharedExternalUntrackedDrop(
+	app: App,
+	bundle: CalendarBundle,
+	info: DropArg,
+	logPrefix: string
+): Promise<void> {
+	try {
+		const settings = bundle.settingsStore.currentSettings;
+		const groupPathsRaw = info.draggedEl.getAttribute("data-group-file-paths");
+		if (groupPathsRaw) {
+			const validPaths = parseGroupFilePaths(groupPathsRaw).filter(
+				(fp) => app.vault.getAbstractFileByPath(fp) instanceof TFile
+			);
+			if (validPaths.length === 0) return;
+			const propertyUpdates = buildScheduledFrontmatterUpdates(settings, info.date, info.allDay);
+			const command = batchCommand(validPaths, (fp) => updateFrontmatter(bundle, fp, propertyUpdates));
+			await bundle.commandManager.executeCommand(command);
+			return;
+		}
+
+		const filePath = info.draggedEl.getAttribute("data-file-path");
+		if (!filePath) return;
+		if (!(app.vault.getAbstractFileByPath(filePath) instanceof TFile)) return;
+
+		const propertyUpdates = buildScheduledFrontmatterUpdates(settings, info.date, info.allDay);
+		const command = updateFrontmatter(bundle, filePath, propertyUpdates);
+		await bundle.commandManager.executeCommand(command);
+	} catch (error) {
+		console.error(`[${logPrefix}] Error handling drop:`, error);
+	}
+}
+
+/**
+ * Unschedules an event and, when dropped on a group of a grouped panel, sets
+ * that group's value in the same undoable command.
+ */
+export async function moveCalendarEventToUntracked(
+	bundle: CalendarBundle,
+	filePath: string,
+	group?: UntrackedGroupValue
+): Promise<void> {
+	const settings = bundle.settingsStore.currentSettings;
+
+	const propertyUpdates = new Map<string, string | null>();
+	propertyUpdates.set(settings.startDateProp, null);
+	propertyUpdates.set(settings.endDateProp, null);
+	propertyUpdates.set(settings.startDayProp, null);
+	propertyUpdates.set(settings.endDayProp, null);
+	propertyUpdates.set(settings.allDayProp, null);
+	const groupBy = settings.untrackedGroupByProperty.trim();
+	if (group !== undefined && groupBy) propertyUpdates.set(groupBy, group);
+
+	const command = updateFrontmatter(bundle, filePath, propertyUpdates);
+	await bundle.commandManager.executeCommand(command);
+}
+
+export interface UntrackedCalendarDragBridge {
+	onEventDragStart: (event: Pick<CalendarEventData, "extendedProps">) => void;
+	onEventDragStop: () => void;
+	destroy: () => void;
+}
+
+export interface UntrackedCalendarDragBridgeParams {
+	container: HTMLElement;
+	bundle: CalendarBundle;
+	onDropped?: () => void;
+}
+
+/**
+ * Bridges scheduled FullCalendar event drags back onto this calendar's open
+ * untracked sidebar panel (and optional group drop target). Listens at the
+ * document level in capture phase because FullCalendar's `eventDragStop`
+ * `jsEvent` can carry stale coordinates outside the grid.
+ */
+export function attachSharedUntrackedCalendarDragBridge({
+	container,
+	bundle,
+	onDropped,
+}: UntrackedCalendarDragBridgeParams): UntrackedCalendarDragBridge {
+	let draggingFilePath: string | null = null;
+	const doc = container.ownerDocument;
+
+	const handleGlobalPointerUp = (e: PointerEvent): void => {
+		if (!draggingFilePath) return;
+
+		// Only this calendar's own panel, open and not collapsed, takes the drop.
+		const panel = findUntrackedSidebarPanel(doc, bundle.calendarId);
+		if (!panel || !isPointInsideVisibleElement(e.clientX, e.clientY, panel)) return;
+
+		const group = findUntrackedGroupAt(doc, panel, e.clientX, e.clientY);
+		// Hide FullCalendar's mirror immediately via opacity (never `display: none`
+		// or `transition: none`, which would suppress `transitionend` in FC's
+		// `whenTransitionDone` cleanup and wedge future drags).
+		for (const mirror of doc.body.querySelectorAll<HTMLElement>(".fc-event-dragging")) {
+			mirror.style.setProperty("opacity", "0", "important");
+			mirror.style.setProperty("pointer-events", "none", "important");
+		}
+
+		const filePath = draggingFilePath;
+		draggingFilePath = null;
+		onDropped?.();
+		void moveCalendarEventToUntracked(bundle, filePath, group?.value);
+	};
+
+	doc.addEventListener("pointerup", handleGlobalPointerUp, true);
+
+	return {
+		onEventDragStart: (event) => {
+			const filePath = event.extendedProps.filePath;
+			const filePathString = typeof filePath === "string" ? filePath : "";
+			draggingFilePath = isFileBackedEvent(event) && filePathString.length > 0 ? filePathString : null;
+		},
+		onEventDragStop: () => {
+			draggingFilePath = null;
+		},
+		destroy: () => {
+			draggingFilePath = null;
+			doc.removeEventListener("pointerup", handleGlobalPointerUp, true);
+		},
+	};
 }

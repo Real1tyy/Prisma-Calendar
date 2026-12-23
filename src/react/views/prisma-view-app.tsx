@@ -314,10 +314,14 @@ function setupTabbedContainer({
 				void bundle.settingsStore.updateSettings((s) => ({ ...s, activeTab: state }));
 				const handle = tabbedHandleRef.current;
 				if (handle) tabCommandUpdater.updateLabels(handle.getVisibleLabels());
+				window.requestAnimationFrame(() => bundle.refreshUntrackedSidebar());
 			},
 			// First activation mounts the tab, which syncs itself; later ones land here.
 			onTabChange: (tabId) => {
 				if (tabId === "reflection") refs.reflection.current?.syncToCalendar();
+				// Defer past React's DOM commit so `.prisma-tab-panel-hidden` is updated
+				// before `untrackedSidebarRule` inspects mounted calendar grids.
+				window.requestAnimationFrame(() => bundle.refreshUntrackedSidebar());
 			},
 			handleRef: tabbedHandleRef,
 		}),

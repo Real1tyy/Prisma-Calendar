@@ -8,6 +8,7 @@ import { merge, type Subscription } from "rxjs";
 
 import { cls } from "../../constants";
 import type { CalendarBundle } from "../../core/calendar-bundle";
+import { UNTRACKED_CALENDAR_ID_ATTR } from "../../react/views/untracked-events-sidebar";
 import type { FCPrismaEventInput } from "../../types/calendar";
 import type { SingleCalendarConfig } from "../../types/settings";
 import { getCalendarRenderingKey } from "../../utils/calendar/settings";
@@ -21,6 +22,7 @@ import { EventFeed } from "./event-feed";
 import { mountEventLoadProgress } from "./event-load-progress-mount";
 import {
 	applyContainerStyles,
+	attachSharedUntrackedCalendarDragBridge,
 	buildCalendarIconCache,
 	buildCoreCalendarOptions,
 	buildSharedEventClassNames,
@@ -32,6 +34,7 @@ import {
 	handleSharedDateSelection,
 	handleSharedEventClick,
 	handleSharedEventUpdate,
+	handleSharedExternalUntrackedDrop,
 	installDragGuards,
 	mapEventToPrismaInput,
 	SELECTION_GUARD_DELAY_MS,
@@ -84,7 +87,18 @@ export function createDailyCalendar(
 	bundle: CalendarBundle,
 	config?: DailyCalendarConfig
 ): DailyCalendarHandle {
-	const calendarContainer = container.createDiv({ cls: cls("calendar-container") });
+	const calendarContainer = container.createDiv({
+		cls: cls("calendar-container"),
+		attr: { [UNTRACKED_CALENDAR_ID_ATTR]: bundle.calendarId },
+	});
+	bundle.refreshUntrackedSidebar();
+	const untrackedDragBridge = attachSharedUntrackedCalendarDragBridge({
+		container: calendarContainer,
+		bundle,
+		onDropped: () => {
+			if (config?.sharedDragState) config.sharedDragState.current = null;
+		},
+	});
 	const colorEvaluator = new ColorEvaluator<SingleCalendarConfig>(bundle.settingsStore.settings$);
 	const iconEvaluator = new IconEvaluator<SingleCalendarConfig>(bundle.settingsStore.settings$);
 	let previousRenderingKey = getCalendarRenderingKey(bundle.settingsStore.currentSettings);
@@ -157,6 +171,7 @@ export function createDailyCalendar(
 		},
 
 		eventDragStart: (info) => {
+			untrackedDragBridge.onEventDragStart(info.event);
 			const state = config?.sharedDragState;
 			if (!state) return;
 			if (!info.event.start || !isFileBackedEvent(info.event)) {
@@ -170,6 +185,12 @@ export function createDailyCalendar(
 				allDay: info.event.allDay,
 			};
 		},
+
+		eventDragStop: () => {
+			untrackedDragBridge.onEventDragStop();
+		},
+
+		drop: (info) => void handleSharedExternalUntrackedDrop(app, bundle, info, "DailyCalendar"),
 
 		eventReceive: (info) => {
 			const state = config?.sharedDragState;
@@ -373,6 +394,9 @@ export function createDailyCalendar(
 			unmountLoadProgress();
 			// A refresh already queued must not touch the destroyed calendar.
 			isIndexingComplete = false;
+			calendarContainer.removeAttribute(UNTRACKED_CALENDAR_ID_ATTR);
+			untrackedDragBridge.destroy();
+			bundle.refreshUntrackedSidebar();
 			resizeObserver.disconnect();
 			if (refreshRafId !== null) {
 				window.cancelAnimationFrame(refreshRafId);

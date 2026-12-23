@@ -14,6 +14,8 @@ import { UntrackedEventsPanel } from "./untracked-events-panel";
 
 /** Set on a Bases calendar's container so the untracked tab can tell which calendar it shows. */
 export const BASES_CALENDAR_ID_ATTR = "data-bases-calendar-id";
+/** Set on every FullCalendar grid container in `PrismaViewApp` (`Calendar`, `Dual Daily`, `Daily + Stats`, `Monthly + Stats`). */
+export const UNTRACKED_CALENDAR_ID_ATTR = "data-untracked-calendar-id";
 
 interface UntrackedEventsSidebarProps extends Pick<SidebarTabProps, "focus$"> {
 	bundle: CalendarBundle;
@@ -40,15 +42,23 @@ export const UntrackedEventsSidebar = memo(function UntrackedEventsSidebar({
 	);
 });
 
-/** This calendar's own view, or a Bases calendar (a `.base` file or one embedded in a note) set to it. */
-export function untrackedSidebarRule(bundle: Pick<CalendarBundle, "calendarId" | "viewType">): SidebarTabMatcher {
-	return sidebarTabRules.anyOf(
-		sidebarTabRules.viewType(bundle.viewType),
-		sidebarTabRules.renders(
-			`[${BASES_CALENDAR_ID_ATTR}]`,
-			(el) => el.getAttribute(BASES_CALENDAR_ID_ATTR) === bundle.calendarId
-		)
-	);
+/**
+ * Visible only while the active main-area leaf renders a FullCalendar grid for
+ * this calendar — the Calendar, Dual Daily, Daily + Stats, or Monthly + Stats
+ * tabs inside `PrismaViewApp`, or a Bases calendar (`.base` file or embedded
+ * in a note) set to it. Inactive `TabbedContainer` tabs carry
+ * `.prisma-tab-panel-hidden` and are excluded.
+ */
+export function untrackedSidebarRule(
+	bundle: Pick<CalendarBundle, "calendarId"> & Partial<Pick<CalendarBundle, "viewType">>
+): SidebarTabMatcher {
+	const selector = `[${UNTRACKED_CALENDAR_ID_ATTR}], [${BASES_CALENDAR_ID_ATTR}]`;
+	const hiddenTabSelector = `.${cls("tab-panel-hidden")}`;
+	return sidebarTabRules.renders(selector, (el) => {
+		const calendarId = el.getAttribute(UNTRACKED_CALENDAR_ID_ATTR) ?? el.getAttribute(BASES_CALENDAR_ID_ATTR);
+		if (calendarId !== bundle.calendarId) return false;
+		return el.closest(hiddenTabSelector) === null;
+	});
 }
 
 /**

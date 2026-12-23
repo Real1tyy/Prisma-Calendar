@@ -1,13 +1,12 @@
 import { Calendar, type EventApi, type EventMountArg } from "@fullcalendar/core";
 import allLocales from "@fullcalendar/core/locales-all";
 import dayGridPlugin from "@fullcalendar/daygrid";
-import interactionPlugin, { type DropArg } from "@fullcalendar/interaction";
+import interactionPlugin from "@fullcalendar/interaction";
 import listPlugin from "@fullcalendar/list";
 import multiMonthPlugin from "@fullcalendar/multimonth";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import {
 	afterRender,
-	calculateEndTime,
 	ColorEvaluator,
 	formatDateInputValue,
 	formatDuration,
@@ -42,7 +41,7 @@ import {
 	UPCOMING_EVENT_CHECK_INTERVAL_MS,
 } from "../constants";
 import type { CalendarBundle } from "../core/calendar-bundle";
-import { fillTime, UpdateEventCommand, updateFrontmatter } from "../core/commands";
+import { fillTime, UpdateEventCommand } from "../core/commands";
 import { buildDependencyGraph } from "../core/dependency-graph";
 import { PRO_FEATURES } from "../core/license";
 import { log } from "../core/logging";
@@ -59,6 +58,7 @@ import { openEventsModal } from "../react/modals/event-list/events-modal-content
 import { openEventCreateModal } from "../react/modals/event/event-create-modal";
 import { showStatsModal } from "../react/modals/stats/stats-modal";
 import { IndexingOverlay } from "../react/views/indexing-overlay";
+import { UNTRACKED_CALENDAR_ID_ATTR } from "../react/views/untracked-events-sidebar";
 import { ZoomControl } from "../react/views/zoom-control";
 import {
 	isAnyVirtual,
@@ -97,7 +97,7 @@ import {
 import { isTouchContextMenu } from "../utils/calendar/touch";
 import { attachCalendarTouchNavigation } from "../utils/calendar/touch-navigation";
 import { stripZ } from "../utils/dates/iso";
-import { isPointInsideVisibleElement, toggleEventHighlight } from "../utils/dom-utils";
+import { toggleEventHighlight } from "../utils/dom-utils";
 import {
 	isBatchSelectable,
 	isFileBackedEvent,
@@ -115,8 +115,6 @@ import { emitHover, getFileByPathOrThrow } from "../utils/obsidian";
 import { shouldUseMobileLayout } from "../utils/responsive";
 import { ScrollKeeper } from "../utils/scroll-keeper";
 import { applyTrackingColors } from "../utils/tracking-colors";
-import { findUntrackedGroupAt, type UntrackedGroupValue } from "../utils/untracked-groups";
-import { findUntrackedSidebarPanel } from "../utils/untracked-sidebar";
 import { BatchSelectionManager } from "./batch-selection-manager";
 import {
 	applyEventMountStyling,
@@ -147,10 +145,13 @@ import { mountEventLoadProgress } from "./views/event-load-progress-mount";
 import { buildEventOverlapRule, type FindCalendarEvent } from "./views/event-overlap-rule";
 import { applyOverlapLayout, refreshOverlapLayout } from "./views/overlap-layout";
 import {
+	attachSharedUntrackedCalendarDragBridge,
 	buildDragRevertOptions,
+	handleSharedExternalUntrackedDrop,
 	installDragGuards,
 	toLiveEvent,
 	type DragGuards,
+	type UntrackedCalendarDragBridge,
 } from "./views/shared-calendar-options";
 import { installStableDayRows } from "./views/stable-day-rows";
 
@@ -191,7 +192,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private isHandlingSelection = false;
 	private isDraggingCalendarEvent = false;
 	private dragGuards: DragGuards | null = null;
-	private draggingCalendarEventFilePath: string | null = null;
+	private untrackedDragBridge: UntrackedCalendarDragBridge | null = null;
 	private dragNavigatedInterval = false;
 	private isMobileLayout = false;
 	private mobileControlsCollapsed = false;
@@ -260,6 +261,8 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 	override async mount(): Promise<void> {
 		this.container = this.rootEl.createDiv(cls("calendar-container"));
+		this.container.setAttribute(UNTRACKED_CALENDAR_ID_ATTR, this.bundle.calendarId);
+		this.bundle.refreshUntrackedSidebar();
 		this.mountIndexingOverlay();
 
 		await this.waitForLayout(this.container);
@@ -274,12 +277,14 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 		this.setupKeyboardShortcuts();
 
-		// Detect calendar-event drag release point reliably (FullCalendar's jsEvent in eventDragStop can be stale
-		// when releasing outside the calendar grid, e.g. over toolbar/dropdowns).
-		activeDocument.addEventListener("pointerup", this.handleGlobalPointerUpForUntrackedDrop, true);
-		this.register(() =>
-			activeDocument.removeEventListener("pointerup", this.handleGlobalPointerUpForUntrackedDrop, true)
-		);
+		this.untrackedDragBridge = attachSharedUntrackedCalendarDragBridge({
+			container: this.container,
+			bundle: this.bundle,
+		});
+		this.register(() => {
+			this.untrackedDragBridge?.destroy();
+			this.untrackedDragBridge = null;
+		});
 
 		window.requestAnimationFrame(() => focusCalendarOnActivation(this.hostEl));
 
@@ -363,6 +368,8 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	}
 
 	override unmount(): Promise<void> {
+		this.container.removeAttribute(UNTRACKED_CALENDAR_ID_ATTR);
+		this.bundle.refreshUntrackedSidebar();
 		this.saveCurrentState();
 		this.stopUpcomingEventCheck();
 		this.dragGuards?.dispose();
@@ -526,13 +533,13 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				const filePath = info.event.extendedProps["filePath"] as unknown;
 				const filePathString = typeof filePath === "string" ? filePath : "";
 				this.isDraggingCalendarEvent = isFileBackedEvent(info.event) && filePathString.length > 0;
-				this.draggingCalendarEventFilePath = this.isDraggingCalendarEvent ? filePathString : null;
+				this.untrackedDragBridge?.onEventDragStart(info.event);
 			},
 
 			eventDragStop: (info) => {
 				this.dragEdgeScroll.stop(info.event);
 				this.isDraggingCalendarEvent = false;
-				this.draggingCalendarEventFilePath = null;
+				this.untrackedDragBridge?.onEventDragStop();
 			},
 
 			eventDrop: (info) => {
@@ -555,7 +562,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 
 			eventResize: (info) => void this.handleEventResize(info),
 
-			drop: (info) => void this.handleExternalDrop(info),
+			drop: (info) => void handleSharedExternalUntrackedDrop(this.app, this.bundle, info, "CalendarView"),
 
 			dateClick: (info) => {
 				// Only handle if not already handling a selection
@@ -2320,78 +2327,6 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			},
 			revert: info.revert,
 		};
-	}
-
-	private handleGlobalPointerUpForUntrackedDrop = (e: PointerEvent): void => {
-		if (!this.isDraggingCalendarEvent || !this.draggingCalendarEventFilePath) return;
-
-		// Only this calendar's own panel, open and not collapsed, takes the drop.
-		const panel = findUntrackedSidebarPanel(this.container.ownerDocument, this.bundle.calendarId);
-		if (!panel || !isPointInsideVisibleElement(e.clientX, e.clientY, panel)) return;
-		const group = findUntrackedGroupAt(this.container.ownerDocument, panel, e.clientX, e.clientY);
-		void this.moveCalendarEventToUntracked(this.draggingCalendarEventFilePath, group?.value);
-	};
-
-	/**
-	 * Unschedule the event; dropped on a group of a grouped panel, also give it
-	 * that group's value — one command, so one undo restores both
-	 * ([[spec-untracked-events-grouped-by-property]]).
-	 */
-	private async moveCalendarEventToUntracked(filePath: string, group?: UntrackedGroupValue): Promise<void> {
-		const settings = this.bundle.settingsStore.currentSettings;
-
-		const propertyUpdates = new Map<string, string | null>();
-		propertyUpdates.set(settings.startDateProp, null);
-		propertyUpdates.set(settings.endDateProp, null);
-		propertyUpdates.set(settings.startDayProp, null);
-		propertyUpdates.set(settings.endDayProp, null);
-		propertyUpdates.set(settings.allDayProp, null);
-		const groupBy = settings.untrackedGroupByProperty.trim();
-		if (group !== undefined && groupBy) propertyUpdates.set(groupBy, group);
-
-		const command = updateFrontmatter(this.bundle, filePath, propertyUpdates);
-		await this.bundle.commandManager.executeCommand(command);
-	}
-
-	private async handleExternalDrop(info: DropArg): Promise<void> {
-		const filePath = info.draggedEl.getAttribute("data-file-path");
-
-		if (filePath) {
-			try {
-				const file = this.app.vault.getAbstractFileByPath(filePath);
-
-				if (file instanceof TFile) {
-					const settings = this.bundle.settingsStore.currentSettings;
-					const localISO = toLocalISOString(info.date);
-					const dateStr = localISO.split("T")[0];
-					const timeStr = localISO.split("T")[1];
-
-					const propertyUpdates = new Map<string, string | null>();
-
-					if (info.allDay) {
-						propertyUpdates.set(settings.startDayProp, dateStr);
-						propertyUpdates.set(settings.allDayProp, "true");
-						propertyUpdates.set(settings.startDateProp, null);
-						propertyUpdates.set(settings.endDateProp, null);
-					} else {
-						const startDateTime = `${dateStr}T${timeStr}`;
-						const endTime = calculateEndTime(timeStr, settings.defaultDurationMinutes);
-						const endDateTime = `${dateStr}T${endTime}`;
-
-						propertyUpdates.set(settings.startDateProp, startDateTime);
-						propertyUpdates.set(settings.endDateProp, endDateTime);
-						propertyUpdates.set(settings.allDayProp, "false");
-						propertyUpdates.set(settings.startDayProp, null);
-						propertyUpdates.set(settings.endDayProp, null);
-					}
-
-					const command = updateFrontmatter(this.bundle, filePath, propertyUpdates);
-					await this.bundle.commandManager.executeCommand(command);
-				}
-			} catch (error) {
-				console.error("[CalendarView] Error handling drop:", error);
-			}
-		}
 	}
 
 	private isEventInteractionActive(): boolean {

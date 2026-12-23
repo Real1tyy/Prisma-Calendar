@@ -83,6 +83,7 @@ export const CalendarSettingsReact = memo(function CalendarSettingsReact({ setti
 				"untrackedSidebarPlacement",
 				"untrackedGroupByProperty",
 				"untrackedGroupValues",
+				"untrackedShowEmptyNoValueGroup",
 			])}
 			<DayCellColoringSection settingsStore={settingsStore} />
 			{section("Event appearance", APPEARANCE_FIELDS)}

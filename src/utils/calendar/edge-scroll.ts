@@ -50,7 +50,7 @@ export interface EdgePagingInput {
 	direction: EdgeScrollDirection;
 	now: number;
 	/** When the pointer entered the current edge band (reset whenever it leaves). */
-	bandEnteredAt: number;
+	bandEnteredAt?: number;
 	lastPagedAt: number;
 	delayMs: number;
 	calendarRect: RectLike;
@@ -64,18 +64,16 @@ export interface EdgePagingInput {
  * Whether a drag should page the calendar now. Pure, so the timing rules are
  * table-testable without FullCalendar.
  *
- * Everything past the calendar's edge counts as "the edge", so the untracked
- * sidebar panel would otherwise page the week out from under a drop aimed at it.
- * The panel is a drop target, never an edge; and when the panel sits beyond the
- * edge being approached, the pointer must *rest* in the band for `delayMs`
- * before the first page, so merely crossing the band on the way to the panel
- * doesn't flip the week. With no panel there, the first page stays immediate.
+ * When this calendar's untracked sidebar panel sits beyond the approached edge,
+ * paging toward that side is disabled unconditionally so hovering near the edge
+ * or aiming at a group section never flips the week. When no panel is open on
+ * that side, the first page stays immediate and repeats after `delayMs`.
  */
 export function shouldPageOnDrag(input: EdgePagingInput): boolean {
-	const { direction, now, bandEnteredAt, lastPagedAt, delayMs, calendarRect, panelRect, overPanel } = input;
+	const { direction, now, lastPagedAt, delayMs, calendarRect, panelRect, overPanel } = input;
 	if (!direction || overPanel) return false;
-	if (now - lastPagedAt < delayMs) return false;
-	return !(isPanelBeyond(direction, calendarRect, panelRect) && now - bandEnteredAt < delayMs);
+	if (isPanelBeyond(direction, calendarRect, panelRect)) return false;
+	return now - lastPagedAt >= delayMs;
 }
 
 function isPanelBeyond(direction: "prev" | "next", calendar: RectLike, panel: RectLike | null): boolean {

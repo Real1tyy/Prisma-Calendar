@@ -887,6 +887,7 @@ export type PrismaCalendarGetSettingsOutput = {
 	untrackedFilterExpressions: string[];
 	untrackedGroupByProperty: GroupByProperty;
 	untrackedGroupValues: GroupValues;
+	untrackedShowEmptyNoValueGroup: AlwaysShowNoPropertyGroup;
 	untrackedSidebarPlacement: SidebarPlacement;
 	/**
 	 * File name for the virtual events storage file (without .md extension)
@@ -1215,6 +1216,10 @@ export type GroupByProperty = string;
  * Comma-separated values always shown as groups, in this order, even when empty — so you can drag events onto them. Other values found in your notes follow.
  */
 export type GroupValues = string[];
+/**
+ * Keep the "No <property>" group visible even when empty so events can always be dragged into it to clear the property.
+ */
+export type AlwaysShowNoPropertyGroup = boolean;
 /**
  * Which sidebar the untracked events panel appears in. Changes apply immediately.
  */
@@ -1673,6 +1678,10 @@ export type PrismaCalendarToggleSkipOutput = boolean;
 
 /**
  * Comma-separated values always shown as groups, in this order, even when empty — so you can drag events onto them. Other values found in your notes follow.
+ */
+
+/**
+ * Keep the "No <property>" group visible even when empty so events can always be dragged into it to clear the property.
  */
 
 /**
@@ -2317,6 +2326,7 @@ export interface PrismaCalendarUpdateSettingsInput {
 		untrackedFilterExpressions?: string[];
 		untrackedGroupByProperty?: GroupByProperty;
 		untrackedGroupValues?: GroupValues;
+		untrackedShowEmptyNoValueGroup?: AlwaysShowNoPropertyGroup;
 		untrackedSidebarPlacement?: SidebarPlacement;
 		/**
 		 * File name for the virtual events storage file (without .md extension)

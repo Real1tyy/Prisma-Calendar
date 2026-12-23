@@ -31,16 +31,22 @@ export function groupValueOf(meta: Record<string, unknown>, property: string): U
 	return text === "" ? null : toCanonicalText(text);
 }
 
+export interface GroupUntrackedEventsOptions {
+	showEmptyNoValueGroup?: boolean;
+}
+
 /**
- * Declared values first, in their order and present even when empty (they are
- * drop targets); then values found in the events, alphabetically; then the
- * no-value group, only when something is in it.
+ * No-value group (`null`) first (when non-empty or `showEmptyNoValueGroup` is
+ * enabled); then declared values in their order and present even when empty
+ * (they are drop targets); then values found in the events, alphabetically.
  */
 export function groupUntrackedEvents<T extends { meta: Record<string, unknown> }>(
 	events: readonly T[],
 	property: string,
-	declaredValues: readonly string[]
+	declaredValues: readonly string[],
+	options: GroupUntrackedEventsOptions = {}
 ): UntrackedGroup<T>[] {
+	const showEmptyNoValueGroup = options.showEmptyNoValueGroup ?? true;
 	const declared = [...new Set(declaredValues.map((v) => toCanonicalText(v.trim())).filter((v) => v !== ""))];
 	const buckets = new Map<string, T[]>(declared.map((v) => [v, []]));
 	const none: T[] = [];
@@ -57,12 +63,16 @@ export function groupUntrackedEvents<T extends { meta: Record<string, unknown> }
 	}
 
 	const declaredSet = new Set(declared);
-	const found = [...buckets.keys()].filter((v) => !declaredSet.has(v)).sort((a, b) => a.localeCompare(b));
-	const groups: UntrackedGroup<T>[] = [...declared, ...found].map((value) => ({
-		value,
-		events: buckets.get(value) ?? [],
-	}));
-	if (none.length > 0) groups.push({ value: null, events: none });
+	const found = [...buckets.keys()]
+		.filter((v) => !declaredSet.has(v))
+		.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+	const groups: UntrackedGroup<T>[] = [];
+	if (none.length > 0 || showEmptyNoValueGroup) {
+		groups.push({ value: null, events: none });
+	}
+	for (const value of [...declared, ...found]) {
+		groups.push({ value, events: buckets.get(value) ?? [] });
+	}
 	return groups;
 }
 

@@ -67,6 +67,7 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 		"frontmatterDisplayPropertiesUntracked",
 		"untrackedGroupByProperty",
 		"untrackedGroupValues",
+		"untrackedShowEmptyNoValueGroup",
 	]);
 	const deferredQuery = useDeferredValue(searchQuery);
 	const [allEvents, setAllEvents] = useState<ParsedEvent[]>(() => bundle.untrackedEventStore.getUntrackedEvents());
@@ -99,14 +100,16 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 	const groups = useMemo(
 		() =>
 			grouped
-				? groupUntrackedEvents(allEvents, groupBy, settings.untrackedGroupValues).map((g) => ({
+				? groupUntrackedEvents(allEvents, groupBy, settings.untrackedGroupValues, {
+						showEmptyNoValueGroup: settings.untrackedShowEmptyNoValueGroup,
+					}).map((g) => ({
 						key: encodeGroupValue(g.value),
 						value: g.value,
 						label: groupLabel(g.value, groupBy),
 						events: g.events.filter(matchesQuery),
 					}))
 				: [],
-		[grouped, allEvents, groupBy, settings.untrackedGroupValues, matchesQuery]
+		[grouped, allEvents, groupBy, settings.untrackedGroupValues, settings.untrackedShowEmptyNoValueGroup, matchesQuery]
 	);
 	const [selectedTab, setSelectedTab] = useState(ALL_TAB);
 	const activeTab = groups.some((g) => g.key === selectedTab) ? selectedTab : ALL_TAB;
@@ -129,8 +132,24 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 
 	const handleGroupDrop = useCallback(
 		(filePath: string, value: UntrackedGroupValue) => {
+			// Optimistically move the item in local state so it jumps straight into
+			// the target group without waiting on disk writes or REFRESH_DEBOUNCE_MS.
+			setAllEvents((prev) =>
+				prev.map((ev) => {
+					if (ev.ref.filePath !== filePath) return ev;
+					const nextMeta = { ...ev.meta };
+					if (value === null) {
+						Reflect.deleteProperty(nextMeta, groupBy);
+					} else {
+						nextMeta[groupBy] = value;
+					}
+					return { ...ev, meta: nextMeta };
+				})
+			);
 			const command = updateFrontmatter(bundle, filePath, new Map([[groupBy, value]]));
-			void bundle.commandManager.executeCommand(command);
+			void Promise.resolve(bundle.commandManager.executeCommand(command)).catch(() => {
+				setAllEvents(bundle.untrackedEventStore.getUntrackedEvents());
+			});
 		},
 		[bundle, groupBy]
 	);
@@ -140,8 +159,17 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 		const panelEl = panelRef.current;
 		if (!panelEl) return;
 		const draggable = new Draggable(panelEl, {
-			itemSelector: `.${cls("untracked-item")}`,
+			itemSelector: `.${cls("untracked-item")}, .${cls("untracked-group-header")}[data-group-file-paths]`,
 			eventData: (eventEl) => {
+				const groupPathsAttr = eventEl.getAttribute("data-group-file-paths");
+				if (groupPathsAttr) {
+					const labelEl = eventEl.querySelector(`.${cls("untracked-group-label")}`);
+					const title = labelEl?.textContent || "Group";
+					return {
+						title,
+						extendedProps: { groupFilePaths: groupPathsAttr, isUntrackedDrop: true },
+					};
+				}
 				const filePath = eventEl.getAttribute("data-file-path");
 				const titleEl = eventEl.querySelector(`.${cls("untracked-item-title")}`);
 				const title = titleEl?.textContent || "Untitled";
@@ -215,6 +243,21 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 					onClick={(e) => e.stopPropagation()}
 					data-testid={tid("untracked-search")}
 				/>
+				{grouped && activeTab === ALL_TAB && groups.length > 0 && (
+					<button
+						type="button"
+						className={cls("untracked-groups-toggle-all")}
+						data-testid={tid("untracked-groups-toggle-all")}
+						aria-label={allCollapsed ? "Expand all" : "Collapse all"}
+						title={allCollapsed ? "Expand all" : "Collapse all"}
+						onClick={(e) => {
+							e.stopPropagation();
+							toggleAll();
+						}}
+					>
+						<ObsidianIcon icon={allCollapsed ? "chevrons-up-down" : "chevrons-down-up"} />
+					</button>
+				)}
 			</div>
 
 			{grouped && (
@@ -265,14 +308,6 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 
 			{grouped && activeTab === ALL_TAB && (
 				<div className={cls("untracked-group-list")}>
-					<button
-						type="button"
-						className={cls("untracked-group-toggle-all")}
-						data-testid={tid("untracked-group-toggle-all")}
-						onClick={toggleAll}
-					>
-						{allCollapsed ? "Expand all" : "Collapse all"}
-					</button>
 					{groups.map((g) => (
 						<GroupSection
 							key={g.key}
@@ -379,6 +414,7 @@ const GroupSection = memo(function GroupSection({
 				className={cls("untracked-group-header")}
 				aria-expanded={!collapsed}
 				data-testid={tid("untracked-group-header")}
+				data-group-file-paths={events.length > 0 ? JSON.stringify(events.map((e) => e.ref.filePath)) : undefined}
 				onClick={() => onToggle(groupKey)}
 			>
 				<ObsidianIcon icon={collapsed ? "chevron-right" : "chevron-down"} className={cls("untracked-group-chevron")} />

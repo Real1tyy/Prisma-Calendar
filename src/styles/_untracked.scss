@@ -47,12 +47,16 @@
 	}
 
 	&-search {
+		display: flex;
+		align-items: center;
+		gap: 6px;
 		padding: 12px;
 		border-bottom: 1px solid var(--background-modifier-border);
 		background-color: var(--background-primary-alt);
 
 		&-input {
-			width: 100%;
+			flex: 1;
+			min-width: 0;
 			padding: 6px 10px;
 			border: 1px solid var(--background-modifier-border);
 			border-radius: var(--radius-s);
@@ -101,6 +105,10 @@
 
 	&.prisma-dragging {
 		opacity: 0.5;
+	}
+
+	&.fc-event-dragging {
+		transition: none;
 	}
 
 	&-stopwatch {
@@ -264,26 +272,51 @@
 	padding: 4px;
 }
 
-.prisma-untracked-panel .prisma-untracked-group-list .prisma-untracked-group-toggle-all {
-	display: block;
-	margin: 0 0 4px auto;
-	padding: 2px 8px;
-	border: none;
-	background: none;
+.prisma-untracked-panel .prisma-untracked-panel-search .prisma-untracked-groups-toggle-all {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-primary);
 	box-shadow: none;
 	color: var(--text-muted);
-	font-size: var(--font-ui-smaller);
 	cursor: pointer;
+	transition:
+		color 150ms ease,
+		background-color 150ms ease,
+		border-color 150ms ease;
 
 	&:hover {
 		color: var(--text-normal);
+		background-color: var(--background-modifier-hover);
+		border-color: var(--background-modifier-border-hover, var(--background-modifier-border));
+	}
+
+	svg {
+		width: 15px;
+		height: 15px;
 	}
 }
 
 .prisma-untracked-group {
+	padding: 3px;
 	margin-bottom: 6px;
 	border: 1px solid transparent;
 	border-radius: var(--radius-m);
+	transition:
+		background-color 150ms ease,
+		border-color 150ms ease,
+		box-shadow 150ms ease;
+
+	&:hover {
+		border-color: var(--background-modifier-border-hover, var(--background-modifier-border));
+		background-color: hsla(var(--color-accent-hsl), 0.04);
+	}
 
 	.prisma-untracked-panel & &-header {
 		display: flex;
@@ -300,6 +333,7 @@
 		font-size: var(--font-ui-small);
 		font-weight: var(--font-semibold);
 		cursor: pointer;
+		transition: background-color 150ms ease;
 
 		&:hover {
 			background-color: var(--background-modifier-hover);
@@ -326,6 +360,10 @@
 			padding: 10px 8px;
 			border: 1px dashed var(--background-modifier-border);
 			border-radius: var(--radius-s);
+			transition:
+				border-color 150ms ease,
+				color 150ms ease,
+				background-color 150ms ease;
 		}
 	}
 
@@ -334,11 +372,37 @@
 		flex-direction: column;
 		flex: 1;
 		min-height: 0;
+		border: 1px solid transparent;
+		border-radius: var(--radius-m);
+		transition:
+			background-color 150ms ease,
+			border-color 150ms ease,
+			box-shadow 150ms ease;
 	}
 }
 
-.prisma-untracked-group-drop-target {
-	border-color: var(--interactive-accent);
-	background-color: var(--background-modifier-hover);
-	box-shadow: 0 0 0 1px var(--interactive-accent);
+.prisma-untracked-panel .prisma-untracked-group-tabs .prisma-untracked-group-tab,
+.prisma-untracked-group,
+.prisma-untracked-group-pane {
+	&.prisma-untracked-group-drop-target {
+		border-color: var(--interactive-accent);
+		background-color: hsla(var(--color-accent-hsl), 0.12);
+		box-shadow: 0 0 0 1px var(--interactive-accent);
+	}
+}
+
+.prisma-untracked-group.prisma-untracked-group-drop-target {
+	.prisma-untracked-group-header {
+		background-color: hsla(var(--color-accent-hsl), 0.18);
+	}
+
+	.prisma-untracked-group-count {
+		background-color: var(--interactive-accent);
+		color: var(--text-on-accent);
+	}
+
+	.prisma-untracked-panel-empty {
+		border-color: var(--interactive-accent);
+		color: var(--text-normal);
+	}
 }
