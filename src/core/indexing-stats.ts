@@ -2,6 +2,7 @@ import {
 	classifyDateLikeString,
 	optionalDateTimeTransform,
 	optionalDateTransform,
+	runProgressively,
 	schemaDefaults,
 	truncateText,
 } from "@real1ty/obsidian-plugins";
@@ -9,7 +10,6 @@ import { z } from "zod";
 
 import type { Frontmatter, SingleCalendarConfig } from "../types";
 import { temporalKindOf } from "../utils/frontmatter/predicates";
-import { yieldToMainThread } from "../utils/yield-to-main-thread";
 
 /**
  * How a single indexed note resolved against the active property mapping.
@@ -167,60 +167,38 @@ export function tallyIndexedRows(rows: IndexedRows, settings: SingleCalendarConf
 	return tally;
 }
 
-export interface TimeSlicedTallyOptions {
-	signal?: AbortSignal | undefined;
-	/** Longest a slice may run before the main thread gets a turn. */
-	budgetMs?: number;
-	/** Rows classified between clock reads, so the clock itself stays cheap. */
-	checkEvery?: number;
-	now?: () => number;
-	yieldToMain?: () => Promise<void>;
-}
-
-export interface TimeSlicedTally {
+export interface ProgressiveTally {
 	tally: IndexingTally;
-	slices: number;
+	batches: number;
 }
-
-const DEFAULT_SLICE_BUDGET_MS = 8;
-const DEFAULT_CHECK_EVERY = 32;
 
 /**
- * {@link tallyIndexedRows}, cut into slices of at most `budgetMs` so the UI keeps
- * painting and taking input while a large folder is classified. Resolves `null`
- * once `signal` aborts — the caller has moved on and the partial tally is wrong.
+ * Nothing is drawn per batch, so a batch can use most of a frame; the default
+ * 50 ms budget is for work whose layout and paint share it.
+ */
+const TALLY_FRAME_BUDGET_MS = 16;
+
+/**
+ * {@link tallyIndexedRows}, run through `runProgressively` so the UI keeps painting
+ * and taking input while a large folder is classified. Resolves `null` once
+ * `signal` aborts — the caller has moved on and the partial tally is wrong.
  */
 export async function tallyIndexedRowsAsync(
 	rows: IndexedRows,
 	settings: SingleCalendarConfig,
-	{
-		signal,
-		budgetMs = DEFAULT_SLICE_BUDGET_MS,
-		checkEvery = DEFAULT_CHECK_EVERY,
-		now = () => performance.now(),
-		yieldToMain = yieldToMainThread,
-	}: TimeSlicedTallyOptions = {}
-): Promise<TimeSlicedTally | null> {
-	if (signal?.aborted) return null;
-
+	signal?: AbortSignal
+): Promise<ProgressiveTally | null> {
 	const tally = emptyTally(rows.length);
-	const last = rows.length - 1;
-	let slices = 1;
-	let sliceStart = now();
-
-	for (let i = 0; i < rows.length; i++) {
-		addToTally(tally, classifyRow(rows[i].data, settings));
-
-		if (i === last || (i + 1) % checkEvery !== 0) continue;
-		if (now() - sliceStart < budgetMs) continue;
-
-		slices += 1;
-		await yieldToMain();
-		if (signal?.aborted) return null;
-		sliceStart = now();
-	}
-
-	return { tally, slices };
+	let batches = 0;
+	const finished = await runProgressively(rows, {
+		...(signal ? { signal } : {}),
+		frameBudgetMs: TALLY_FRAME_BUDGET_MS,
+		apply: (batch) => {
+			batches += 1;
+			for (const row of batch) addToTally(tally, classifyRow(row.data, settings));
+		},
+	});
+	return finished ? { tally, batches } : null;
 }
 
 /** Compact settings line: `9 timed · 14 all-day · 3 untracked · 3 couldn't be read`. */

@@ -237,14 +237,14 @@ export class CalendarBundle {
 			"prisma.indexing.tally",
 			async (span) => {
 				const startedAt = performance.now();
-				const result = await tallyIndexedRowsAsync(rows, this.settingsStore.currentSettings, { signal });
+				const result = await tallyIndexedRowsAsync(rows, this.settingsStore.currentSettings, signal);
 				const durationMs = Math.round(performance.now() - startedAt);
 				if (!result || this.destroyed) {
 					span.setAttributes({ cancelled: true, durationMs });
 					return null;
 				}
-				span.setAttributes({ durationMs, slices: result.slices });
-				span.debug("Indexing tally computed", { rows: rows.length, durationMs, slices: result.slices });
+				span.setAttributes({ durationMs, batches: result.batches });
+				span.debug("Indexing tally computed", { rows: rows.length, durationMs, batches: result.batches });
 				return result.tally;
 			},
 			{ attributes: { calendarId: this.calendarId, rows: rows.length } }

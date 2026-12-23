@@ -7,6 +7,17 @@ import { extractZettelId, removeZettelId } from "../../utils/events/zettel-id";
 import type { CalendarBundle } from "../calendar-bundle";
 import { buildFrontmatterFromImportedEvent, createEventNoteFromImportedEvent, type ImportedEvent } from "./ics-import";
 
+export async function yieldToMainThread(): Promise<void> {
+	if ("scheduler" in window && window.scheduler) {
+		const scheduler = window.scheduler as { yield?: () => Promise<void> };
+		if (scheduler.yield) {
+			await scheduler.yield();
+			return;
+		}
+	}
+	await new Promise((resolve) => window.setTimeout(resolve, 0));
+}
+
 /**
  * Notes written before `lastSyncedAt` was dropped still carry it. It is not a
  * reason to rewrite the note on its own — the field goes away with the next

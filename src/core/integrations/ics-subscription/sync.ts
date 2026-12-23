@@ -2,9 +2,8 @@ import { describeError } from "@real1ty/obsidian-plugins";
 
 import type { ICSSubscription } from "../../../types/integrations";
 import type { CustomCalendarSettings } from "../../../types/settings";
-import { yieldToMainThread } from "../../../utils/yield-to-main-thread";
 import { log } from "../../logging";
-import { BaseSyncService, type BaseSyncServiceOptions } from "../base-sync-service";
+import { BaseSyncService, yieldToMainThread, type BaseSyncServiceOptions } from "../base-sync-service";
 import {
 	createImportedEventFilter,
 	findImportedEventPathByUid,
