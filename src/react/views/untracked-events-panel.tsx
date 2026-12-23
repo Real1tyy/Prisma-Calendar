@@ -448,7 +448,7 @@ function GroupTab({ label, count, active, groupKey, dropTarget = false, onSelect
 			data-testid={tid("untracked-group-tab")}
 			onClick={onSelect}
 		>
-			<span className={cls("untracked-group-tab-label")}>{label}</span>
+			{label}
 			<span className={cls("untracked-group-count")}>{count}</span>
 		</button>
 	);
