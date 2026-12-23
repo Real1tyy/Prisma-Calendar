@@ -40,7 +40,7 @@ import type { EventStore, UntrackedEventStore } from "./event-store";
 import { FirstIndexNoticeStore } from "./first-index-notice-store";
 import { HolidayStore, type HolidayConfig } from "./holidays";
 import { IndexerRegistry } from "./indexer-registry";
-import { formatFirstIndexNotice, tallyIndexedRows, type IndexingTally } from "./indexing-stats";
+import { formatFirstIndexNotice, tallyIndexedRows, tallyIndexedRowsAsync, type IndexingTally } from "./indexing-stats";
 import { CalDAVSyncService } from "./integrations/caldav/sync";
 import { CalDAVSyncStateManager } from "./integrations/caldav/sync-state-manager";
 import { IntegrationDeletionStore } from "./integrations/deleted-event-tombstones";
@@ -211,24 +211,50 @@ export class CalendarBundle {
 			}),
 			this.fileRepository.indexingComplete$.pipe(filter(Boolean)).subscribe(() => {
 				if (this.destroyed) return;
-				const tally = this.getIndexingTally();
-				this.maybeShowFirstIndexNotice(tally);
+				void this.maybeShowFirstIndexNotice();
 			})
 		);
 	}
 
 	/**
-	 * On-demand tally of how the indexed rows resolve against the current property
-	 * mapping (timed/all-day/untracked/dropped). Computed lazily — the settings
-	 * header reads it when shown — so we don't re-run the per-row classifier in the
-	 * background on every file change.
+	 * How the indexed rows resolve against the current property mapping
+	 * (timed/all-day/untracked/dropped), computed synchronously. Costs hundreds of
+	 * milliseconds on a large folder — for the user-initiated Doctor only; UI
+	 * surfaces use {@link computeIndexingTally}.
 	 */
 	getIndexingTally(): IndexingTally {
 		return tallyIndexedRows(this.fileRepository.getAllRows(), this.settingsStore.currentSettings);
 	}
 
-	private maybeShowFirstIndexNotice(tally: IndexingTally): void {
+	/**
+	 * The same tally, time-sliced so the caller's UI keeps painting. Resolves `null`
+	 * when `signal` aborts or the bundle is destroyed mid-way.
+	 */
+	computeIndexingTally(signal?: AbortSignal): Promise<IndexingTally | null> {
+		const rows = this.fileRepository.getAllRows();
+		return log.withSpan(
+			"indexing",
+			"prisma.indexing.tally",
+			async (span) => {
+				const startedAt = performance.now();
+				const result = await tallyIndexedRowsAsync(rows, this.settingsStore.currentSettings, { signal });
+				const durationMs = Math.round(performance.now() - startedAt);
+				if (!result || this.destroyed) {
+					span.setAttributes({ cancelled: true, durationMs });
+					return null;
+				}
+				span.setAttributes({ durationMs, slices: result.slices });
+				span.debug("Indexing tally computed", { rows: rows.length, durationMs, slices: result.slices });
+				return result.tally;
+			},
+			{ attributes: { calendarId: this.calendarId, rows: rows.length } }
+		);
+	}
+
+	private async maybeShowFirstIndexNotice(): Promise<void> {
 		if (!this.firstIndexNoticeStore.claim(this.calendarId)) return;
+		const tally = await this.computeIndexingTally();
+		if (!tally) return;
 		const directory = this.settingsStore.currentSettings.directory;
 		new Notice(`Prisma Calendar — ${formatFirstIndexNotice(directory, tally)}`);
 	}

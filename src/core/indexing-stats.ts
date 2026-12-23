@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import type { Frontmatter, SingleCalendarConfig } from "../types";
 import { temporalKindOf } from "../utils/frontmatter/predicates";
+import { yieldToMainThread } from "../utils/yield-to-main-thread";
 
 /**
  * How a single indexed note resolved against the active property mapping.
@@ -139,28 +140,87 @@ export function classifyDropReason(frontmatter: Frontmatter, settings: SingleCal
 	return classifyRow(frontmatter, settings).reason ?? null;
 }
 
-/**
- * Tallies how a set of indexed rows resolved. Operates on the in-memory row
- * frontmatter — no disk reads, no parser dependency — so it is cheap enough to
- * recompute on every settings change.
- */
-export function tallyIndexedRows(
-	rows: ReadonlyArray<{ data: Frontmatter }>,
-	settings: SingleCalendarConfig
-): IndexingTally {
-	const tally: IndexingTally = { ...schemaDefaults(IndexingTallySchema), total: rows.length };
+type IndexedRows = ReadonlyArray<{ data: Frontmatter }>;
 
-	for (const row of rows) {
-		const classification = classifyRow(row.data, settings);
-		if (classification.kind === "dropped") {
-			tally.dropped += 1;
-			if (classification.reasonCategory) tally.dropReasons[classification.reasonCategory] += 1;
-		} else {
-			tally[classification.kind] += 1;
-		}
+function emptyTally(total: number): IndexingTally {
+	return { ...schemaDefaults(IndexingTallySchema), total };
+}
+
+function addToTally(tally: IndexingTally, classification: RowClassification): void {
+	if (classification.kind === "dropped") {
+		tally.dropped += 1;
+		if (classification.reasonCategory) tally.dropReasons[classification.reasonCategory] += 1;
+	} else {
+		tally[classification.kind] += 1;
+	}
+}
+
+/**
+ * Tallies how a set of indexed rows resolved, synchronously. Every string value of
+ * every untracked note goes through the date parser, so on a large folder this is
+ * hundreds of milliseconds — never call it from a render or an input handler; use
+ * {@link tallyIndexedRowsAsync} there.
+ */
+export function tallyIndexedRows(rows: IndexedRows, settings: SingleCalendarConfig): IndexingTally {
+	const tally = emptyTally(rows.length);
+	for (const row of rows) addToTally(tally, classifyRow(row.data, settings));
+	return tally;
+}
+
+export interface TimeSlicedTallyOptions {
+	signal?: AbortSignal | undefined;
+	/** Longest a slice may run before the main thread gets a turn. */
+	budgetMs?: number;
+	/** Rows classified between clock reads, so the clock itself stays cheap. */
+	checkEvery?: number;
+	now?: () => number;
+	yieldToMain?: () => Promise<void>;
+}
+
+export interface TimeSlicedTally {
+	tally: IndexingTally;
+	slices: number;
+}
+
+const DEFAULT_SLICE_BUDGET_MS = 8;
+const DEFAULT_CHECK_EVERY = 32;
+
+/**
+ * {@link tallyIndexedRows}, cut into slices of at most `budgetMs` so the UI keeps
+ * painting and taking input while a large folder is classified. Resolves `null`
+ * once `signal` aborts — the caller has moved on and the partial tally is wrong.
+ */
+export async function tallyIndexedRowsAsync(
+	rows: IndexedRows,
+	settings: SingleCalendarConfig,
+	{
+		signal,
+		budgetMs = DEFAULT_SLICE_BUDGET_MS,
+		checkEvery = DEFAULT_CHECK_EVERY,
+		now = () => performance.now(),
+		yieldToMain = yieldToMainThread,
+	}: TimeSlicedTallyOptions = {}
+): Promise<TimeSlicedTally | null> {
+	if (signal?.aborted) return null;
+
+	const tally = emptyTally(rows.length);
+	const last = rows.length - 1;
+	let slices = 1;
+	let sliceStart = now();
+
+	for (let i = 0; i < rows.length; i++) {
+		addToTally(tally, classifyRow(rows[i].data, settings));
+
+		if (i === last || (i + 1) % checkEvery !== 0) continue;
+		if (now() - sliceStart < budgetMs) continue;
+
+		slices += 1;
+		await yieldToMain();
+		if (signal?.aborted) return null;
+		sliceStart = now();
 	}
 
-	return tally;
+	return { tally, slices };
 }
 
 /** Compact settings line: `9 timed · 14 all-day · 3 untracked · 3 couldn't be read`. */

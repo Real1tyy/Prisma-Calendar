@@ -7,8 +7,9 @@ import {
 	type CalDAVCalendarSyncState,
 } from "../../../types/integrations";
 import type { CustomCalendarSettings } from "../../../types/settings";
+import { yieldToMainThread } from "../../../utils/yield-to-main-thread";
 import { log } from "../../logging";
-import { BaseSyncService, yieldToMainThread, type BaseSyncServiceOptions } from "../base-sync-service";
+import { BaseSyncService, type BaseSyncServiceOptions } from "../base-sync-service";
 import { createImportedEventFilter, parseICSContent } from "../ics-import";
 import { CalDAVClientService, type CalDAVFetchedEvent } from "./client";
 import { computeCaldavSyncPlan } from "./sync-planner";
