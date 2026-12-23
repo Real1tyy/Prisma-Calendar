@@ -1,11 +1,14 @@
 import { Draggable } from "@fullcalendar/interaction";
 import { includesFolded, type ColorEvaluator } from "@real1ty/obsidian-plugins";
 import {
+	MOBILE_MEDIA_QUERY,
 	ObsidianIcon,
 	PropertyValue,
 	shouldAutoFocus,
 	useApp,
 	useColorEvaluator,
+	useMediaQuery,
+	useObservable,
 	useSettingsFields,
 	useSubscription,
 	VirtualList,
@@ -73,6 +76,8 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 	const [allEvents, setAllEvents] = useState<ParsedEvent[]>(() => bundle.untrackedEventStore.getUntrackedEvents());
 
 	const panelRef = useRef<HTMLDivElement>(null);
+	const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
+	const locked = useObservable(bundle.untrackedDrag.locked$, bundle.untrackedDrag.locked);
 	const searchRef = useRef<HTMLInputElement>(null);
 	useSubscription(focus$, () => {
 		if (shouldAutoFocus("desktop")) searchRef.current?.focus();
@@ -257,6 +262,21 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 					>
 						<ObsidianIcon icon={allCollapsed ? "chevrons-up-down" : "chevrons-down-up"} />
 					</button>
+				)}
+				{isMobile && (
+					<label
+						className={cls("untracked-lock")}
+						title="While locked, carrying an event to this side opens the sidebar instead of changing the week"
+					>
+						<input
+							type="checkbox"
+							checked={locked}
+							onChange={(e) => bundle.untrackedDrag.setLocked(e.target.checked)}
+							onClick={(e) => e.stopPropagation()}
+							data-testid={tid("untracked-lock")}
+						/>
+						Lock
+					</label>
 				)}
 			</div>
 

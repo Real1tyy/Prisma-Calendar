@@ -648,7 +648,8 @@ export async function moveCalendarEventToUntracked(
 }
 
 export interface UntrackedCalendarDragBridge {
-	onEventDragStart: (event: Pick<CalendarEventData, "extendedProps">) => void;
+	/** `sourceTarget` is the drag start's `jsEvent.target` — where a touch drag's `touchend` is delivered. */
+	onEventDragStart: (event: Pick<CalendarEventData, "extendedProps">, sourceTarget?: EventTarget | null) => void;
 	onEventDragStop: () => void;
 	destroy: () => void;
 }
@@ -680,16 +681,19 @@ export function attachSharedUntrackedCalendarDragBridge({
 	onDropped,
 }: UntrackedCalendarDragBridgeParams): UntrackedCalendarDragBridge {
 	let draggingFilePath: string | null = null;
+	let touchTarget: EventTarget | null = null;
+	let pendingClear: number | null = null;
 	const doc = container.ownerDocument;
+	const win = doc.defaultView ?? window;
 
-	const handleGlobalPointerUp = (e: PointerEvent): void => {
+	const release = (x: number, y: number): void => {
 		if (!draggingFilePath) return;
 
 		// Only this calendar's own panel, open and not collapsed, takes the drop.
 		const panel = findUntrackedSidebarPanel(doc, bundle.calendarId);
-		if (!panel || !isPointInsideVisibleElement(e.clientX, e.clientY, panel)) return;
+		if (!panel || !isPointInsideVisibleElement(x, y, panel)) return;
 
-		const group = findUntrackedGroupAt(doc, panel, e.clientX, e.clientY);
+		const group = findUntrackedGroupAt(doc, panel, x, y);
 		// Hide FullCalendar's mirror immediately via opacity (never `display: none`
 		// or `transition: none`, which would suppress `transitionend` in FC's
 		// `whenTransitionDone` cleanup and wedge future drags).
@@ -703,20 +707,55 @@ export function attachSharedUntrackedCalendarDragBridge({
 		});
 	};
 
-	doc.addEventListener("pointerup", handleGlobalPointerUp, true);
+	const handlePointerUp = (e: PointerEvent): void => release(e.clientX, e.clientY);
+	// A touch drag's pointer stream is cancelled once the browser hands the
+	// gesture to FullCalendar's touch handling, so no `pointerup` ever comes:
+	// the release only arrives as `touchend`.
+	const handleTouchEnd = (e: TouchEvent): void => {
+		const touch = e.changedTouches.item(0);
+		if (touch) release(touch.clientX, touch.clientY);
+	};
+
+	const detachTouchTarget = (): void => {
+		touchTarget?.removeEventListener("touchend", handleTouchEnd as EventListener);
+		touchTarget = null;
+	};
+
+	const reset = (): void => {
+		if (pendingClear !== null) win.clearTimeout(pendingClear);
+		pendingClear = null;
+		draggingFilePath = null;
+		detachTouchTarget();
+	};
+
+	doc.addEventListener("pointerup", handlePointerUp, true);
+	doc.addEventListener("touchend", handleTouchEnd, true);
 
 	return {
-		onEventDragStart: (event) => {
+		onEventDragStart: (event, sourceTarget) => {
+			reset();
 			const filePath = event.extendedProps.filePath;
 			const filePathString = typeof filePath === "string" ? filePath : "";
 			draggingFilePath = isFileBackedEvent(event) && filePathString.length > 0 ? filePathString : null;
+			// Touch events stay targeted at the element the finger went down on; if
+			// FullCalendar re-renders it out of the document, `touchend` never
+			// bubbles to `doc`, so also listen on that element itself.
+			if (draggingFilePath && sourceTarget && sourceTarget !== doc) {
+				touchTarget = sourceTarget;
+				touchTarget.addEventListener("touchend", handleTouchEnd as EventListener);
+			}
 		},
 		onEventDragStop: () => {
-			draggingFilePath = null;
+			// FullCalendar reports the stop from inside the same release dispatch,
+			// possibly before a listener on the touch target has run; clearing a
+			// task later lets that listener still see the drag.
+			if (pendingClear !== null) win.clearTimeout(pendingClear);
+			pendingClear = win.setTimeout(reset, 0);
 		},
 		destroy: () => {
-			draggingFilePath = null;
-			doc.removeEventListener("pointerup", handleGlobalPointerUp, true);
+			reset();
+			doc.removeEventListener("pointerup", handlePointerUp, true);
+			doc.removeEventListener("touchend", handleTouchEnd, true);
 		},
 	};
 }

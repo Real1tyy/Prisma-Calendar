@@ -7603,6 +7603,27 @@ body .modal.prisma-weekly-stats-modal {
   height: 15px;
 }
 
+.prisma-untracked-panel .prisma-untracked-panel-search .prisma-untracked-lock {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  cursor: pointer;
+}
+.prisma-untracked-panel .prisma-untracked-panel-search .prisma-untracked-lock:has(input:checked) {
+  border-color: var(--interactive-accent);
+  color: var(--text-normal);
+}
+.prisma-untracked-panel .prisma-untracked-panel-search .prisma-untracked-lock input {
+  margin: 0;
+}
+
 .prisma-untracked-group {
   padding: 3px;
   margin-bottom: 6px;

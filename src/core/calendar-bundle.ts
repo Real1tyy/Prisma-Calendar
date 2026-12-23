@@ -56,6 +56,7 @@ import type { Parser } from "./parser";
 import type { PrerequisiteTracker } from "./prerequisite-tracker";
 import type { RecurringEventManager } from "./recurring-event-manager";
 import { CalendarSettingsStore } from "./settings-store";
+import { UntrackedDragCoordinator } from "./untracked-drag-coordinator";
 import { VirtualEventStore } from "./virtual-event-store";
 
 function dataFileCommandName(calendarName: string): string {
@@ -103,6 +104,7 @@ export class CalendarBundle {
 	public readonly integrationDeletionStore: IntegrationDeletionStore;
 	public readonly viewType: string;
 	private untrackedSidebarTab: SidebarTabHandle | null = null;
+	public readonly untrackedDrag = new UntrackedDragCoordinator(() => this.untrackedSidebarTab);
 	private readonly firstIndexNoticeStore = new FirstIndexNoticeStore();
 
 	private app: App;
@@ -375,6 +377,7 @@ export class CalendarBundle {
 		this.plugin.removeCommand(`open-virtual-events-${this.calendarId}`);
 		this.untrackedSidebarTab?.unregister();
 		this.untrackedSidebarTab = null;
+		this.untrackedDrag.destroy();
 
 		this.caldavSync.destroy();
 		this.icsSubscriptionSync.destroy();

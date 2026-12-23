@@ -182,6 +182,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 	private skippedEventsCount = 0;
 	private selectedEventsCount = 0;
 	private readonly dragEdgeScroll: DragEdgeScrollController;
+	private edgeScrollingForUntrackedRow = false;
 	private refreshRafId: number | null = null;
 	private lastMobileTapTime = 0;
 	private get navigationHistory() {
@@ -259,6 +260,9 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				const settings = this.bundle.settingsStore.currentSettings;
 				return settings.showUntrackedSidebar ? settings.untrackedSidebarPlacement : null;
 			},
+			untrackedDrag: bundle.untrackedDrag,
+			isMobileLayout: () => this.isMobileLayout,
+			isDraggingCalendarEvent: () => this.isDraggingCalendarEvent,
 			onStickyAllDayDrop: ({ event, newDateTime }) => void this.handleStickyAllDayDrop(event, newDateTime),
 		});
 	}
@@ -289,6 +293,10 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			this.untrackedDragBridge?.destroy();
 			this.untrackedDragBridge = null;
 		});
+		const untrackedRowDragSub = this.bundle.untrackedDrag.externalDrag$.subscribe((drag) =>
+			this.syncEdgeScrollingForUntrackedRow(drag?.sourceEl ?? null)
+		);
+		this.register(() => untrackedRowDragSub.unsubscribe());
 
 		window.requestAnimationFrame(() => focusCalendarOnActivation(this.hostEl));
 
@@ -537,7 +545,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 				const filePath = info.event.extendedProps["filePath"] as unknown;
 				const filePathString = typeof filePath === "string" ? filePath : "";
 				this.isDraggingCalendarEvent = isFileBackedEvent(info.event) && filePathString.length > 0;
-				this.untrackedDragBridge?.onEventDragStart(info.event);
+				this.untrackedDragBridge?.onEventDragStart(info.event, info.jsEvent.target);
 			},
 
 			eventDragStop: (info) => {
@@ -2358,6 +2366,26 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 		} catch (error) {
 			console.error("[CalendarView] Error handling sticky all-day drop:", error);
 		}
+	}
+
+	/**
+	 * A row dragged out of the untracked sidebar pages this calendar like one of
+	 * its own blocks. FullCalendar reports no drag start for external draggables,
+	 * so the panel announces it through the coordinator. A calendar hidden behind
+	 * another tab has a zero rect and would page from anywhere, so it stays out.
+	 */
+	private syncEdgeScrollingForUntrackedRow(sourceEl: Element | null): void {
+		if (sourceEl) {
+			if (this.isDraggingCalendarEvent || this.dragEdgeScroll.isActive()) return;
+			const rect = this.container.getBoundingClientRect();
+			if (rect.width <= 0 || rect.height <= 0) return;
+			this.dragEdgeScroll.start(sourceEl);
+			this.edgeScrollingForUntrackedRow = this.dragEdgeScroll.isActive();
+			return;
+		}
+		if (!this.edgeScrollingForUntrackedRow) return;
+		this.edgeScrollingForUntrackedRow = false;
+		this.dragEdgeScroll.stop();
 	}
 
 	private setupMouseTracking(container: HTMLElement): void {

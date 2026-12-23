@@ -7,6 +7,7 @@ import {
 	DRAG_VERTICAL_SCROLL_SPEED_PX,
 	removeCls,
 } from "../../constants";
+import type { UntrackedDragCoordinator } from "../../core/untracked-drag-coordinator";
 import {
 	buildStickyAllDayDropDates,
 	edgeDragAction,
@@ -38,6 +39,12 @@ export interface DragEdgeScrollControllerOptions {
 	getScrollDelayMs: () => number;
 	/** The side this calendar's untracked sidebar lives on, open or not; `null` when it is switched off. */
 	getSidebarSide: () => "left" | "right" | null;
+	/** The mobile Lock and post-collapse grace ([[spec-untracked-sidebar-mobile-drag-interaction]]). */
+	untrackedDrag: Pick<UntrackedDragCoordinator, "locked" | "graceUntil" | "clearGrace" | "revealSidebar">;
+	/** The Lock only counts on the phone layout, where its checkbox is shown. */
+	isMobileLayout: () => boolean;
+	/** A calendar block (not a row dragged in from the sidebar) — only that may open the sidebar. */
+	isDraggingCalendarEvent: () => boolean;
 	onStickyAllDayDrop: (payload: StickyAllDayDropPayload) => void;
 }
 
@@ -51,6 +58,7 @@ export class DragEdgeScrollController {
 	private listener: ((e: PointerEvent | TouchEvent) => void) | null = null;
 	private touchTarget: EventTarget | null = null;
 	private lastEdgeScrollTime = 0;
+	private sidebarRevealRequested = false;
 	private verticalScroller: HTMLElement | null = null;
 	private verticalScrollDir: VerticalEdgeScrollDirection = null;
 	private verticalBandEnteredAt = 0;
@@ -132,6 +140,7 @@ export class DragEdgeScrollController {
 		this.verticalScroller = null;
 		this.initialScrollTop = 0;
 		this.lastEdgeScrollTime = 0;
+		this.sidebarRevealRequested = false;
 
 		if (droppedEvent && stickyTargetDate) {
 			this.handledStickyAllDayDrop = true;
@@ -191,6 +200,9 @@ export class DragEdgeScrollController {
 		const calendarRect = container.getBoundingClientRect();
 		const direction = edgeScrollDirection(clientX, calendarRect, DRAG_EDGE_THRESHOLD_PX);
 		const panel = findUntrackedSidebarPanel(container.ownerDocument, this.options.calendarId);
+		const { untrackedDrag } = this.options;
+		// Reaching the middle ends the post-collapse grace: from here both edges page as usual.
+		if (!direction) untrackedDrag.clearGrace();
 		const action = edgeDragAction({
 			direction,
 			now,
@@ -200,10 +212,16 @@ export class DragEdgeScrollController {
 			panelRect: panel?.getBoundingClientRect() ?? null,
 			overPanel: isPointInsideVisibleElement(clientX, clientY, panel),
 			sidebarSide: this.options.getSidebarSide(),
-			locked: false,
-			canOpenSidebar: true,
-			graceUntil: 0,
+			locked: untrackedDrag.locked && this.options.isMobileLayout(),
+			canOpenSidebar: this.options.isDraggingCalendarEvent(),
+			graceUntil: untrackedDrag.graceUntil,
 		});
+		if (action === "open-sidebar") {
+			if (!this.sidebarRevealRequested) untrackedDrag.revealSidebar();
+			this.sidebarRevealRequested = true;
+			return;
+		}
+		this.sidebarRevealRequested = false;
 		if (action !== "page" || !direction) return;
 
 		this.lastEdgeScrollTime = now;

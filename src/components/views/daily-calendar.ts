@@ -171,7 +171,7 @@ export function createDailyCalendar(
 		},
 
 		eventDragStart: (info) => {
-			untrackedDragBridge.onEventDragStart(info.event);
+			untrackedDragBridge.onEventDragStart(info.event, info.jsEvent.target);
 			const state = config?.sharedDragState;
 			if (!state) return;
 			if (!info.event.start || !isFileBackedEvent(info.event)) {

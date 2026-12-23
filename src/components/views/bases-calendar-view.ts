@@ -346,7 +346,7 @@ class PrismaBasesView extends BasesView {
 			eventContent: eventContentCallback,
 			eventClassNames: eventClassNamesCallback,
 			eventDidMount: eventDidMountCallback,
-			eventDragStart: (info) => this.untrackedDragBridge?.onEventDragStart(info.event),
+			eventDragStart: (info) => this.untrackedDragBridge?.onEventDragStart(info.event, info.jsEvent.target),
 			eventDragStop: () => this.untrackedDragBridge?.onEventDragStop(),
 			drop: (info) => void handleSharedExternalUntrackedDrop(this.app, bundle, info, "BasesCalendarView"),
 			eventClick: (info: { event: CalendarEventData & { id: string } }) => {

@@ -303,6 +303,31 @@
 	}
 }
 
+// Mobile-only Lock ([[spec-untracked-sidebar-mobile-drag-interaction]]): a
+// labelled checkbox sized for a finger, sitting at the end of the search row.
+.prisma-untracked-panel .prisma-untracked-panel-search .prisma-untracked-lock {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: 4px;
+	min-height: 30px;
+	padding: 0 6px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	cursor: pointer;
+
+	&:has(input:checked) {
+		border-color: var(--interactive-accent);
+		color: var(--text-normal);
+	}
+
+	input {
+		margin: 0;
+	}
+}
+
 .prisma-untracked-group {
 	padding: 3px;
 	margin-bottom: 6px;
