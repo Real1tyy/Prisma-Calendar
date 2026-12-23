@@ -406,3 +406,13 @@
 		color: var(--text-normal);
 	}
 }
+
+.prisma-drag-mirror-hidden {
+	opacity: 0 !important;
+	pointer-events: none !important;
+}
+
+.prisma-drag-mirror-suppressed {
+	display: none !important;
+	transition: none !important;
+}

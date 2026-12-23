@@ -1,18 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 
+import { hideDragMirrors } from "../../../components/views/shared-calendar-options";
 import { isPointInsideVisibleElement } from "../../../utils/dom-utils";
 import { encodeGroupValue, findUntrackedGroupAt, type UntrackedGroupValue } from "../../../utils/untracked-groups";
 
 /** Pointer travel before a press on a row counts as a drag rather than a click. */
 const DRAG_THRESHOLD_PX = 5;
-
-/** Hide FullCalendar's floating drag clone immediately when an in-panel drop commits. */
-function suppressExternalDragMirrors(doc: Document): void {
-	for (const mirror of doc.body.querySelectorAll<HTMLElement>(".fc-event-dragging, .fc-mirror")) {
-		mirror.style.setProperty("display", "none", "important");
-		mirror.style.setProperty("transition", "none", "important");
-	}
-}
 
 /** Popout windows have their own `Element`, so prefer Obsidian's cross-window `instanceOf`. */
 function asElement(target: EventTarget | null): Element | null {
@@ -89,7 +82,7 @@ export function useUntrackedGroupDrag(
 			if (target || isPointInsideVisibleElement(e.clientX, e.clientY, panel)) {
 				// ExternalDraggable runs with revertDuration = 0, so hiding the mirror
 				// here avoids a visible clone lingering/snapping while FC cleans up.
-				suppressExternalDragMirrors(doc);
+				hideDragMirrors(doc, true);
 			}
 			if (!target || encodeGroupValue(target.value) === current.from) return;
 			onDropRef.current(current.filePath, target.value);

@@ -652,6 +652,15 @@ export interface UntrackedCalendarDragBridge {
 	destroy: () => void;
 }
 
+/** Hide FullCalendar drag mirrors via CSS classes so obsidianmd lint stays clean. */
+export function hideDragMirrors(doc: Document, immediate = false): void {
+	const selector = immediate ? ".fc-event-dragging, .fc-mirror" : ".fc-event-dragging";
+	const hiddenClass = cls(immediate ? "drag-mirror-suppressed" : "drag-mirror-hidden");
+	for (const mirror of doc.body.querySelectorAll<HTMLElement>(selector)) {
+		mirror.classList.add(hiddenClass);
+	}
+}
+
 export interface UntrackedCalendarDragBridgeParams {
 	container: HTMLElement;
 	bundle: CalendarBundle;
@@ -683,10 +692,7 @@ export function attachSharedUntrackedCalendarDragBridge({
 		// Hide FullCalendar's mirror immediately via opacity (never `display: none`
 		// or `transition: none`, which would suppress `transitionend` in FC's
 		// `whenTransitionDone` cleanup and wedge future drags).
-		for (const mirror of doc.body.querySelectorAll<HTMLElement>(".fc-event-dragging")) {
-			mirror.style.setProperty("opacity", "0", "important");
-			mirror.style.setProperty("pointer-events", "none", "important");
-		}
+		hideDragMirrors(doc, false);
 
 		const filePath = draggingFilePath;
 		draggingFilePath = null;
