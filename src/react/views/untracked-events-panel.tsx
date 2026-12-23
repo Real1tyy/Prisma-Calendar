@@ -43,12 +43,15 @@ import {
 	UNTRACKED_GROUP_ATTR,
 	type UntrackedGroupValue,
 } from "../../utils/untracked-groups";
+import { useUntrackedDragOut } from "./hooks/use-untracked-drag-out";
 import { useUntrackedGroupDrag } from "./hooks/use-untracked-group-drag";
 
 const REFRESH_DEBOUNCE_MS = 300;
 const ITEM_ESTIMATE_PX = 84;
 /** The selected-tab key for "every group". Group keys are encoded property values, which never contain NUL. */
 const ALL_TAB = "\u0000all";
+/** Everything FullCalendar can drag out of the panel: rows, and the headers of non-empty groups. */
+const DRAGGABLE_SELECTOR = `.${cls("untracked-item")}, .${cls("untracked-group-header")}[data-group-file-paths]`;
 
 export interface UntrackedEventsPanelProps {
 	bundle: CalendarBundle;
@@ -159,12 +162,13 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 		[bundle, groupBy]
 	);
 	const dropTarget = useUntrackedGroupDrag(panelRef, `.${cls("untracked-item")}`, grouped, handleGroupDrop);
+	useUntrackedDragOut(panelRef, DRAGGABLE_SELECTOR, bundle.calendarId, bundle.untrackedDrag, isMobile);
 
 	useEffect(() => {
 		const panelEl = panelRef.current;
 		if (!panelEl) return;
 		const draggable = new Draggable(panelEl, {
-			itemSelector: `.${cls("untracked-item")}, .${cls("untracked-group-header")}[data-group-file-paths]`,
+			itemSelector: DRAGGABLE_SELECTOR,
 			eventData: (eventEl) => {
 				const groupPathsAttr = eventEl.getAttribute("data-group-file-paths");
 				if (groupPathsAttr) {

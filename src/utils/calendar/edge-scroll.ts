@@ -69,6 +69,16 @@ export interface EdgeDragInput {
 export type EdgeDragAction = "none" | "page" | "open-sidebar";
 
 /**
+ * Whether the pointer is in the calendar's central half — where a drag has to
+ * come to end the post-collapse grace early. "Anywhere outside the edge bands"
+ * is too loose: right after the sidebar folds away the finger already sits just
+ * inside the left band's edge, which would end the grace before it began.
+ */
+export function isInCalendarMiddle(pointerX: number, rect: { left: number; width: number }): boolean {
+	return Math.abs(pointerX - (rect.left + rect.width / 2)) <= rect.width / 4;
+}
+
+/**
  * What a drag resting in an edge band should do now. Pure, so the timing and
  * Lock rules are table-testable without FullCalendar.
  *

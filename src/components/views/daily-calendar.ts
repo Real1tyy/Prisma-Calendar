@@ -8,13 +8,13 @@ import { merge, type Subscription } from "rxjs";
 
 import { cls } from "../../constants";
 import type { CalendarBundle } from "../../core/calendar-bundle";
-import { UNTRACKED_CALENDAR_ID_ATTR } from "../../react/views/untracked-events-sidebar";
 import type { FCPrismaEventInput } from "../../types/calendar";
 import type { SingleCalendarConfig } from "../../types/settings";
 import { getCalendarRenderingKey } from "../../utils/calendar/settings";
 import { isFileBackedEvent } from "../../utils/events/classification";
 import { invalidatePropertyExtractionCache } from "../../utils/filters/expressions";
 import { parseFCExtendedProps } from "../../utils/frontmatter/extended-props";
+import { UNTRACKED_CALENDAR_ID_ATTR } from "../../utils/untracked-sidebar";
 import type { CalendarHost } from "../calendar-host";
 import { EventContextMenu } from "../event-context-menu";
 import { mountSearchFilter } from "../toolbar-filter-mount";

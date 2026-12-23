@@ -13,6 +13,7 @@ import {
 	edgeDragAction,
 	edgeScrollDirection,
 	findStickyAllDayTargetDate,
+	isInCalendarMiddle,
 	resolveVerticalEdgeScrollDirection,
 	visibleGridBand,
 	type VerticalEdgeScrollDirection,
@@ -202,7 +203,7 @@ export class DragEdgeScrollController {
 		const panel = findUntrackedSidebarPanel(container.ownerDocument, this.options.calendarId);
 		const { untrackedDrag } = this.options;
 		// Reaching the middle ends the post-collapse grace: from here both edges page as usual.
-		if (!direction) untrackedDrag.clearGrace();
+		if (isInCalendarMiddle(clientX, calendarRect)) untrackedDrag.clearGrace();
 		const action = edgeDragAction({
 			direction,
 			now,

@@ -10,12 +10,8 @@ import { distinctUntilChanged, map } from "rxjs";
 
 import { cls, CSS_PREFIX, tid } from "../../constants";
 import type { CalendarBundle } from "../../core/calendar-bundle";
+import { BASES_CALENDAR_ID_ATTR, UNTRACKED_CALENDAR_ID_ATTR } from "../../utils/untracked-sidebar";
 import { UntrackedEventsPanel } from "./untracked-events-panel";
-
-/** Set on a Bases calendar's container so the untracked tab can tell which calendar it shows. */
-export const BASES_CALENDAR_ID_ATTR = "data-bases-calendar-id";
-/** Set on every FullCalendar grid container in `PrismaViewApp` (`Calendar`, `Dual Daily`, `Daily + Stats`, `Monthly + Stats`). */
-export const UNTRACKED_CALENDAR_ID_ATTR = "data-untracked-calendar-id";
 
 interface UntrackedEventsSidebarProps extends Pick<SidebarTabProps, "focus$"> {
 	bundle: CalendarBundle;

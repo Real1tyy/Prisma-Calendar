@@ -58,7 +58,6 @@ import { openEventsModal } from "../react/modals/event-list/events-modal-content
 import { openEventCreateModal } from "../react/modals/event/event-create-modal";
 import { showStatsModal } from "../react/modals/stats/stats-modal";
 import { IndexingOverlay } from "../react/views/indexing-overlay";
-import { UNTRACKED_CALENDAR_ID_ATTR } from "../react/views/untracked-events-sidebar";
 import { ZoomControl } from "../react/views/zoom-control";
 import {
 	isAnyVirtual,
@@ -115,6 +114,7 @@ import { emitHover, getFileByPathOrThrow } from "../utils/obsidian";
 import { shouldUseMobileLayout } from "../utils/responsive";
 import { ScrollKeeper } from "../utils/scroll-keeper";
 import { applyTrackingColors } from "../utils/tracking-colors";
+import { UNTRACKED_CALENDAR_ID_ATTR } from "../utils/untracked-sidebar";
 import { BatchSelectionManager } from "./batch-selection-manager";
 import {
 	applyEventMountStyling,
