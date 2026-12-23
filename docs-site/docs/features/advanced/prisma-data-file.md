@@ -9,7 +9,7 @@ Each planning folder has a `Prisma.md` file that serves as its dedicated data st
 ## Opening the File
 
 - **Header action:** click **Open Prisma Data File** in a planning system's page header (shown by default; enable it in **Manage Header Actions** if you customized your header before it existed).
-- **Command palette:** run **Open Prisma data file** while viewing a planning system, or **Open Prisma data file (<calendar name>)** to open a specific one from anywhere. Both can have hotkeys.
+- **Command palette:** run **Open Prisma data file** while viewing a planning system, or **Open Prisma data file (\<calendar name\>)** to open a specific one from anywhere. Both can have hotkeys.
 
 ## Code Blocks
 

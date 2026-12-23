@@ -117,7 +117,7 @@ Use the standard undo/redo hotkeys or the plugin's undo command to reverse any o
 
 ### Open Virtual Events File
 
-Open a calendar's `Prisma.md` with **Open Prisma data file** — the command palette entry **"Open Prisma data file (<calendar name>)"** for a specific planning system, or the **Open Prisma Data File** button in the planning system's page header for the one you are viewing. You can assign a hotkey to either command in Settings → Hotkeys.
+Open a calendar's `Prisma.md` with **Open Prisma data file** — the command palette entry **"Open Prisma data file (\<calendar name\>)"** for a specific planning system, or the **Open Prisma Data File** button in the planning system's page header for the one you are viewing. You can assign a hotkey to either command in Settings → Hotkeys.
 
 ### Context Menu
 
