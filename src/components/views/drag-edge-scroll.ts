@@ -14,7 +14,6 @@ import {
 	resolveVerticalEdgeScrollDirection,
 	shouldPageOnDrag,
 	visibleGridBand,
-	type EdgeScrollDirection,
 	type VerticalEdgeScrollDirection,
 } from "../../utils/calendar/edge-scroll";
 import { isPointInsideVisibleElement } from "../../utils/dom-utils";
@@ -50,8 +49,6 @@ export class DragEdgeScrollController {
 	private listener: ((e: PointerEvent | TouchEvent) => void) | null = null;
 	private touchTarget: EventTarget | null = null;
 	private lastEdgeScrollTime = 0;
-	private edgeBand: EdgeScrollDirection = null;
-	private edgeBandEnteredAt = 0;
 	private verticalScroller: HTMLElement | null = null;
 	private verticalScrollDir: VerticalEdgeScrollDirection = null;
 	private verticalBandEnteredAt = 0;
@@ -133,7 +130,6 @@ export class DragEdgeScrollController {
 		this.verticalScroller = null;
 		this.initialScrollTop = 0;
 		this.lastEdgeScrollTime = 0;
-		this.edgeBand = null;
 
 		if (droppedEvent && stickyTargetDate) {
 			this.handledStickyAllDayDrop = true;
@@ -192,15 +188,10 @@ export class DragEdgeScrollController {
 		const now = Date.now();
 		const calendarRect = container.getBoundingClientRect();
 		const direction = edgeScrollDirection(clientX, calendarRect, DRAG_EDGE_THRESHOLD_PX);
-		if (direction !== this.edgeBand) {
-			this.edgeBand = direction;
-			this.edgeBandEnteredAt = now;
-		}
 		const panel = findUntrackedSidebarPanel(container.ownerDocument, this.options.calendarId);
 		const page = shouldPageOnDrag({
 			direction,
 			now,
-			bandEnteredAt: this.edgeBandEnteredAt,
 			lastPagedAt: this.lastEdgeScrollTime,
 			delayMs: scrollDelay,
 			calendarRect,

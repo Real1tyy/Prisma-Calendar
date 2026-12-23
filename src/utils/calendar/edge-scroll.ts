@@ -49,8 +49,6 @@ interface RectLike {
 export interface EdgePagingInput {
 	direction: EdgeScrollDirection;
 	now: number;
-	/** When the pointer entered the current edge band (reset whenever it leaves). */
-	bandEnteredAt?: number;
 	lastPagedAt: number;
 	delayMs: number;
 	calendarRect: RectLike;
