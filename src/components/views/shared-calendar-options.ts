@@ -15,6 +15,7 @@ import { Platform, TFile, type App } from "obsidian";
 import { cls, tid, toggleCls } from "../../constants";
 import type { CalendarBundle } from "../../core/calendar-bundle";
 import { UpdateEventCommand, updateFrontmatter } from "../../core/commands";
+import { log } from "../../core/logging";
 import { openEventCreateModal } from "../../react/modals/event/event-create-modal";
 import {
 	isAnyVirtual,
@@ -539,7 +540,7 @@ export async function handleSharedEventUpdate(
 		const command = new UpdateEventCommand(app, bundle, filePath, newDateTime, oldDateTime);
 		await bundle.commandManager.executeCommand(command);
 	} catch (error) {
-		console.error(`[${logPrefix}] ${errorMessage}`, error);
+		log.error("commands", errorMessage, { view: logPrefix, error });
 		info.revert();
 	}
 }
@@ -618,7 +619,7 @@ export async function handleSharedExternalUntrackedDrop(
 		const command = updateFrontmatter(bundle, filePath, propertyUpdates);
 		await bundle.commandManager.executeCommand(command);
 	} catch (error) {
-		console.error(`[${logPrefix}] Error handling drop:`, error);
+		log.error("commands", "Failed to schedule an untracked drop", { view: logPrefix, error });
 	}
 }
 
@@ -697,7 +698,9 @@ export function attachSharedUntrackedCalendarDragBridge({
 		const filePath = draggingFilePath;
 		draggingFilePath = null;
 		onDropped?.();
-		void moveCalendarEventToUntracked(bundle, filePath, group?.value);
+		moveCalendarEventToUntracked(bundle, filePath, group?.value).catch((error: unknown) => {
+			log.error("commands", "Failed to park a calendar event in the untracked panel", { filePath, error });
+		});
 	};
 
 	doc.addEventListener("pointerup", handleGlobalPointerUp, true);
