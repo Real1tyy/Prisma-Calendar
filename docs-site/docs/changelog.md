@@ -6,7 +6,7 @@ All notable changes to this project will be documented here.
 
 ---
 
-## Unreleased
+## 2.27.0 - 12/23/2026
 
 > **TLDR:** A new Reflection tab lets you review and edit each day's events one note at a time, while untracked events move into a contextual, groupable sidebar panel beside the calendar. Time tracking gets its own Active Session workflow with cross-device sync through Prisma.md, and event modals gain Obsidian's native Markdown editor alongside rule-based event icons and action buttons on notices. Large year and month views load progressively, mobile gains pinch-to-zoom and swipe navigation, and automatic writes wait for LiveSync to catch up.
 
