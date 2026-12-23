@@ -66,8 +66,9 @@ Double-click any row to open its note. A single click starts a drag, so use doub
 
 Set **Group by property** in **Settings → Calendar → Untracked events sidebar** — say `Status` — and the panel sorts your untracked events by that property's value:
 
-- **A tab per value, plus All.** Every tab shows how many events it holds, and the counts follow the search box. A group tab lists only its own events; **All** shows every group as a section.
+- **A tab per value, plus All.** Every tab shows how many events it holds, and the counts follow the search box. While you search, only the groups with a match stay on screen (plus the tab you have open), so empty values get out of the way. A group tab lists only its own events; **All** shows every group as a section.
 - **Collapsible sections.** On **All**, click a section's header to fold it away, or use the collapse/expand icon button next to the search box.
+- **Filter one group.** An open section has its own small **Filter** box next to its name. It narrows only that section's events, on top of the main search, and works the same on a phone.
 - **Drag between groups to change the value.** Drop a row on another section, another tab, or the open group's list, and I write that value into the note's frontmatter and move the row into the target group right away. Dropping on **No Status** removes the property. Each move undoes like any other edit.
 - **Drag a whole group onto the calendar.** Dragging a group's header onto any calendar grid schedules every event in that group at the target time or day in one undoable step.
 - **Park an event straight into a group.** Dragging a block from any calendar grid (including **Dual Daily**, **Daily + Stats**, **Monthly + Stats**, and **Bases calendars**) onto a section or tab clears its dates and sets the group's value in one step — one undo restores both. The section under the event lights up while you carry it there, the same way it does when you move a row between groups.
@@ -103,7 +104,7 @@ Rows dragged in from the panel page the calendar at its edges the same way calen
 
 On a phone the sidebar covers most of the screen, so dragging works a little differently. Long-press to pick up a row or an event, as everywhere on mobile.
 
-- **From the panel into the calendar:** drag a row out of the sidebar and the sidebar folds away the moment your finger leaves it, leaving the whole calendar to drop on. Your finger usually ends up near the calendar's left edge, so the week holds still for about three seconds while you aim. Keep resting at the edge past that and the calendar pages back as usual; move toward the middle of the calendar and both edges page normally from then on.
+- **From the panel into the calendar:** drag a row out of the sidebar and the sidebar folds away the moment your finger leaves it, leaving the whole calendar to drop on — whether the drawer floats over the calendar or is pinned beside it. The event lands on the slot under your finger in the full-width calendar. Your finger usually ends up near the calendar's left edge, so the week holds still for about three seconds while you aim. Keep resting at the edge past that and the calendar pages back as usual; move toward the middle of the calendar and both edges page normally from then on.
 - **From the calendar into the panel — Lock:** the panel shows a **Lock** checkbox on phones. With Lock on, carrying an event to the sidebar's side of the screen opens the sidebar instead of paging, so you can drop the event on the panel (or on a group) to make it untracked. The other edge still pages. Lock only lasts until you close Obsidian, and each calendar has its own.
 
 Dragging within the panel — moving a row between groups — works the same with a finger as with a mouse.

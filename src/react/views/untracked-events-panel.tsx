@@ -33,6 +33,7 @@ import { updateFrontmatter } from "../../core/commands";
 import { MinimizedModalManager } from "../../core/minimized-modal-manager";
 import type { ParsedEvent } from "../../types/calendar";
 import type { SingleCalendarConfig } from "../../types/settings";
+import { remeasureExternalDropTargets } from "../../utils/calendar/external-drop-targets";
 import { removeZettelId } from "../../utils/events/zettel-id";
 import { normalizeFrontmatterForColorEvaluation } from "../../utils/filters/expressions";
 import { getDisplayProperties } from "../../utils/frontmatter/display";
@@ -57,6 +58,12 @@ export interface UntrackedEventsPanelProps {
 	bundle: CalendarBundle;
 	/** Emits when the user navigated to the panel on purpose; the search box takes focus. */
 	focus$: Observable<void>;
+}
+
+/** Case- and accent-insensitive title match, ignoring the ZettelID; an empty query matches everything. */
+function matchesTitle(query: string): (event: ParsedEvent) => boolean {
+	const lower = query.trim().toLowerCase();
+	return (e) => !lower || includesFolded(removeZettelId(e.title), lower);
 }
 
 /**
@@ -95,16 +102,13 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 		setAllEvents(bundle.untrackedEventStore.getUntrackedEvents());
 	});
 
-	const matchesQuery = useMemo(() => {
-		const lower = deferredQuery.toLowerCase();
-		return (e: ParsedEvent) => !lower || includesFolded(removeZettelId(e.title), lower);
-	}, [deferredQuery]);
+	const matchesQuery = useMemo(() => matchesTitle(deferredQuery), [deferredQuery]);
 	const filteredEvents = useMemo(() => allEvents.filter(matchesQuery), [allEvents, matchesQuery]);
 
 	const groupBy = settings.untrackedGroupByProperty.trim();
 	const grouped = groupBy !== "";
-	// Groups come from every event so tabs and sections don't vanish while searching;
-	// each group's rows (and count) are then narrowed by the query.
+	// Groups come from every event, so a search narrows each group's rows (and count)
+	// rather than regrouping; `visibleGroups` then drops the ones left empty.
 	const groups = useMemo(
 		() =>
 			grouped
@@ -121,6 +125,24 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 	);
 	const [selectedTab, setSelectedTab] = useState(ALL_TAB);
 	const activeTab = groups.some((g) => g.key === selectedTab) ? selectedTab : ALL_TAB;
+	const searching = deferredQuery.trim() !== "";
+	// While searching, only groups with a match are offered — plus the open tab,
+	// so typing never yanks the user back to All.
+	const visibleGroups = useMemo(
+		() => (searching ? groups.filter((g) => g.events.length > 0 || g.key === selectedTab) : groups),
+		[searching, groups, selectedTab]
+	);
+	const [groupQueries, setGroupQueries] = useState<ReadonlyMap<string, string>>(() => new Map());
+	const setGroupQuery = useCallback(
+		(key: string, query: string) =>
+			setGroupQueries((prev) => {
+				const next = new Map(prev);
+				if (query) next.set(key, query);
+				else next.delete(key);
+				return next;
+			}),
+		[]
+	);
 	const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
 	const toggleGroup = useCallback(
 		(key: string) =>
@@ -169,7 +191,18 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 		handleGroupDrop,
 		calendarDragActive
 	);
-	useUntrackedDragOut(panelRef, DRAGGABLE_SELECTOR, bundle.calendarId, bundle.untrackedDrag, isMobile);
+	const draggableRef = useRef<Draggable | null>(null);
+	const remeasureDropTargets = useCallback((x: number, y: number, isTouch: boolean) => {
+		if (draggableRef.current) remeasureExternalDropTargets(draggableRef.current, x, y, isTouch);
+	}, []);
+	useUntrackedDragOut(
+		panelRef,
+		DRAGGABLE_SELECTOR,
+		bundle.calendarId,
+		bundle.untrackedDrag,
+		isMobile,
+		remeasureDropTargets
+	);
 
 	useEffect(() => {
 		const panelEl = panelRef.current;
@@ -195,7 +228,11 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 				};
 			},
 		});
-		return () => draggable.destroy();
+		draggableRef.current = draggable;
+		return () => {
+			draggableRef.current = null;
+			draggable.destroy();
+		};
 	}, []);
 
 	const handleCreate = useCallback(() => {
@@ -299,7 +336,7 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 						active={activeTab === ALL_TAB}
 						onSelect={() => setSelectedTab(ALL_TAB)}
 					/>
-					{groups.map((g) => (
+					{visibleGroups.map((g) => (
 						<GroupTab
 							key={g.key}
 							groupKey={g.key}
@@ -339,13 +376,15 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 
 			{grouped && activeTab === ALL_TAB && (
 				<div className={cls("untracked-group-list")}>
-					{groups.map((g) => (
+					{visibleGroups.map((g) => (
 						<GroupSection
 							key={g.key}
 							groupKey={g.key}
 							label={g.label}
 							events={g.events}
 							collapsed={collapsed.has(g.key)}
+							query={groupQueries.get(g.key) ?? ""}
+							onQueryChange={setGroupQuery}
 							dropTarget={dropTarget === g.key}
 							onToggle={toggleGroup}
 							renderItem={renderItem}
@@ -420,6 +459,9 @@ interface GroupSectionProps {
 	label: string;
 	events: ParsedEvent[];
 	collapsed: boolean;
+	/** This section's own filter, applied on top of the panel's search. */
+	query: string;
+	onQueryChange: (key: string, query: string) => void;
 	dropTarget: boolean;
 	onToggle: (key: string) => void;
 	renderItem: (event: ParsedEvent) => ReactNode;
@@ -430,36 +472,58 @@ const GroupSection = memo(function GroupSection({
 	label,
 	events,
 	collapsed,
+	query,
+	onQueryChange,
 	dropTarget,
 	onToggle,
 	renderItem,
 }: GroupSectionProps) {
+	const shown = useMemo(() => (query ? events.filter(matchesTitle(query)) : events), [events, query]);
 	return (
 		<section
 			className={cls("untracked-group", dropTarget ? "untracked-group-drop-target" : "")}
 			{...{ [UNTRACKED_GROUP_ATTR]: groupKey }}
 			data-testid={tid("untracked-group")}
 		>
-			<button
-				type="button"
-				className={cls("untracked-group-header")}
-				aria-expanded={!collapsed}
-				data-testid={tid("untracked-group-header")}
-				data-group-file-paths={events.length > 0 ? JSON.stringify(events.map((e) => e.ref.filePath)) : undefined}
-				onClick={() => onToggle(groupKey)}
-			>
-				<ObsidianIcon icon={collapsed ? "chevron-right" : "chevron-down"} className={cls("untracked-group-chevron")} />
-				<span className={cls("untracked-group-label")}>{label}</span>
-				<span className={cls("untracked-group-count")} data-testid={tid("untracked-group-count")}>
-					{events.length}
-				</span>
-			</button>
+			<div className={cls("untracked-group-header-row")}>
+				<button
+					type="button"
+					className={cls("untracked-group-header")}
+					aria-expanded={!collapsed}
+					data-testid={tid("untracked-group-header")}
+					data-group-file-paths={shown.length > 0 ? JSON.stringify(shown.map((e) => e.ref.filePath)) : undefined}
+					onClick={() => onToggle(groupKey)}
+				>
+					<ObsidianIcon
+						icon={collapsed ? "chevron-right" : "chevron-down"}
+						className={cls("untracked-group-chevron")}
+					/>
+					<span className={cls("untracked-group-label")}>{label}</span>
+					<span className={cls("untracked-group-count")} data-testid={tid("untracked-group-count")}>
+						{shown.length}
+					</span>
+				</button>
+				{!collapsed && (
+					<input
+						type="search"
+						className={cls("untracked-group-search")}
+						placeholder="Filter…"
+						aria-label={`Filter ${label}`}
+						value={query}
+						onChange={(e) => onQueryChange(groupKey, e.target.value)}
+						onClick={(e) => e.stopPropagation()}
+						data-testid={tid("untracked-group-search")}
+					/>
+				)}
+			</div>
 			{!collapsed && (
 				<div className={cls("untracked-group-items")}>
-					{events.length === 0 ? (
-						<div className={cls("untracked-panel-empty")}>Drop events here</div>
+					{shown.length === 0 ? (
+						<div className={cls("untracked-panel-empty")}>
+							{events.length > 0 ? "No events match this filter" : "Drop events here"}
+						</div>
 					) : (
-						events.map((event) => <div key={event.ref.filePath}>{renderItem(event)}</div>)
+						shown.map((event) => <div key={event.ref.filePath}>{renderItem(event)}</div>)
 					)}
 				</div>
 			)}

@@ -365,6 +365,35 @@
 		}
 	}
 
+	&-header-row {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+
+		.prisma-untracked-group-header {
+			flex: 1 1 auto;
+			min-width: 0;
+		}
+	}
+
+	.prisma-untracked-panel & &-search {
+		flex: 0 1 45%;
+		min-width: 0;
+		height: auto;
+		padding: 4px 8px;
+		border: 1px solid var(--background-modifier-border);
+		border-radius: var(--radius-s);
+		background-color: var(--background-primary);
+		color: var(--text-normal);
+		font-size: var(--font-ui-smaller);
+		font-family: var(--font-interface);
+
+		&:focus {
+			outline: none;
+			border-color: var(--interactive-accent);
+		}
+	}
+
 	&-chevron {
 		display: inline-flex;
 		color: var(--text-muted);
