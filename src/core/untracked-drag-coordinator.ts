@@ -19,6 +19,8 @@ export interface ExternalUntrackedDrag {
 export class UntrackedDragCoordinator {
 	readonly locked$ = new BehaviorSubject(false);
 	readonly externalDrag$ = new BehaviorSubject<ExternalUntrackedDrag | null>(null);
+	/** A file-backed calendar block is being dragged — the panel highlights the group under it. */
+	readonly calendarDrag$ = new BehaviorSubject(false);
 	private graceUntilMs = 0;
 
 	constructor(private readonly sidebar: () => SidebarTabHandle | null) {}
@@ -33,6 +35,10 @@ export class UntrackedDragCoordinator {
 
 	setLocked(locked: boolean): void {
 		if (locked !== this.locked$.value) this.locked$.next(locked);
+	}
+
+	setCalendarDrag(active: boolean): void {
+		if (active !== this.calendarDrag$.value) this.calendarDrag$.next(active);
 	}
 
 	startExternalDrag(sourceEl: Element): void {
@@ -63,7 +69,9 @@ export class UntrackedDragCoordinator {
 
 	destroy(): void {
 		this.endExternalDrag();
+		this.setCalendarDrag(false);
 		this.locked$.complete();
 		this.externalDrag$.complete();
+		this.calendarDrag$.complete();
 	}
 }

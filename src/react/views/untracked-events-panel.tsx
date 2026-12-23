@@ -161,7 +161,14 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 		},
 		[bundle, groupBy]
 	);
-	const dropTarget = useUntrackedGroupDrag(panelRef, `.${cls("untracked-item")}`, grouped, handleGroupDrop);
+	const calendarDragActive = useObservable(bundle.untrackedDrag.calendarDrag$, false);
+	const dropTarget = useUntrackedGroupDrag(
+		panelRef,
+		`.${cls("untracked-item")}`,
+		grouped,
+		handleGroupDrop,
+		calendarDragActive
+	);
 	useUntrackedDragOut(panelRef, DRAGGABLE_SELECTOR, bundle.calendarId, bundle.untrackedDrag, isMobile);
 
 	useEffect(() => {

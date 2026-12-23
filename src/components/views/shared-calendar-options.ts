@@ -726,6 +726,7 @@ export function attachSharedUntrackedCalendarDragBridge({
 		pendingClear = null;
 		draggingFilePath = null;
 		detachTouchTarget();
+		bundle.untrackedDrag.setCalendarDrag(false);
 	};
 
 	doc.addEventListener("pointerup", handlePointerUp, true);
@@ -737,6 +738,7 @@ export function attachSharedUntrackedCalendarDragBridge({
 			const filePath = event.extendedProps.filePath;
 			const filePathString = typeof filePath === "string" ? filePath : "";
 			draggingFilePath = isFileBackedEvent(event) && filePathString.length > 0 ? filePathString : null;
+			if (draggingFilePath) bundle.untrackedDrag.setCalendarDrag(true);
 			// Touch events stay targeted at the element the finger went down on; if
 			// FullCalendar re-renders it out of the document, `touchend` never
 			// bubbles to `doc`, so also listen on that element itself.

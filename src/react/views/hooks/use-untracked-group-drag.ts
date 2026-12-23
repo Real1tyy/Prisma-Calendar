@@ -28,20 +28,48 @@ interface PendingDrag {
  * `Draggable`s (for dropping onto the calendar), so this listens to the same
  * gesture at the document level and acts only when the release lands on a
  * group inside `panelRef` that is not the row's own. Returns the encoded group
- * currently under the pointer, for highlighting.
- * See [[spec-untracked-events-grouped-by-property]].
+ * currently under the pointer, for highlighting — also while
+ * `calendarDragActive` says a calendar block is being carried over the panel.
+ * See [[spec-untracked-events-grouped-by-property]] and
+ * [[spec-untracked-sidebar-mobile-drag-interaction]].
  */
 export function useUntrackedGroupDrag(
 	panelRef: RefObject<HTMLElement | null>,
 	rowSelector: string,
 	enabled: boolean,
-	onDrop: (filePath: string, value: UntrackedGroupValue) => void
+	onDrop: (filePath: string, value: UntrackedGroupValue) => void,
+	calendarDragActive = false
 ): string | undefined {
 	const [hovered, setHovered] = useState<string | undefined>(undefined);
 	const onDropRef = useRef(onDrop);
 	useEffect(() => {
 		onDropRef.current = onDrop;
 	});
+
+	// A calendar block carried over the panel gets the same group highlight as a
+	// row dragged inside it; the drop itself is the calendar bridge's job. Touch
+	// moves are read too: a touch drag's pointer stream is cancelled once
+	// FullCalendar takes the gesture.
+	useEffect(() => {
+		const panel = panelRef.current;
+		if (!panel || !enabled || !calendarDragActive) return;
+		const doc = panel.ownerDocument;
+		const follow = (x: number, y: number): void => {
+			const target = findUntrackedGroupAt(doc, panel, x, y);
+			setHovered(target ? encodeGroupValue(target.value) : undefined);
+		};
+		const onPointerMove = (e: PointerEvent): void => follow(e.clientX, e.clientY);
+		const onTouchMove = (e: TouchEvent): void => {
+			if (e.touches.length > 0) follow(e.touches[0].clientX, e.touches[0].clientY);
+		};
+		doc.addEventListener("pointermove", onPointerMove, true);
+		doc.addEventListener("touchmove", onTouchMove, { capture: true, passive: true });
+		return () => {
+			doc.removeEventListener("pointermove", onPointerMove, true);
+			doc.removeEventListener("touchmove", onTouchMove, true);
+			setHovered(undefined);
+		};
+	}, [panelRef, enabled, calendarDragActive]);
 
 	useEffect(() => {
 		const panel = panelRef.current;
