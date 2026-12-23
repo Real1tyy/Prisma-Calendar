@@ -72,6 +72,7 @@ All notable changes to this project will be documented here.
 - **Programmatic event edits**: API and AI edits preserve note properties omitted from the request, including changes made while an edit is waiting to save. See [Event API](./features/advanced/programmatic-api/events.md).
 - Dragging an all-day event into the time grid sizes it to your zoom level instead of always using your **Default duration**: it lasts five time slots (5 minutes at a 1-minute zoom, 10 at 2 minutes), never longer than **Default duration**. See [Calendar View → Zoom Level](./features/calendar/calendar-view.md#zoom-level).
 - Saving Edit Event, assigning categories to one event, or editing an ICS subscription or CalDAV account without changing anything says **No changes made** instead of claiming the event or account was updated, and no longer adds an empty step to undo and Operation history. See [Undo/Redo → Notice links](./features/management/undo-redo.md#notice-links).
+- **Slow, laggy settings on large vaults**: opening Prisma's settings froze for up to a second or more while the indexing summary counted every note. The summary is now counted in the background — it reads *Counting notes…* for a moment while the rest of the page is already usable — and changing a setting or collapsing the header no longer recounts every note. See [Indexing summary and reindex](./features/calendar/multiple-calendars.md#indexing-summary-and-reindex).
 
 ---
 
