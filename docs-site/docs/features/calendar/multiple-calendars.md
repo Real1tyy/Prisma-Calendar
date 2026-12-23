@@ -53,7 +53,7 @@ A one-line summary under the **Active planning system** selector shows how the n
 
 > 9 timed · 14 all-day · 3 untracked · 3 couldn't be read
 
-This answers "is my folder wired up?" at a glance. The counts mean:
+This answers "is my folder wired up?" at a glance. Prisma counts in the background after settings opens, so on a large folder the line reads *Counting notes…* for a moment while the rest of the page is already usable. The counts mean:
 
 - **timed** — notes with a valid start (and optional end) time.
 - **all-day** — notes with a valid date and the all-day flag.

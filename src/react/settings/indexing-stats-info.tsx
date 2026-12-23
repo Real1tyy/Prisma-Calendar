@@ -4,18 +4,19 @@ import { cls, tid } from "../../constants";
 import { formatIndexingTally, type IndexingTally } from "../../core/indexing-stats";
 
 interface IndexingStatsInfoProps {
-	tally: IndexingTally;
+	/** `null` while the first count is still running. */
+	tally: IndexingTally | null;
 }
 
 /**
  * Compact "is the active planning system wired up?" line shown under the
- * planning-system selector. Presentational — the parent computes the tally
- * on demand (no background re-classification), so this just renders it.
+ * planning-system selector. Presentational — the parent counts after paint, so
+ * the line holds its place with a placeholder instead of shifting the layout.
  */
 export const IndexingStatsInfo = memo(function IndexingStatsInfo({ tally }: IndexingStatsInfoProps) {
 	return (
 		<div className={cls("indexing-stats")} data-testid={tid("indexing-stats")}>
-			{formatIndexingTally(tally)}
+			{tally ? formatIndexingTally(tally) : "Counting notes…"}
 		</div>
 	);
 });

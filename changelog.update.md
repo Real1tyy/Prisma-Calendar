@@ -1,0 +1,2 @@
+### Fixed
+- **Slow, laggy settings on large vaults**: opening Prisma's settings froze for up to a second or more while the indexing summary counted every note. The summary is now counted in the background — it reads *Counting notes…* for a moment while the rest of the page is already usable — and changing a setting or collapsing the header no longer recounts every note. See [Indexing summary and reindex](./features/calendar/multiple-calendars.md#indexing-summary-and-reindex).
