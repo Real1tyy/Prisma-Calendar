@@ -87,7 +87,7 @@ export function useUntrackedDragOut(
 
 		const onPointerMove = (e: PointerEvent): void => move(e.clientX, e.clientY);
 		function onTouchMove(e: Event): void {
-			const touch = (e as TouchEvent).touches[0];
+			const touch: Touch | undefined = (e as TouchEvent).touches[0];
 			if (touch) move(touch.clientX, touch.clientY);
 		}
 
