@@ -4113,9 +4113,6 @@ button[class*=prisma-]:focus-visible {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
-.prisma-stopwatch-field {
-  margin-bottom: 8px;
-}
 .prisma-stopwatch-container {
   background: linear-gradient(135deg, var(--background-secondary) 0%, var(--background-secondary-alt) 100%);
   border-radius: var(--radius-m);
@@ -4236,14 +4233,6 @@ button[class*=prisma-]:focus-visible {
 .prisma-stopwatch-btn:active {
   transform: translateY(0);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-}
-.prisma-stopwatch-start-btn {
-  background: linear-gradient(135deg, var(--color-green) 0%, color-mix(in srgb, var(--color-green) 80%, black) 100%);
-  color: white;
-  border-color: var(--color-green);
-}
-.prisma-stopwatch-start-btn:hover {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--color-green) 90%, white) 0%, var(--color-green) 100%);
 }
 .prisma-stopwatch-pause-btn {
   background: linear-gradient(135deg, var(--color-orange) 0%, color-mix(in srgb, var(--color-orange) 80%, black) 100%);
@@ -10703,5 +10692,9 @@ div.vis-tooltip {
 }
 
 .prisma-running {
+  /* intentional stub */
+}
+
+.prisma-untracked-group-tab-label {
   /* intentional stub */
 }

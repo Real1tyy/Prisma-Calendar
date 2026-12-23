@@ -1183,10 +1183,6 @@
 // Stopwatch / Time Tracker
 // ===================================
 .prisma-stopwatch {
-	&-field {
-		margin-bottom: 8px;
-	}
-
 	&-container {
 		background: linear-gradient(135deg, var(--background-secondary) 0%, var(--background-secondary-alt) 100%);
 		border-radius: var(--radius-m);
@@ -1324,20 +1320,6 @@
 		&:active {
 			transform: translateY(0);
 			box-shadow: 0 2px 6px rgb(0 0 0 / 10%);
-		}
-	}
-
-	&-start-btn {
-		background: linear-gradient(135deg, var(--color-green) 0%, color-mix(in srgb, var(--color-green) 80%, black) 100%);
-		color: white;
-		border-color: var(--color-green);
-
-		&:hover {
-			background: linear-gradient(
-				135deg,
-				color-mix(in srgb, var(--color-green) 90%, white) 0%,
-				var(--color-green) 100%
-			);
 		}
 	}
 
