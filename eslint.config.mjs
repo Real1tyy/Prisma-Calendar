@@ -219,6 +219,28 @@ export default defineConfig([
 		},
 	},
 	obsidianRuntimeConfig({ manifestPath: new URL("./manifest.json", import.meta.url) }),
+	// VaultTable indexes what it writes. A raw write leaves the index stale until
+	// Obsidian's cache catches up, and refreshing it by hand is how series
+	// propagation silently broke. Before the stricter block below, which replaces
+	// this list for the automatic writers.
+	withHouseRestrictedSyntax({
+		files: STRICT_SRC,
+		// The migration runs once, before any calendar or its table exists.
+		ignores: [...STRICT_SRC_IGNORES, "src/core/event-file-repository.ts", "src/core/virtual-event-migration.ts"],
+		selectors: [
+			{
+				selector:
+					"MemberExpression[object.property.name='fileManager'][property.name=/^(processFrontMatter|renameFile)$/]",
+				message:
+					"Write event notes through bundle.fileRepository, which queues, repairs, orders and indexes: editFrontmatter / replaceFrontmatter / readFrontmatter / renameByPath.",
+			},
+			{
+				selector: "MemberExpression[object.property.name='vault'][property.name=/^(modify|process|rename|copy)$/]",
+				message:
+					"Write event notes through bundle.fileRepository, which indexes what it wrote: replaceBodyByPath / editFrontmatter / renameByPath, or createNote around a create.",
+			},
+		],
+	}),
 	// Automatic writers (sync, recurring generation, event store, notifications)
 	// must not touch the vault directly. Every write goes through
 	// EventFileRepository / VaultTable, whose write gate refuses anything issued
@@ -239,17 +261,8 @@ export default defineConfig([
 		ignores: ["src/core/integrations/ics-export.ts"],
 		selectors: [
 			{
-				// `withOrderedFrontmatter` / `withFrontmatter` order the keys but skip
-				// the repository queue: no readiness deferral, no per-note
-				// serialization, no read-only guard, no idempotence check — see
-				// [[decision-deterministic-automatic-writes-across-synced-devices]].
-				selector: "CallExpression[callee.name=/^(withOrderedFrontmatter|withFrontmatter)$/]",
-				message:
-					"Direct frontmatter writes are banned here: use fileRepository.automaticWriteFrontmatter (automatic paths) or writeFrontmatter (user gestures), which queue per note, wait for readiness and skip no-op rewrites.",
-			},
-			{
 				selector:
-					"MemberExpression[object.property.name='vault'][property.name=/^(create|modify|delete|rename|copy)$/]",
+					"MemberExpression[object.property.name='vault'][property.name=/^(create|modify|process|delete|rename|copy)$/]",
 				message:
 					"Raw vault writes are banned here: go through bundle.fileRepository (VaultTable), whose write gate refuses writes before the index is ready.",
 			},

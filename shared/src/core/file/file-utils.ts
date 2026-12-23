@@ -33,37 +33,6 @@ export const getTFileOrThrow = (app: App, path: string): TFile => {
 };
 
 /**
- * Executes an operation on a file's frontmatter.
- * Wrapper around Obsidian's processFrontMatter for more concise usage.
- */
-export const withFrontmatter = async (app: App, file: TFile, update: (fm: Record<string, unknown>) => void) =>
-	app.fileManager.processFrontMatter(file, update);
-
-/**
- * Creates a backup copy of a file's frontmatter.
- * Useful for undo/redo operations or temporary modifications.
- */
-export const backupFrontmatter = async (app: App, file: TFile) => {
-	let copy: Record<string, unknown> = {};
-	await withFrontmatter(app, file, (fm) => {
-		copy = { ...fm };
-	});
-	return copy;
-};
-
-/**
- * Restores a file's frontmatter from a backup.
- * Clears existing frontmatter and replaces with the backup.
- */
-export const restoreFrontmatter = async (app: App, file: TFile, original: Record<string, unknown>) =>
-	withFrontmatter(app, file, (fm) => {
-		for (const k of Object.keys(fm)) {
-			Reflect.deleteProperty(fm, k);
-		}
-		Object.assign(fm, original);
-	});
-
-/**
  * Extracts the content that appears after the frontmatter section.
  * Returns the entire content if no frontmatter is found.
  */

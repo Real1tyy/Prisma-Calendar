@@ -6,8 +6,9 @@ import { createElement } from "react";
 import { CSS_PREFIX, tid } from "../../constants";
 import type CustomCalendarPlugin from "../../main";
 import type { SingleCalendarConfig } from "../../types/settings";
-import { enforceEventPropertyOrder, withOrderedFrontmatter } from "../../utils/frontmatter/ordering";
+import { enforceEventPropertyOrder } from "../../utils/frontmatter/ordering";
 import { batchedPromiseAll } from "../../utils/obsidian";
+import type { EventFileRepository } from "../event-file-repository";
 import { log } from "../logging";
 
 const MAX_LISTED_DEVIATIONS = 20;
@@ -15,6 +16,7 @@ const MAX_LISTED_DEVIATIONS = 20;
 export interface PropertyOrderDeviation {
 	filePath: string;
 	settings: SingleCalendarConfig;
+	repository: Pick<EventFileRepository, "editFrontmatter">;
 }
 
 /**
@@ -30,15 +32,17 @@ export function detectPropertyOrderDeviations(plugin: CustomCalendarPlugin): Pro
 			const file = plugin.app.vault.getAbstractFileByPath(row.filePath);
 			if (!(file instanceof TFile)) continue;
 			const probe = getUserFrontmatter(plugin.app, file);
-			if (enforceEventPropertyOrder(probe, settings)) deviations.push({ filePath: row.filePath, settings });
+			if (enforceEventPropertyOrder(probe, settings)) {
+				deviations.push({ filePath: row.filePath, settings, repository: bundle.fileRepository });
+			}
 		}
 	}
 	return deviations;
 }
 
 /**
- * Rewrites each deviating file into the configured order (an empty mutation through
- * the ordering choke point). `onProgress` fires after every file so a progress UI can
+ * Rewrites each deviating file into the configured order (an empty edit, which the
+ * table converges to that order). `onProgress` fires after every file so a progress UI can
  * track it; a file that vanished mid-run is skipped, not counted as failure.
  */
 export async function applyPropertyOrder(
@@ -53,11 +57,10 @@ export async function applyPropertyOrder(
 
 	await batchedPromiseAll(
 		deviations,
-		async ({ filePath, settings }) => {
-			const file = app.vault.getAbstractFileByPath(filePath);
-			if (file instanceof TFile) {
+		async ({ filePath, repository }) => {
+			if (app.vault.getAbstractFileByPath(filePath) instanceof TFile) {
 				try {
-					await withOrderedFrontmatter(app, file, settings, () => {});
+					await repository.editFrontmatter(filePath, () => {});
 					updated++;
 				} catch (error) {
 					failed++;
