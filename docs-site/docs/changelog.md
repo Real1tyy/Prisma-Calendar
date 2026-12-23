@@ -8,6 +8,8 @@ All notable changes to this project will be documented here.
 
 ## Unreleased
 
+> **TLDR:** A new Reflection tab lets you review and edit each day's events one note at a time, while untracked events move into a contextual, groupable sidebar panel beside the calendar. Time tracking gets its own Active Session workflow with cross-device sync through Prisma.md, and event modals gain Obsidian's native Markdown editor alongside rule-based event icons and action buttons on notices. Large year and month views load progressively, mobile gains pinch-to-zoom and swipe navigation, and automatic writes wait for LiveSync to catch up.
+
 ### Added
 - **Deleted-events table in `Prisma.md`**: The `prisma-deleted-events` section now renders as a table of the CalDAV and ICS events you deleted locally — title, source, account or subscription name, calendar and event UID — instead of raw JSON, with a **Restore** button that lets the next sync import an event again. Deletions now remember the event's title (older records show —). The table shares the virtual-events table's layout, whose **Make real** / **Show** buttons now sit inside the table's borders, and a `Prisma.md` section with malformed JSON now shows the parse error instead of an empty table.
 - **Touch gestures on the calendar**: On a phone or tablet, spread or pinch two fingers on the day or week grid to step through zoom levels (keeping the time between your fingers anchored), swipe left or right to move to the next or previous period (a swipe on the calendar never opens the sidebars — start at the screen edge for those), and double-tap a day column header to open that day in day view. See [Calendar View](./features/calendar/calendar-view.md#zoom-level).
