@@ -10,8 +10,17 @@ const DRAG_THRESHOLD_PX = 5;
  * or a desktop sidedock — or the panel itself when mounted elsewhere.
  */
 const SIDEBAR_SELECTOR = ".workspace-drawer, .mod-sidedock";
-/** Long enough for the drawer's collapse transition to finish and the calendar to re-lay out. */
-const LAYOUT_SETTLE_MS = 350;
+/**
+ * Frames to watch the calendar after the sidebar folds. Obsidian animates the
+ * fold, and on a phone the drawer slides the whole main area rather than
+ * resizing it, so position is polled per frame instead of observing size.
+ * Watching stops once the calendar has held still for `SETTLED_FRAMES` after
+ * at least `MIN_WATCH_FRAMES` (the animation may start a little late), and
+ * never runs past `MAX_WATCH_FRAMES`.
+ */
+const MIN_WATCH_FRAMES = 36;
+const SETTLED_FRAMES = 6;
+const MAX_WATCH_FRAMES = 120;
 
 /** Re-measures FullCalendar's drop targets at the drag's current point. */
 export type RemeasureDropTargets = (x: number, y: number, isTouch: boolean) => void;
@@ -33,16 +42,37 @@ function isOutside(x: number, y: number, rect: DOMRect): boolean {
 }
 
 /**
+ * Where `grids` and their day cells sit on screen, as a comparable string.
+ * FullCalendar re-lays out its columns a frame or more after its container
+ * changes (Prisma calls `updateSize` from a resize observer), so the first and
+ * last dated cells are part of the layout, not just the container.
+ */
+function layoutOf(grids: readonly Element[]): string {
+	const boxOf = (el: Element | null | undefined): string => {
+		if (!el) return "-";
+		const r = el.getBoundingClientRect();
+		return `${r.left},${r.top},${r.width},${r.height}`;
+	};
+	return grids
+		.map((grid) => {
+			const cells = grid.querySelectorAll("[data-date]");
+			return `${boxOf(grid)};${boxOf(cells[0])};${boxOf(cells[cells.length - 1])}`;
+		})
+		.join("|");
+}
+
+/**
  * Announces a row (or group header) dragged out of the untracked panel to the
  * calendar through the coordinator, and — on the phone layout — collapses the
  * sidebar the moment the drag leaves it, starting the grace window that keeps
  * the week from paging while the user re-aims.
  *
- * A pinned (docked) drawer gives its width back to the calendar when it folds,
- * which moves every slot FullCalendar measured at pointerdown. So, until the
- * drag ends, the calendar's grids are watched and the drop targets re-measured
- * (`remeasureDropTargets`) whenever they resize, plus once after the collapse
- * transition settles. See [[spec-untracked-sidebar-mobile-drag-interaction]].
+ * Folding moves every slot FullCalendar measured at pointerdown: a pinned drawer
+ * gives its width back to the calendar, and a phone drawer slides the calendar
+ * back into view. So, while the drag lasts, the calendar's grids are watched
+ * frame by frame and the drop targets re-measured (`remeasureDropTargets`)
+ * whenever they move or resize.
+ * See [[spec-untracked-sidebar-mobile-drag-interaction]].
  *
  * Listens in the capture phase so the grace is set before the calendar's own
  * edge-paging listener sees the same move. A touch drag's pointer stream is
@@ -74,24 +104,27 @@ export function useUntrackedDragOut(
 		const sidebarRect = (): DOMRect => (panel.closest(SIDEBAR_SELECTOR) ?? panel).getBoundingClientRect();
 
 		const followLayout = (g: Gesture): (() => void) => {
-			const remeasure = (): void => {
-				if (gesture === g) remeasureRef.current(g.lastX, g.lastY, g.isTouch);
+			const grids = findCalendarGrids(doc, calendarId);
+			let last = layoutOf(grids);
+			let frames = 0;
+			let stillFrames = 0;
+			let frame = 0;
+			const tick = (): void => {
+				if (gesture !== g) return;
+				frames++;
+				const now = layoutOf(grids);
+				if (now === last) {
+					stillFrames++;
+				} else {
+					last = now;
+					stillFrames = 0;
+					remeasureRef.current(g.lastX, g.lastY, g.isTouch);
+				}
+				const settled = frames >= MIN_WATCH_FRAMES && stillFrames >= SETTLED_FRAMES;
+				if (!settled && frames < MAX_WATCH_FRAMES) frame = win.requestAnimationFrame(tick);
 			};
-			let frame: number | null = null;
-			const observer =
-				"ResizeObserver" in win
-					? new win.ResizeObserver(() => {
-							if (frame !== null) win.cancelAnimationFrame(frame);
-							frame = win.requestAnimationFrame(remeasure);
-						})
-					: null;
-			for (const grid of findCalendarGrids(doc, calendarId)) observer?.observe(grid);
-			const settle = win.setTimeout(remeasure, LAYOUT_SETTLE_MS);
-			return () => {
-				observer?.disconnect();
-				if (frame !== null) win.cancelAnimationFrame(frame);
-				win.clearTimeout(settle);
-			};
+			frame = win.requestAnimationFrame(tick);
+			return () => win.cancelAnimationFrame(frame);
 		};
 
 		const move = (x: number, y: number): void => {
