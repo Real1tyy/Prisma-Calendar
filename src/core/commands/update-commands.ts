@@ -20,6 +20,17 @@ import type { CalendarBundle } from "../calendar-bundle";
 import type { EventFileRepository } from "../event-file-repository";
 import type { EventData } from "./lifecycle-commands";
 
+async function ingestFileIfPresent(
+	bundle: Readonly<{ fileRepository?: Partial<Pick<EventFileRepository, "ingestFile">> }>,
+	app: App,
+	filePath: string
+): Promise<void> {
+	const file = app.vault.getAbstractFileByPath(filePath);
+	if (file instanceof TFile) {
+		await bundle.fileRepository?.ingestFile?.(file);
+	}
+}
+
 export class EditEventCommand implements Command {
 	private originalBodySnapshot: string | null = null;
 	private inversePatch: FrontmatterPatch | null = null;
@@ -111,10 +122,7 @@ export class UpdateEventCommand implements Command {
 		});
 
 		await this.renameInstanceFileIfNeeded(file, settings);
-		const currentFile = this.app.vault.getAbstractFileByPath(this.renamedFilePath ?? this.originalFilePath);
-		if (currentFile instanceof TFile) {
-			await this.bundle.fileRepository?.ingestFile?.(currentFile);
-		}
+		await ingestFileIfPresent(this.bundle, this.app, this.renamedFilePath ?? this.originalFilePath);
 	}
 
 	private async renameInstanceFileIfNeeded(file: TFile, settings: SingleCalendarConfig): Promise<void> {
@@ -161,10 +169,7 @@ export class UpdateEventCommand implements Command {
 			await this.app.fileManager.renameFile(file, this.originalFilePath);
 			this.renamedFilePath = null;
 		}
-		const restoredFile = this.app.vault.getAbstractFileByPath(this.originalFilePath);
-		if (restoredFile instanceof TFile) {
-			await this.bundle.fileRepository?.ingestFile?.(restoredFile);
-		}
+		await ingestFileIfPresent(this.bundle, this.app, this.originalFilePath);
 	}
 
 	getType(): string {
@@ -222,10 +227,7 @@ export class ConvertFileToEventCommand implements Command {
 			await this.app.fileManager.renameFile(file, this.originalFilePath);
 			this.renamedFilePath = null;
 		}
-		const restoredFile = this.app.vault.getAbstractFileByPath(this.originalFilePath);
-		if (restoredFile instanceof TFile) {
-			await this.bundle.fileRepository?.ingestFile?.(restoredFile);
-		}
+		await ingestFileIfPresent(this.bundle, this.app, this.originalFilePath);
 	}
 
 	getType(): string {
@@ -274,10 +276,7 @@ export class AddZettelIdCommand implements Command {
 			await this.app.fileManager.renameFile(file, this.originalFilePath);
 			this.renamedFilePath = null;
 		}
-		const restoredFile = this.app.vault.getAbstractFileByPath(this.originalFilePath);
-		if (restoredFile instanceof TFile) {
-			await this.bundle.fileRepository?.ingestFile?.(restoredFile);
-		}
+		await ingestFileIfPresent(this.bundle, this.app, this.originalFilePath);
 	}
 
 	getType(): string {
