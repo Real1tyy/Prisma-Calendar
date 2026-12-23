@@ -4,11 +4,12 @@ import { Platform } from "obsidian";
 export type PlatformId = "macos" | "windows" | "linux" | "ios" | "android" | "unknown";
 
 export function getPlatformId(): PlatformId {
+	// Mobile first: Obsidian sets `isMacOS` on iOS too (it means Cmd-style hotkeys).
+	if (Platform.isIosApp) return "ios";
+	if (Platform.isAndroidApp) return "android";
 	if (Platform.isMacOS) return "macos";
 	if (Platform.isWin) return "windows";
 	if (Platform.isLinux) return "linux";
-	if (Platform.isIosApp) return "ios";
-	if (Platform.isAndroidApp) return "android";
 	return "unknown";
 }
 
