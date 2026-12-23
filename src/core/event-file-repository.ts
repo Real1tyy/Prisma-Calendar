@@ -254,6 +254,9 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 			},
 			{ skipCachedCheck: true }
 		);
+		// Sync the in-memory table immediately so API/UI readers see the edit before metadataCache catches up.
+		const file = this.app.vault.getAbstractFileByPath(filePath);
+		if (file instanceof TFile) await this.ingestFile(file);
 		return inverse;
 	}
 

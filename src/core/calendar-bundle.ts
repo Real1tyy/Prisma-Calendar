@@ -684,7 +684,7 @@ export class CalendarBundle {
 
 	async updateEvent(
 		eventData: UpdateEventData,
-		options: { ensureZettelId?: boolean; patch: FrontmatterPatch }
+		options: { ensureZettelId?: boolean; patch: FrontmatterPatch; renameTitle?: boolean }
 	): Promise<string | null> {
 		const { filePath } = eventData;
 
@@ -709,7 +709,8 @@ export class CalendarBundle {
 			const { newPath: titleNewPath, oldPath: pathBeforeTitleRename } = await this.renameFileForTitle(
 				file,
 				finalFilePath,
-				eventData
+				eventData,
+				options.renameTitle
 			);
 			if (titleNewPath) {
 				finalFilePath = titleNewPath;
@@ -804,10 +805,11 @@ export class CalendarBundle {
 	private async renameFileForTitle(
 		file: TFile,
 		currentPath: string,
-		eventData: UpdateEventData
+		eventData: UpdateEventData,
+		renameTitle = true
 	): Promise<{ newPath: string | null; oldPath: string | null }> {
 		const settings = this.settingsStore.currentSettings;
-		if (!eventData.title || settings.titleProp) {
+		if (!renameTitle || !eventData.title || settings.titleProp) {
 			return { newPath: null, oldPath: null };
 		}
 

@@ -20,6 +20,7 @@ import { MinimizedModalManager, type MinimizedModalState } from "../../../core/m
 import type { Frontmatter } from "../../../types";
 import type { UpdateEventData } from "../../../types/event-boundaries";
 import type { SingleCalendarConfig } from "../../../types/settings";
+import { lastDayOfSpan } from "../../../utils/dates/all-day";
 import { isWeekdaySupported, parseRecurrenceType } from "../../../utils/dates/recurring";
 import { getEventName } from "../../../utils/events/naming";
 import { extractInstanceDate, extractZettelId, removeZettelId } from "../../../utils/events/zettel-id";
@@ -79,11 +80,16 @@ export function deriveEditFormState(
 	// A restored draft must compare against what it originally read, not a newer note.
 	let originalFrontmatter: Frontmatter = { ...restoreState?.originalFrontmatter };
 	if (!restoreState && filePath && getVirtualKind(eventData) === "none") {
-		try {
-			const { frontmatter } = getFileAndFrontmatter(app, filePath);
-			originalFrontmatter = { ...frontmatter };
-		} catch (error) {
-			console.error("[EventEdit] Error loading existing frontmatter:", error);
+		const indexedFrontmatter = bundle.fileRepository?.getByPath?.(filePath);
+		if (indexedFrontmatter) {
+			originalFrontmatter = { ...indexedFrontmatter };
+		} else {
+			try {
+				const { frontmatter } = getFileAndFrontmatter(app, filePath);
+				originalFrontmatter = { ...frontmatter };
+			} catch (error) {
+				console.error("[EventEdit] Error loading existing frontmatter:", error);
+			}
 		}
 	}
 
@@ -114,14 +120,24 @@ export function deriveEditFormState(
 	const endDate = toDateInput(originalFrontmatter[settings.endDateProp]);
 	const startDay = toDateInput(allDaySpan?.start ?? originalFrontmatter[settings.startDayProp]);
 	const endDay = toDateInput(allDaySpan ? allDaySpan.end : originalFrontmatter[settings.endDayProp]);
+	const noteTemporalFields = {
+		startDate: startDate ? formatDateTimeForInput(startDate) : "",
+		endDate: endDate ? formatDateTimeForInput(endDate) : "",
+		startDay: startDay ? formatDateOnly(startDay) : "",
+		endDay: endDay ? lastDayOfSpan(formatDateOnly(endDay)) : "",
+	};
+	const eventTemporalFields = toTemporalFormFields(eventData);
+	// Live calendar gestures (drag/resize) update eventData before metadataCache catches up.
 	const temporalFields = useNoteFields
-		? {
-				startDate: startDate ? formatDateTimeForInput(startDate) : "",
-				endDate: endDate ? formatDateTimeForInput(endDate) : "",
-				startDay: startDay ? formatDateOnly(startDay) : "",
-				endDay: endDay ? formatDateOnly(endDay) : "",
-			}
-		: toTemporalFormFields(eventData);
+		? restoreState
+			? noteTemporalFields
+			: {
+					startDate: eventTemporalFields.startDate || noteTemporalFields.startDate,
+					endDate: eventData.end != null ? eventTemporalFields.endDate : noteTemporalFields.endDate,
+					startDay: eventTemporalFields.startDay || noteTemporalFields.startDay,
+					endDay: eventData.end != null ? eventTemporalFields.endDay : noteTemporalFields.endDay,
+				}
+		: eventTemporalFields;
 	const baselineState: EventFormState = {
 		...createDefaultState(),
 		title: baselineTitle,
@@ -383,16 +399,18 @@ async function handleEditSubmit(
 	}
 
 	const patch = frontmatterFormChanges(baselineFrontmatter, saveData.preservedFrontmatter);
+	const titleChanged = values.formState.title !== baselineTitle;
 	const updateData: UpdateEventData = {
 		...saveData,
 		filePath: saveData.filePath,
-		title: values.formState.title === baselineTitle ? "" : saveData.title,
+		title: titleChanged ? saveData.title : baselineTitle,
 	};
 
 	try {
 		const newFilePath = await bundle.updateEvent(updateData, {
 			ensureZettelId: ensureZettelIdOnSave,
 			patch,
+			renameTitle: titleChanged,
 		});
 		if (newFilePath && newFilePath !== saveData.filePath) {
 			setExtendedPropSafe(eventData, "filePath", newFilePath);

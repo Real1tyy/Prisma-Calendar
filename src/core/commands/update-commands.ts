@@ -7,7 +7,7 @@ import {
 	type Command,
 	type FrontmatterPatch,
 } from "@real1ty/obsidian-plugins";
-import type { App, TFile } from "obsidian";
+import { TFile, type App } from "obsidian";
 
 import type { EventDateTime, Frontmatter, SingleCalendarConfig } from "../../types";
 import { ensureFileHasZettelId } from "../../utils/events/file-naming";
@@ -56,7 +56,8 @@ export class EditEventCommand implements Command {
 	}
 
 	describe(): string {
-		return `Edit event: ${this.newEventData.title}`;
+		const title = this.newEventData.title || extractCleanDisplayName(this.filePath);
+		return `Edit event: ${title}`;
 	}
 
 	canUndo(): boolean {
@@ -110,6 +111,10 @@ export class UpdateEventCommand implements Command {
 		});
 
 		await this.renameInstanceFileIfNeeded(file, settings);
+		const currentFile = this.app.vault.getAbstractFileByPath(this.renamedFilePath ?? this.originalFilePath);
+		if (currentFile instanceof TFile) {
+			await this.bundle.fileRepository?.ingestFile?.(currentFile);
+		}
 	}
 
 	private async renameInstanceFileIfNeeded(file: TFile, settings: SingleCalendarConfig): Promise<void> {
@@ -155,6 +160,10 @@ export class UpdateEventCommand implements Command {
 		if (this.renamedFilePath) {
 			await this.app.fileManager.renameFile(file, this.originalFilePath);
 			this.renamedFilePath = null;
+		}
+		const restoredFile = this.app.vault.getAbstractFileByPath(this.originalFilePath);
+		if (restoredFile instanceof TFile) {
+			await this.bundle.fileRepository?.ingestFile?.(restoredFile);
 		}
 	}
 
@@ -213,6 +222,10 @@ export class ConvertFileToEventCommand implements Command {
 			await this.app.fileManager.renameFile(file, this.originalFilePath);
 			this.renamedFilePath = null;
 		}
+		const restoredFile = this.app.vault.getAbstractFileByPath(this.originalFilePath);
+		if (restoredFile instanceof TFile) {
+			await this.bundle.fileRepository?.ingestFile?.(restoredFile);
+		}
 	}
 
 	getType(): string {
@@ -260,6 +273,10 @@ export class AddZettelIdCommand implements Command {
 		if (this.renamedFilePath) {
 			await this.app.fileManager.renameFile(file, this.originalFilePath);
 			this.renamedFilePath = null;
+		}
+		const restoredFile = this.app.vault.getAbstractFileByPath(this.originalFilePath);
+		if (restoredFile instanceof TFile) {
+			await this.bundle.fileRepository?.ingestFile?.(restoredFile);
 		}
 	}
 
