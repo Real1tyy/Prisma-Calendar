@@ -337,6 +337,7 @@ class PrismaBasesView extends BasesView {
 			selectMirror: true,
 			unselectAuto: true,
 			droppable: true,
+			dropAccept: () => !bundle.untrackedDrag.rowOverSidebar,
 			fixedMirrorParent: activeDocument.body,
 			eventReceive: (info) => {
 				info.revert();

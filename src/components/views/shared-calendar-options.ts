@@ -36,9 +36,9 @@ import { cleanupTitle } from "../../utils/events/naming";
 import { getDisplayProperties, renderPropertyValue } from "../../utils/frontmatter/display";
 import { parseFCExtendedProps } from "../../utils/frontmatter/extended-props";
 import { emitHover } from "../../utils/obsidian";
+import { locateUntrackedPanel } from "../../utils/phone-sidebar-view";
 import { shouldUseMobileLayout } from "../../utils/responsive";
 import { findUntrackedGroupAt, type UntrackedGroupValue } from "../../utils/untracked-groups";
-import { findUntrackedSidebarPanel } from "../../utils/untracked-sidebar";
 import type { BatchSelectionManager } from "../batch-selection-manager";
 import {
 	applyEventMountStyling,
@@ -690,10 +690,17 @@ export function attachSharedUntrackedCalendarDragBridge({
 		if (!draggingFilePath) return;
 
 		// Only this calendar's own panel, open and not collapsed, takes the drop.
-		const panel = findUntrackedSidebarPanel(doc, bundle.calendarId);
-		if (!panel || !isPointInsideVisibleElement(x, y, panel)) return;
+		const located = locateUntrackedPanel(doc, bundle.calendarId, bundle.untrackedDrag.panelEl);
+		if (!located) return;
+		const { panel, shift } = located;
+		const panelX = x + shift;
+		const overPanel = isPointInsideVisibleElement(panelX, y, panel);
+		// The two phone web views only exist on a device, so record what one reported.
+		if (shift !== 0)
+			log.info("commands", "Released a calendar drag beside the phone sidebar", { x, y, shift, overPanel });
+		if (!overPanel) return;
 
-		const group = findUntrackedGroupAt(doc, panel, x, y);
+		const group = findUntrackedGroupAt(panel.ownerDocument, panel, panelX, y);
 		// Hide FullCalendar's mirror immediately via opacity (never `display: none`
 		// or `transition: none`, which would suppress `transitionend` in FC's
 		// `whenTransitionDone` cleanup and wedge future drags).
@@ -738,7 +745,7 @@ export function attachSharedUntrackedCalendarDragBridge({
 			const filePath = event.extendedProps.filePath;
 			const filePathString = typeof filePath === "string" ? filePath : "";
 			draggingFilePath = isFileBackedEvent(event) && filePathString.length > 0 ? filePathString : null;
-			if (draggingFilePath) bundle.untrackedDrag.setCalendarDrag(true);
+			if (draggingFilePath) bundle.untrackedDrag.setCalendarDrag(true, sourceTarget);
 			// Touch events stay targeted at the element the finger went down on; if
 			// FullCalendar re-renders it out of the document, `touchend` never
 			// bubbles to `doc`, so also listen on that element itself.

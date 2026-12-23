@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 
 import type { UntrackedDragCoordinator } from "../../../core/untracked-drag-coordinator";
+import { isInPhoneSidebarView } from "../../../utils/phone-sidebar-view";
 import { findCalendarGrids } from "../../../utils/untracked-sidebar";
 
 /** Pointer travel before a press on a row counts as a drag rather than a tap. */
@@ -22,8 +23,13 @@ const MIN_WATCH_FRAMES = 36;
 const SETTLED_FRAMES = 6;
 const MAX_WATCH_FRAMES = 120;
 
-/** Re-measures FullCalendar's drop targets at the drag's current point. */
-export type RemeasureDropTargets = (x: number, y: number, isTouch: boolean) => void;
+/** The panel's hold on FullCalendar's drag, for when the row crosses over to the calendar. */
+export interface CalendarDropTargets {
+	/** Measures the drop targets again at the drag's current point. */
+	remeasure: (x: number, y: number, isTouch: boolean) => void;
+	/** Moves the drag mirror from the sidebar's own web view to the calendar's. */
+	enterMainView: () => void;
+}
 
 interface Gesture {
 	sourceEl: Element;
@@ -35,6 +41,7 @@ interface Gesture {
 	started: boolean;
 	leftSidebar: boolean;
 	stopFollowingLayout: (() => void) | null;
+	listeners: AbortController;
 }
 
 function isOutside(x: number, y: number, rect: DOMRect): boolean {
@@ -70,9 +77,12 @@ function layoutOf(grids: readonly Element[]): string {
  * Folding moves every slot FullCalendar measured at pointerdown: a pinned drawer
  * gives its width back to the calendar, and a phone drawer slides the calendar
  * back into view. So, while the drag lasts, the calendar's grids are watched
- * frame by frame and the drop targets re-measured (`remeasureDropTargets`)
+ * frame by frame and the drop targets re-measured (`CalendarDropTargets`)
  * whenever they move or resize.
- * See [[spec-untracked-sidebar-mobile-drag-interaction]].
+ *
+ * In a phone sidebar view the calendar cannot see the sidebar at all, so until
+ * the row leaves it the calendar is told to refuse it (`rowOverSidebar`) and
+ * the drag is not announced. See [[spec-untracked-sidebar-mobile-drag-interaction]].
  *
  * Listens in the capture phase so the grace is set before the calendar's own
  * edge-paging listener sees the same move. A touch drag's pointer stream is
@@ -85,26 +95,26 @@ export function useUntrackedDragOut(
 	calendarId: string,
 	coordinator: UntrackedDragCoordinator,
 	isMobile: boolean,
-	remeasureDropTargets: RemeasureDropTargets
+	dropTargets: CalendarDropTargets
 ): void {
 	const isMobileRef = useRef(isMobile);
-	const remeasureRef = useRef(remeasureDropTargets);
+	const dropTargetsRef = useRef(dropTargets);
 	useEffect(() => {
 		isMobileRef.current = isMobile;
-		remeasureRef.current = remeasureDropTargets;
+		dropTargetsRef.current = dropTargets;
 	});
 
 	useEffect(() => {
 		const panel = panelRef.current;
 		if (!panel) return;
-		const doc = panel.ownerDocument;
-		const win = doc.defaultView ?? window;
 		let gesture: Gesture | null = null;
 
 		const sidebarRect = (): DOMRect => (panel.closest(SIDEBAR_SELECTOR) ?? panel).getBoundingClientRect();
 
 		const followLayout = (g: Gesture): (() => void) => {
-			const grids = findCalendarGrids(doc, calendarId);
+			const calendarDoc = isInPhoneSidebarView(panel) ? window.document : panel.ownerDocument;
+			const win = calendarDoc.defaultView ?? window;
+			const grids = findCalendarGrids(calendarDoc, calendarId);
 			let last = layoutOf(grids);
 			let frames = 0;
 			let stillFrames = 0;
@@ -118,7 +128,7 @@ export function useUntrackedDragOut(
 				} else {
 					last = now;
 					stillFrames = 0;
-					remeasureRef.current(g.lastX, g.lastY, g.isTouch);
+					dropTargetsRef.current.remeasure(g.lastX, g.lastY, g.isTouch);
 				}
 				const settled = frames >= MIN_WATCH_FRAMES && stillFrames >= SETTLED_FRAMES;
 				if (!settled && frames < MAX_WATCH_FRAMES) frame = win.requestAnimationFrame(tick);
@@ -130,17 +140,25 @@ export function useUntrackedDragOut(
 		const move = (x: number, y: number): void => {
 			const g = gesture;
 			if (!g) return;
+			const ownView = isInPhoneSidebarView(panel);
 			g.lastX = x;
 			g.lastY = y;
 			if (!g.started) {
 				if (Math.hypot(x - g.startX, y - g.startY) < DRAG_THRESHOLD_PX) return;
 				g.started = true;
-				coordinator.startExternalDrag(g.sourceEl);
+				if (!ownView) coordinator.startExternalDrag(g.sourceEl);
 			}
-			if (g.leftSidebar || !isMobileRef.current) return;
+			if (g.leftSidebar || !(isMobileRef.current || ownView)) return;
 			if (!isOutside(x, y, sidebarRect())) return;
 			g.leftSidebar = true;
 			coordinator.beginGrace(Date.now());
+			if (ownView) {
+				coordinator.rowOverSidebar = false;
+				coordinator.startExternalDrag(g.sourceEl);
+				dropTargetsRef.current.enterMainView();
+				// Forgets the slot refused so far, or it would stay refused until the finger reached another.
+				dropTargetsRef.current.remeasure(x, y, g.isTouch);
+			}
 			coordinator.collapseSidebar();
 			g.stopFollowingLayout = followLayout(g);
 		};
@@ -150,25 +168,26 @@ export function useUntrackedDragOut(
 			if (!g) return;
 			gesture = null;
 			g.stopFollowingLayout?.();
-			g.sourceEl.removeEventListener("touchmove", onTouchMove);
-			g.sourceEl.removeEventListener("touchend", end);
-			g.sourceEl.removeEventListener("touchcancel", end);
+			g.listeners.abort();
+			coordinator.rowOverSidebar = false;
 			if (g.started) coordinator.endExternalDrag();
 		};
 
 		const onPointerMove = (e: PointerEvent): void => move(e.clientX, e.clientY);
-		function onTouchMove(e: Event): void {
+		const onTouchMove = (e: Event): void => {
 			const { touches } = e as TouchEvent;
 			if (touches.length === 0 || !gesture) return;
 			gesture.isTouch = true;
 			move(touches[0].clientX, touches[0].clientY);
-		}
+		};
 
 		const onPointerDown = (e: PointerEvent): void => {
 			end();
 			const target = e.target as Partial<Element> | null;
 			const sourceEl = typeof target?.closest === "function" ? target.closest(dragSelector) : null;
 			if (!sourceEl) return;
+			const listeners = new AbortController();
+			const { signal } = listeners;
 			gesture = {
 				sourceEl,
 				startX: e.clientX,
@@ -179,28 +198,27 @@ export function useUntrackedDragOut(
 				started: false,
 				leftSidebar: false,
 				stopFollowingLayout: null,
+				listeners,
 			};
+			coordinator.rowOverSidebar = isInPhoneSidebarView(panel);
+			// Per gesture: Obsidian can move the drawer to another document after mount.
+			const doc = panel.ownerDocument;
+			doc.addEventListener("pointermove", onPointerMove, { capture: true, signal });
+			doc.addEventListener("touchmove", onTouchMove, { capture: true, passive: true, signal });
 			// Touch events stay aimed at the row; if the list unmounts it while the
 			// sidebar folds away they no longer reach `doc`, so follow the row too.
-			sourceEl.addEventListener("touchmove", onTouchMove, { passive: true });
-			sourceEl.addEventListener("touchend", end);
-			sourceEl.addEventListener("touchcancel", end);
+			sourceEl.addEventListener("touchmove", onTouchMove, { passive: true, signal });
+			doc.addEventListener("pointerup", end, { capture: true, signal });
+			for (const type of ["touchend", "touchcancel"]) {
+				doc.addEventListener(type, end, { capture: true, signal });
+				sourceEl.addEventListener(type, end, { signal });
+			}
 		};
 
 		panel.addEventListener("pointerdown", onPointerDown, true);
-		doc.addEventListener("pointermove", onPointerMove, true);
-		doc.addEventListener("touchmove", onTouchMove, { capture: true, passive: true });
-		doc.addEventListener("pointerup", end, true);
-		doc.addEventListener("touchend", end, true);
-		doc.addEventListener("touchcancel", end, true);
 		return () => {
 			end();
 			panel.removeEventListener("pointerdown", onPointerDown, true);
-			doc.removeEventListener("pointermove", onPointerMove, true);
-			doc.removeEventListener("touchmove", onTouchMove, true);
-			doc.removeEventListener("pointerup", end, true);
-			doc.removeEventListener("touchend", end, true);
-			doc.removeEventListener("touchcancel", end, true);
 		};
 	}, [panelRef, dragSelector, calendarId, coordinator]);
 }

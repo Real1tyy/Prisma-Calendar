@@ -21,6 +21,17 @@ export class UntrackedDragCoordinator {
 	readonly externalDrag$ = new BehaviorSubject<ExternalUntrackedDrag | null>(null);
 	/** A file-backed calendar block is being dragged — the panel highlights the group under it. */
 	readonly calendarDrag$ = new BehaviorSubject(false);
+
+	/** Where that drag's touch events are delivered, even after FullCalendar re-renders the block out of the document. */
+	calendarDragTarget: EventTarget | null = null;
+	/** The mounted panel, for a calendar that cannot query it: a phone sidebar view is another document. */
+	panelEl: Element | null = null;
+	/**
+	 * A row is held over a sidebar in its own web view. The calendar cannot see
+	 * that sidebar and would take the row straight through it, so it refuses
+	 * drops (`dropAccept`) until the row has left.
+	 */
+	rowOverSidebar = false;
 	private graceUntilMs = 0;
 
 	constructor(private readonly sidebar: () => SidebarTabHandle | null) {}
@@ -37,8 +48,17 @@ export class UntrackedDragCoordinator {
 		if (locked !== this.locked$.value) this.locked$.next(locked);
 	}
 
-	setCalendarDrag(active: boolean): void {
+	setCalendarDrag(active: boolean, target: EventTarget | null = null): void {
+		this.calendarDragTarget = active ? target : null;
 		if (active !== this.calendarDrag$.value) this.calendarDrag$.next(active);
+	}
+
+	/** Returns the cleanup. */
+	attachPanel(panelEl: Element | null): () => void {
+		this.panelEl = panelEl;
+		return () => {
+			if (this.panelEl === panelEl) this.panelEl = null;
+		};
 	}
 
 	startExternalDrag(sourceEl: Element): void {

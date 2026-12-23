@@ -19,7 +19,7 @@ import {
 	type VerticalEdgeScrollDirection,
 } from "../../utils/calendar/edge-scroll";
 import { isPointInsideVisibleElement } from "../../utils/dom-utils";
-import { findUntrackedSidebarPanel } from "../../utils/untracked-sidebar";
+import { locateUntrackedPanel } from "../../utils/phone-sidebar-view";
 
 // The section's <tr> scrolls offscreen; its sticky <td> carries this visible body.
 const ALL_DAY_DROP_ZONE = ".fc-timegrid .fc-daygrid-body";
@@ -41,7 +41,7 @@ export interface DragEdgeScrollControllerOptions {
 	/** The side this calendar's untracked sidebar lives on, open or not; `null` when it is switched off. */
 	getSidebarSide: () => "left" | "right" | null;
 	/** The mobile Lock and post-collapse grace ([[spec-untracked-sidebar-mobile-drag-interaction]]). */
-	untrackedDrag: Pick<UntrackedDragCoordinator, "locked" | "graceUntil" | "clearGrace" | "revealSidebar">;
+	untrackedDrag: Pick<UntrackedDragCoordinator, "locked" | "graceUntil" | "clearGrace" | "revealSidebar" | "panelEl">;
 	/** The Lock only counts on the phone layout, where its checkbox is shown. */
 	isMobileLayout: () => boolean;
 	/** A calendar block (not a row dragged in from the sidebar) — only that may open the sidebar. */
@@ -58,6 +58,8 @@ export interface DragEdgeScrollControllerOptions {
 export class DragEdgeScrollController {
 	private listener: ((e: PointerEvent | TouchEvent) => void) | null = null;
 	private touchTarget: EventTarget | null = null;
+	/** Kept from `start`: Obsidian repoints `activeDocument` when a phone sidebar opens mid-drag. */
+	private doc: Document | null = null;
 	private lastEdgeScrollTime = 0;
 	private sidebarRevealRequested = false;
 	private verticalScroller: HTMLElement | null = null;
@@ -110,8 +112,9 @@ export class DragEdgeScrollController {
 			this.handleHorizontalPaging(activeCalendar, point.clientX, point.clientY, scrollDelay);
 		};
 
-		activeDocument.addEventListener("pointermove", this.listener);
-		this.touchTarget = touchTarget ?? activeDocument;
+		this.doc = this.options.getContainer().ownerDocument;
+		this.doc.addEventListener("pointermove", this.listener);
+		this.touchTarget = touchTarget ?? this.doc;
 		this.touchTarget.addEventListener("touchmove", this.listener as EventListener, { passive: true });
 	}
 
@@ -127,7 +130,8 @@ export class DragEdgeScrollController {
 		this.clearStickyAllDayDropTarget();
 
 		if (this.listener) {
-			activeDocument.removeEventListener("pointermove", this.listener);
+			this.doc?.removeEventListener("pointermove", this.listener);
+			this.doc = null;
 			this.touchTarget?.removeEventListener("touchmove", this.listener as EventListener);
 			this.touchTarget = null;
 			this.listener = null;
@@ -200,8 +204,13 @@ export class DragEdgeScrollController {
 		const now = Date.now();
 		const calendarRect = container.getBoundingClientRect();
 		const direction = edgeScrollDirection(clientX, calendarRect, DRAG_EDGE_THRESHOLD_PX);
-		const panel = findUntrackedSidebarPanel(container.ownerDocument, this.options.calendarId);
 		const { untrackedDrag } = this.options;
+		const located = locateUntrackedPanel(container.ownerDocument, this.options.calendarId, untrackedDrag.panelEl);
+		const shift = located?.shift ?? 0;
+		const box = located?.panel.getBoundingClientRect();
+		const panelRect = box
+			? { left: box.left - shift, right: box.right - shift, width: box.width, height: box.height }
+			: null;
 		// Reaching the middle ends the post-collapse grace: from here both edges page as usual.
 		if (isInCalendarMiddle(clientX, calendarRect)) untrackedDrag.clearGrace();
 		const action = edgeDragAction({
@@ -210,8 +219,8 @@ export class DragEdgeScrollController {
 			lastPagedAt: this.lastEdgeScrollTime,
 			delayMs: scrollDelay,
 			calendarRect,
-			panelRect: panel?.getBoundingClientRect() ?? null,
-			overPanel: isPointInsideVisibleElement(clientX, clientY, panel),
+			panelRect,
+			overPanel: isPointInsideVisibleElement(clientX + shift, clientY, located?.panel),
 			sidebarSide: this.options.getSidebarSide(),
 			locked: untrackedDrag.locked && this.options.isMobileLayout(),
 			canOpenSidebar: this.options.isDraggingCalendarEvent(),

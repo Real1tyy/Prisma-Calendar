@@ -502,6 +502,7 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			unselectCancel: ".modal",
 
 			droppable: true,
+			dropAccept: () => !this.bundle.untrackedDrag.rowOverSidebar,
 
 			// Fix drag mirror positioning for all-day events
 			// Positions the drag mirror relative to activeDocument.body instead of calendar container

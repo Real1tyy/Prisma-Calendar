@@ -33,7 +33,11 @@ import { updateFrontmatter } from "../../core/commands";
 import { MinimizedModalManager } from "../../core/minimized-modal-manager";
 import type { ParsedEvent } from "../../types/calendar";
 import type { SingleCalendarConfig } from "../../types/settings";
-import { remeasureExternalDropTargets } from "../../utils/calendar/external-drop-targets";
+import {
+	moveMirrorToMainView,
+	remeasureExternalDropTargets,
+	supportPhoneSidebarView,
+} from "../../utils/calendar/external-drop-targets";
 import { removeZettelId } from "../../utils/events/zettel-id";
 import { normalizeFrontmatterForColorEvaluation } from "../../utils/filters/expressions";
 import { getDisplayProperties } from "../../utils/frontmatter/display";
@@ -44,7 +48,7 @@ import {
 	UNTRACKED_GROUP_ATTR,
 	type UntrackedGroupValue,
 } from "../../utils/untracked-groups";
-import { useUntrackedDragOut } from "./hooks/use-untracked-drag-out";
+import { useUntrackedDragOut, type CalendarDropTargets } from "./hooks/use-untracked-drag-out";
 import { useUntrackedGroupDrag } from "./hooks/use-untracked-group-drag";
 
 const REFRESH_DEBOUNCE_MS = 300;
@@ -184,25 +188,37 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 		[bundle, groupBy]
 	);
 	const calendarDragActive = useObservable(bundle.untrackedDrag.calendarDrag$, false);
-	const dropTarget = useUntrackedGroupDrag(
-		panelRef,
-		`.${cls("untracked-item")}`,
-		grouped,
-		handleGroupDrop,
-		calendarDragActive
-	);
 	const draggableRef = useRef<Draggable | null>(null);
-	const remeasureDropTargets = useCallback((x: number, y: number, isTouch: boolean) => {
-		if (draggableRef.current) remeasureExternalDropTargets(draggableRef.current, x, y, isTouch);
-	}, []);
+	const isRowPickedUp = useCallback(() => draggableRef.current?.dragging.isDragging ?? false, []);
+	const getCalendarDragTarget = useCallback(() => bundle.untrackedDrag.calendarDragTarget, [bundle]);
+	const dropTarget = useUntrackedGroupDrag(panelRef, {
+		rowSelector: `.${cls("untracked-item")}`,
+		enabled: grouped,
+		onDrop: handleGroupDrop,
+		calendarDragActive,
+		isRowPickedUp,
+		getCalendarDragTarget,
+	});
+	const calendarDropTargets = useMemo<CalendarDropTargets>(
+		() => ({
+			remeasure: (x, y, isTouch) => {
+				if (draggableRef.current) remeasureExternalDropTargets(draggableRef.current, x, y, isTouch);
+			},
+			enterMainView: () => {
+				if (draggableRef.current) moveMirrorToMainView(draggableRef.current);
+			},
+		}),
+		[]
+	);
 	useUntrackedDragOut(
 		panelRef,
 		DRAGGABLE_SELECTOR,
 		bundle.calendarId,
 		bundle.untrackedDrag,
 		isMobile,
-		remeasureDropTargets
+		calendarDropTargets
 	);
+	useEffect(() => bundle.untrackedDrag.attachPanel(panelRef.current), [bundle]);
 
 	useEffect(() => {
 		const panelEl = panelRef.current;
@@ -229,8 +245,10 @@ export const UntrackedEventsPanel = memo(function UntrackedEventsPanel({ bundle,
 			},
 		});
 		draggableRef.current = draggable;
+		const stopPhoneSupport = supportPhoneSidebarView(draggable, panelEl);
 		return () => {
 			draggableRef.current = null;
+			stopPhoneSupport();
 			draggable.destroy();
 		};
 	}, []);

@@ -163,6 +163,7 @@ export function createDailyCalendar(
 		unselectCancel: ".modal",
 
 		droppable: true,
+		dropAccept: () => !bundle.untrackedDrag.rowOverSidebar,
 
 		fixedMirrorParent: activeDocument.body,
 
