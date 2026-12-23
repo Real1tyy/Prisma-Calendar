@@ -328,6 +328,8 @@ export function obsidianPluginConfig(input: ObsidianPluginConfigInput): (env: { 
 		: path.resolve(pluginDir, "..");
 	const defaultAliases = {
 		"@real1ty/obsidian-plugins-react": path.resolve(sharedRoot, "shared-react/src/index.ts"),
+		// Before the package itself: an alias also matches its subpaths, which would become `index.ts/utils`.
+		"@real1ty/obsidian-plugins/utils": path.resolve(sharedRoot, "shared/src/utils/index.ts"),
 		"@real1ty/obsidian-plugins": path.resolve(sharedRoot, "shared/src/index.ts"),
 	};
 
