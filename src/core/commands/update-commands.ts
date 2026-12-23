@@ -20,15 +20,11 @@ import type { CalendarBundle } from "../calendar-bundle";
 import type { EventFileRepository } from "../event-file-repository";
 import type { EventData } from "./lifecycle-commands";
 
-async function ingestFileIfPresent(
-	bundle: Readonly<{ fileRepository?: Partial<Pick<EventFileRepository, "ingestFile">> }>,
-	app: App,
-	filePath: string
-): Promise<void> {
+// These commands write via processFrontMatter/renameFile, bypassing the repository, so they
+// re-index the note themselves rather than wait for Obsidian's metadata cache.
+async function reindexPath(app: App, repo: EventFileRepository, filePath: string): Promise<void> {
 	const file = app.vault.getAbstractFileByPath(filePath);
-	if (file instanceof TFile) {
-		await bundle.fileRepository?.ingestFile?.(file);
-	}
+	if (file instanceof TFile) await repo.ingestFile(file);
 }
 
 export class EditEventCommand implements Command {
@@ -122,7 +118,7 @@ export class UpdateEventCommand implements Command {
 		});
 
 		await this.renameInstanceFileIfNeeded(file, settings);
-		await ingestFileIfPresent(this.bundle, this.app, this.renamedFilePath ?? this.originalFilePath);
+		await reindexPath(this.app, this.bundle.fileRepository, this.renamedFilePath ?? this.originalFilePath);
 	}
 
 	private async renameInstanceFileIfNeeded(file: TFile, settings: SingleCalendarConfig): Promise<void> {
@@ -169,7 +165,7 @@ export class UpdateEventCommand implements Command {
 			await this.app.fileManager.renameFile(file, this.originalFilePath);
 			this.renamedFilePath = null;
 		}
-		await ingestFileIfPresent(this.bundle, this.app, this.originalFilePath);
+		await reindexPath(this.app, this.bundle.fileRepository, this.originalFilePath);
 	}
 
 	getType(): string {
@@ -227,7 +223,7 @@ export class ConvertFileToEventCommand implements Command {
 			await this.app.fileManager.renameFile(file, this.originalFilePath);
 			this.renamedFilePath = null;
 		}
-		await ingestFileIfPresent(this.bundle, this.app, this.originalFilePath);
+		await reindexPath(this.app, this.bundle.fileRepository, this.originalFilePath);
 	}
 
 	getType(): string {
@@ -276,7 +272,7 @@ export class AddZettelIdCommand implements Command {
 			await this.app.fileManager.renameFile(file, this.originalFilePath);
 			this.renamedFilePath = null;
 		}
-		await ingestFileIfPresent(this.bundle, this.app, this.originalFilePath);
+		await reindexPath(this.app, this.bundle.fileRepository, this.originalFilePath);
 	}
 
 	getType(): string {

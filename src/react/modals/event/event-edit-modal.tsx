@@ -68,13 +68,6 @@ function toDateInput(value: unknown): string | Date | null {
 	return typeof value === "string" || value instanceof Date ? value : null;
 }
 
-function getIndexedFrontmatter(
-	bundle: Readonly<{ fileRepository?: { getByPath?: (filePath: string) => Frontmatter | undefined } }>,
-	filePath: string
-): Frontmatter | undefined {
-	return bundle.fileRepository?.getByPath?.(filePath);
-}
-
 export function deriveEditFormState(
 	app: App,
 	bundle: CalendarBundle,
@@ -87,7 +80,7 @@ export function deriveEditFormState(
 	// A restored draft must compare against what it originally read, not a newer note.
 	let originalFrontmatter: Frontmatter = { ...restoreState?.originalFrontmatter };
 	if (!restoreState && filePath && getVirtualKind(eventData) === "none") {
-		const indexedFrontmatter = getIndexedFrontmatter(bundle, filePath);
+		const indexedFrontmatter = bundle.fileRepository.getByPath(filePath);
 		if (indexedFrontmatter) {
 			originalFrontmatter = { ...indexedFrontmatter };
 		} else {
