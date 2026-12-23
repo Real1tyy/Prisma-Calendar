@@ -147,6 +147,12 @@ export type VaultTableConfig<
 	 * Defaults to always. See [[decision-vaulttable-frontmatter-integrity]].
 	 */
 	automaticRepair?: () => boolean;
+	/**
+	 * A note was written but could not be read back to index it; Obsidian's own
+	 * cache will catch up. Defaults to a console error, so a plugin with its own
+	 * log passes this.
+	 */
+	onIndexFailure?: (filePath: string, error: unknown) => void;
 };
 
 /**

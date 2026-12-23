@@ -35,6 +35,6 @@ export async function applyEventTitle(
 	if (!newBasename) return file.path;
 
 	const { fullPath } = generateUniqueEventPath(app, file.parent?.path || "", newBasename);
-	await app.fileManager.renameFile(file, fullPath);
+	await bundle.fileRepository.renameByPath(file.path, fullPath);
 	return fullPath;
 }

@@ -1,11 +1,9 @@
 import {
-	backupFrontmatter,
 	createFileAtPath,
 	ensureDirectory,
 	extractContentAfterFrontmatter,
 	getTFileOrThrow,
 	getUniqueFilePathFromFull,
-	restoreFrontmatter,
 	sanitizeForFilename,
 	type Command,
 } from "@real1ty/obsidian-plugins";
@@ -125,18 +123,19 @@ export class CreateEventCommand extends CreatedFileCommand {
 
 		enforceEventPropertyOrder(frontmatter, settings);
 
-		const file = await this.bundle.templateService.createFileAtomic({
-			title,
-			targetDirectory: this.targetDirectory,
-			filename,
-			frontmatter,
-			propertyOrder: getOrderedPropertyNames(settings),
-			...(this.eventData.content !== undefined ? { content: this.eventData.content } : {}),
-			...(settings.templatePath ? { templatePath: settings.templatePath, useTemplater: true } : {}),
-		});
+		const file = await this.bundle.fileRepository.createNote(() =>
+			this.bundle.templateService.createFileAtomic({
+				title,
+				targetDirectory: this.targetDirectory,
+				filename,
+				frontmatter,
+				propertyOrder: getOrderedPropertyNames(settings),
+				...(this.eventData.content !== undefined ? { content: this.eventData.content } : {}),
+				...(settings.templatePath ? { templatePath: settings.templatePath, useTemplater: true } : {}),
+			})
+		);
 
 		this.createdFilePath = file.path;
-		await this.bundle.fileRepository.ingestFile(file);
 	}
 
 	getType() {
@@ -198,7 +197,7 @@ export class DeleteEventCommand implements Command {
 /** One side of a move: the calendar's settings and the repository that indexes its directory. */
 export interface MoveEndpoint {
 	settings: SingleCalendarConfig;
-	repository: Pick<EventFileRepository, "ingestFile">;
+	repository: Pick<EventFileRepository, "readFrontmatter" | "replaceFrontmatter" | "renameByPath">;
 }
 
 export class MoveEventToCalendarCommand implements Command {
@@ -217,29 +216,24 @@ export class MoveEventToCalendarCommand implements Command {
 
 	async execute(): Promise<void> {
 		const file = getTFileOrThrow(this.app, this.originalFilePath);
-		this.originalFrontmatter ??= await backupFrontmatter(this.app, file);
+		this.originalFrontmatter ??= await this.from.repository.readFrontmatter(file.path);
 
 		await ensureDirectory(this.app, this.to.settings.directory);
 		const targetPath = computeMovePath(this.app, file, this.to.settings.directory);
-		await this.app.fileManager.renameFile(file, targetPath);
+		await this.from.repository.renameByPath(file.path, targetPath);
 		this.newFilePath = targetPath;
 
-		const movedFile = getTFileOrThrow(this.app, targetPath);
 		const translated = translateFrontmatterToCalendar(this.originalFrontmatter, this.from.settings, this.to.settings);
-		await restoreFrontmatter(this.app, movedFile, translated);
-		// The rename reaches the target table at once, but with the untranslated
-		// frontmatter until Obsidian re-parses the note — index the final bytes now.
-		await this.to.repository.ingestFile(movedFile);
+		await this.to.repository.replaceFrontmatter(targetPath, translated);
 	}
 
 	async undo(): Promise<void> {
 		if (!this.originalFrontmatter || !this.newFilePath) return;
 
-		const movedFile = getTFileOrThrow(this.app, this.newFilePath);
-		await restoreFrontmatter(this.app, movedFile, this.originalFrontmatter);
-		await this.app.fileManager.renameFile(movedFile, this.originalFilePath);
+		// Restored before it moves back, so the source calendar never indexes the translated properties.
+		await this.to.repository.replaceFrontmatter(this.newFilePath, this.originalFrontmatter);
+		await this.from.repository.renameByPath(this.newFilePath, this.originalFilePath);
 		this.newFilePath = null;
-		await this.from.repository.ingestFile(getTFileOrThrow(this.app, this.originalFilePath));
 	}
 
 	getType(): string {
@@ -286,9 +280,10 @@ export class CloneEventCommand extends CreatedFileCommand {
 		enforceEventPropertyOrder(frontmatter, settings);
 
 		const uniquePath = getUniqueFilePathFromFull(this.app, fullPath);
-		const file = await createFileAtPath(this.app, uniquePath, body, frontmatter);
+		const file = await this.bundle.fileRepository.createNote(() =>
+			createFileAtPath(this.app, uniquePath, body, frontmatter)
+		);
 		this.createdFilePath = file.path;
-		await this.bundle.fileRepository.ingestFile(file);
 	}
 
 	getType() {

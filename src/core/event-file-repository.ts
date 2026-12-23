@@ -2,7 +2,7 @@ import {
 	applyFrontmatterPatch,
 	deepEqualJsonLike,
 	frontmatterFields,
-	isDuplicateFrontmatterKeyError,
+	getTFileOrThrow,
 	isFolderNote,
 	OPEN_SYNC_GATE,
 	replaceContentAfterFrontmatter,
@@ -216,7 +216,7 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 		this.assertWritable(`rename ${filePath}`);
 		const file = this.app.vault.getAbstractFileByPath(filePath);
 		if (!(file instanceof TFile)) throw new Error(`[EventFileRepository] File not found for rename: ${filePath}`);
-		await this.app.fileManager.renameFile(file, newPath);
+		await this.table.rename(file, newPath);
 	}
 
 	/** True on a device the user set to read-only: automatic writers must perform nothing. */
@@ -235,29 +235,39 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 	 * order, and skipped when the mutation would not change the file. For
 	 * user-initiated edits; automatic writers use {@link automaticWriteFrontmatter}.
 	 */
-	async writeFrontmatter(
-		filePath: string,
-		mutate: (fm: Frontmatter) => void,
-		options: { skipCachedCheck?: boolean } = {}
-	): Promise<void> {
+	async writeFrontmatter(filePath: string, mutate: (fm: Frontmatter) => void): Promise<void> {
 		const file = this.app.vault.getAbstractFileByPath(filePath);
-		if (!(file instanceof TFile)) return;
-		await this.enqueueFrontmatterWrite(file, mutate, options.skipCachedCheck);
+		if (file instanceof TFile) await this.enqueueFrontmatterWrite(file, mutate);
+	}
+
+	/**
+	 * {@link writeFrontmatter} for an explicit edit, which always reaches the note:
+	 * it may have changed on disk since the cache that check would read.
+	 */
+	async editFrontmatter(filePath: string, mutate: (fm: Frontmatter) => void): Promise<void> {
+		const file = this.app.vault.getAbstractFileByPath(filePath);
+		if (file instanceof TFile) await this.enqueueFrontmatterWrite(file, mutate, true);
 	}
 
 	async applyFrontmatterPatch(filePath: string, patch: FrontmatterPatch): Promise<FrontmatterPatch> {
 		let inverse = frontmatterFields({});
-		await this.writeFrontmatter(
-			filePath,
-			(fm) => {
-				inverse = applyFrontmatterPatch(patch, fm);
-			},
-			{ skipCachedCheck: true }
-		);
-		// Sync the in-memory table immediately so API/UI readers see the edit before metadataCache catches up.
-		const file = this.app.vault.getAbstractFileByPath(filePath);
-		if (file instanceof TFile) await this.ingestFile(file);
+		await this.editFrontmatter(filePath, (fm) => {
+			inverse = applyFrontmatterPatch(patch, fm);
+		});
 		return inverse;
+	}
+
+	/** The note's frontmatter as it is on disk — what an undo snapshot needs, where a row can be behind. */
+	async readFrontmatter(filePath: string): Promise<Frontmatter> {
+		return this.table.readFrontmatter(getTFileOrThrow(this.app, filePath));
+	}
+
+	/** Makes `frontmatter` the note's whole frontmatter, dropping every property it does not name. */
+	async replaceFrontmatter(filePath: string, frontmatter: Frontmatter): Promise<void> {
+		await this.editFrontmatter(filePath, (fm) => {
+			for (const key of Object.keys(fm)) Reflect.deleteProperty(fm, key);
+			Object.assign(fm, frontmatter);
+		});
 	}
 
 	async automaticApplyFrontmatterPatch(filePath: string, patch: FrontmatterPatch): Promise<void> {
@@ -300,20 +310,8 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 		this.table.resync();
 	}
 
-	/**
-	 * See {@link VaultTable.ingestFile}. Never throws: the note is already on
-	 * disk, so a failed read must not report the create as failed — Obsidian's
-	 * metadata cache still indexes it, only later.
-	 */
-	async ingestFile(file: TFile): Promise<void> {
-		try {
-			await this.table.ingestFile(file);
-		} catch (error) {
-			log.warn("indexing", "Could not index a created note directly; waiting for Obsidian's indexer", {
-				filePath: file.path,
-				error,
-			});
-		}
+	async createNote(create: () => Promise<TFile>): Promise<TFile> {
+		return this.table.writeNote(create);
 	}
 
 	/** The underlying VaultTable — use for creating VaultTableViews or direct access */
@@ -393,7 +391,10 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 	async replaceBodyByPath(filePath: string, body: string): Promise<void> {
 		const row = this.table.get(this.toKey(filePath));
 		if (!row) throw new Error(`Event file not found: ${filePath}`);
-		await this.app.vault.process(row.file, (current) => replaceContentAfterFrontmatter(current, body));
+		await this.table.writeNote(async () => {
+			await this.app.vault.process(row.file, (current) => replaceContentAfterFrontmatter(current, body));
+			return row.file;
+		});
 	}
 
 	async snapshotByPath(filePath: string): Promise<FrontmatterSnapshot> {
@@ -416,13 +417,11 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 		// is the path at capture time (used as fallback for deleted files).
 		const currentPath = snapshot.file.path;
 		const file = this.app.vault.getAbstractFileByPath(currentPath);
-		if (file instanceof TFile) {
+		await this.table.writeNote(async () => {
+			if (!(file instanceof TFile)) return this.app.vault.create(snapshot.filePath, snapshot.content);
 			await this.app.vault.modify(file, snapshot.content);
-			await this.ingestFile(file);
-		} else {
-			const restored = await this.app.vault.create(snapshot.filePath, snapshot.content);
-			await this.ingestFile(restored);
-		}
+			return file;
+		});
 	}
 
 	// ─── Lifecycle ───────────────────────────────────────────────
@@ -587,7 +586,10 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 		// Always add recurring events even if skipped - this allows navigation
 		// to source from physical instances and viewing recurring event lists.
 		// The RecurringEventManager will check skip property and not generate new instances.
+		const table = this.table;
 		const recurring = await this.tryParseRecurring(row);
+		// A directory change replaced the table meanwhile: this row's series left with it.
+		if (this.table !== table) return;
 		if (recurring) {
 			this.recurringSubject.next({
 				filePath: row.filePath,
@@ -793,20 +795,11 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 				// Explicit edits must inspect disk even when the cache already holds the
 				// requested value; the note can have changed before its cache refresh.
 				if (!skipCachedCheck && !this.wouldChangeFrontmatter(current, fn)) return;
-				const update = (fm: Frontmatter): void => {
-					fn(fm);
-					enforceEventPropertyOrder(fm, this.settings);
-				};
 				try {
-					// Inline (not withOrderedFrontmatter, nor the integrity guard's wrapper)
-					// to keep the queue's promise depth unchanged — the race tests pin the
-					// exact dequeue timing. Only a failure goes through the guard.
-					await this.app.fileManager.processFrontMatter(current, update);
+					await this.table.editFrontmatter(current, fn);
 				} catch (err: unknown) {
 					if (err instanceof Error && err.message.includes("ENOENT")) return;
-					// A duplicated property is repaired and the write retried; anything else rethrows.
-					if (!isDuplicateFrontmatterKeyError(err)) throw err;
-					await this.table.integrity.recoverWrite(current, update, err);
+					throw err;
 				}
 			});
 		const chain: Promise<void> = result
@@ -855,6 +848,12 @@ export class EventFileRepository implements CalendarEventSource, FrontmatterRepo
 			recursive: settings.indexSubdirectories,
 			propertyOrder: () => getOrderedPropertyNames(this.settings),
 			automaticRepair: () => !this.isReadOnly,
+			onIndexFailure: (filePath, error) => {
+				log.warn("indexing", "Could not index a written note directly; waiting for Obsidian's indexer", {
+					filePath,
+					error,
+				});
+			},
 			persistence: {
 				namespace: PRISMA_CACHE_NAMESPACE,
 				schemaVersion: PRISMA_CACHE_SCHEMA_VERSION,

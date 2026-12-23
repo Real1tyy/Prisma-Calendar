@@ -573,16 +573,16 @@ export async function createEventNoteFromImportedEvent(
 
 	enforceEventPropertyOrder(frontmatter, calendarSettings);
 
-	const file = await bundle.templateService.createFileAtomic({
-		title: event.title,
-		targetDirectory,
-		filename,
-		...(event.description ? { content: `\n${event.description}\n` } : {}),
-		frontmatter,
-		...(calendarSettings.templatePath ? { templatePath: calendarSettings.templatePath, useTemplater: true } : {}),
-	});
-	await bundle.fileRepository.ingestFile(file);
-	return file;
+	return bundle.fileRepository.createNote(() =>
+		bundle.templateService.createFileAtomic({
+			title: event.title,
+			targetDirectory,
+			filename,
+			...(event.description ? { content: `\n${event.description}\n` } : {}),
+			frontmatter,
+			...(calendarSettings.templatePath ? { templatePath: calendarSettings.templatePath, useTemplater: true } : {}),
+		})
+	);
 }
 
 type ImportProgressCallback = (current: number, total: number, eventTitle?: string) => void;

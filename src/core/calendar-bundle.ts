@@ -714,17 +714,6 @@ export class CalendarBundle {
 			);
 			if (titleNewPath) {
 				finalFilePath = titleNewPath;
-				const titleRenamedFile = this.app.vault.getAbstractFileByPath(finalFilePath);
-				if (titleRenamedFile instanceof TFile) {
-					file = titleRenamedFile;
-				}
-			}
-
-			// If ensureZettelId or renameFileForTitle renamed the file, VaultTable's
-			// async buildAndUpsertRow may not have inserted the new path yet when
-			// EditEventCommand.snapshotByPath runs. Eagerly ingest so the row exists.
-			if (finalFilePath !== filePath) {
-				await this.fileRepository.ingestFile(file);
 			}
 
 			const eventDataForCommand = {
@@ -743,18 +732,15 @@ export class CalendarBundle {
 						if (zettelIdCommand) await zettelIdCommand.execute();
 						if (titleRenameOldPath) {
 							const f = this.app.vault.getAbstractFileByPath(titleRenameOldPath);
-							if (f) await this.app.fileManager.renameFile(f, titleRenameNewPath);
+							if (f) await this.fileRepository.renameByPath(titleRenameOldPath, titleRenameNewPath);
 						}
-						// Same race as the first save: the redone rename needs its row too.
-						const renamed = this.app.vault.getAbstractFileByPath(finalFilePath);
-						if (renamed instanceof TFile) await this.fileRepository.ingestFile(renamed);
 						await editCommand.execute();
 					},
 					undo: async () => {
 						await editCommand.undo();
 						if (titleRenameOldPath) {
 							const f = this.app.vault.getAbstractFileByPath(titleRenameNewPath);
-							if (f) await this.app.fileManager.renameFile(f, titleRenameOldPath);
+							if (f) await this.fileRepository.renameByPath(titleRenameNewPath, titleRenameOldPath);
 						}
 						if (zettelIdCommand) await zettelIdCommand.undo();
 					},
@@ -820,7 +806,7 @@ export class CalendarBundle {
 
 		const parentPath = file.parent?.path || "";
 		const { fullPath } = generateUniqueEventPath(this.app, parentPath, newBasename);
-		await this.app.fileManager.renameFile(file, fullPath);
+		await this.fileRepository.renameByPath(file.path, fullPath);
 
 		return { newPath: fullPath, oldPath: currentPath };
 	}

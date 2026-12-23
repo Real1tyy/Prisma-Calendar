@@ -1006,16 +1006,13 @@ export class RecurringEventManager extends DebouncedNotifier {
 			// The path is the instance's identity across devices. If another device's
 			// copy landed here since the check above, that file *is* the instance —
 			// createFileAtPathAtomic returns it; a collision suffix would mint a twin.
-			const file = await createFileAtPathAtomic(this.app, filePath, {
-				...(content ? { content } : {}),
-				frontmatter: instanceFrontmatter,
-				...(this.settings.templatePath ? { templatePath: this.settings.templatePath } : {}),
-			});
-
-			// Index the instance from disk now rather than waiting for Obsidian's
-			// metadata cache: under another plugin's load that lags by minutes, and
-			// an instance the user cannot see reads as "generation stopped".
-			await this.eventSource.ingestFile(file);
+			const file = await this.eventSource.createNote(() =>
+				createFileAtPathAtomic(this.app, filePath, {
+					...(content ? { content } : {}),
+					frontmatter: instanceFrontmatter,
+					...(this.settings.templatePath ? { templatePath: this.settings.templatePath } : {}),
+				})
+			);
 			// Don't notify here - let the batch operation handle notification
 			return file.path;
 		});

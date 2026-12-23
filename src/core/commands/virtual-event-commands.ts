@@ -101,9 +101,9 @@ export class ConvertToVirtualCommand implements Command {
 		if (this.createdVirtualId) {
 			await this.bundle.virtualEventStore.remove(this.createdVirtualId);
 		}
-		if (this.originalFileContent !== null) {
-			const restored = await this.app.vault.create(this.filePath, this.originalFileContent);
-			await this.bundle.fileRepository.ingestFile(restored);
+		const { originalFileContent } = this;
+		if (originalFileContent !== null) {
+			await this.bundle.fileRepository.createNote(() => this.app.vault.create(this.filePath, originalFileContent));
 		}
 	}
 

@@ -59,12 +59,11 @@ export interface CalendarEventSource {
 	readonly isReadOnly: boolean;
 	resync(): void;
 	/**
-	 * Indexes a note the caller just wrote around the table from its bytes on
-	 * disk, so it is on the calendar before Obsidian's metadata cache — one
-	 * parse queue shared by every plugin — gets to it. Never throws: the note
-	 * is on disk either way, and the cache still indexes it, only later.
+	 * Runs a create only the caller knows how to perform (a template, a copy) and
+	 * indexes the note it returns, so it is on the calendar before Obsidian's
+	 * metadata cache — one parse queue shared by every plugin — gets to it.
 	 */
-	ingestFile(file: TFile): Promise<void>;
+	createNote(create: () => Promise<TFile>): Promise<TFile>;
 }
 
 /** The slice of {@link CalendarEventSource} an automatic writer needs. */

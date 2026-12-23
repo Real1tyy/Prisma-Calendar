@@ -17,6 +17,7 @@ import {
 } from "../file/file";
 import { ensureDirectory, extractContentAfterFrontmatter } from "../file/file-utils";
 import { createFileAtPathAtomic, guardFromTemplater } from "../file/templater";
+import { compareFrontmatter } from "../frontmatter/frontmatter-diff";
 import { correctFrontmatter, deleteInvalidFile } from "../frontmatter/frontmatter-repair";
 import {
 	bodyAfterFrontmatter,
@@ -117,6 +118,7 @@ export class VaultTable<
 	private readonly emitCrudEvents: boolean;
 	private readonly propertyOrder: (() => readonly string[]) | undefined;
 	private readonly automaticRepair: () => boolean;
+	private readonly onIndexFailure: ((filePath: string, error: unknown) => void) | undefined;
 	private templatePath: string | undefined;
 	private parentLink: { property: string; displayLink: string } | undefined;
 
@@ -191,6 +193,7 @@ export class VaultTable<
 		this.emitCrudEvents = config.emitCrudEvents ?? false;
 		this.propertyOrder = config.propertyOrder;
 		this.automaticRepair = config.automaticRepair ?? (() => true);
+		this.onIndexFailure = config.onIndexFailure;
 		this.templatePath = config.templatePath;
 
 		this.commandManager = this.buildCommandManager(config.history);
@@ -954,19 +957,79 @@ export class VaultTable<
 		void this.upsertParsedRow(event, event.source.mtime, parsed);
 	}
 
+	// =========================================================================
+	// Note writes — by file, for what the row CRUD cannot express. Each indexes
+	// what it wrote, so no caller ever refreshes the index itself.
+	// =========================================================================
+
 	/**
-	 * Indexes a note the caller just wrote around the table — a copy, a
-	 * template-backed create — from its bytes on disk instead of Obsidian's
-	 * metadata cache. That cache parses on one queue shared by every plugin, so
-	 * under another plugin's batch work a new note can stay invisible for
-	 * minutes while edits to existing rows, which the table applies eagerly,
-	 * keep landing. The cache's own `changed` later finds the row unchanged.
+	 * Mutates a note's current frontmatter on disk: repaired if it is broken,
+	 * converged to {@link VaultTableConfig.propertyOrder}, then indexed. Unlike
+	 * {@link update}, the mutation sees the note as it is now, not the row.
+	 */
+	async editFrontmatter(file: TFile, update: (frontmatter: Record<string, unknown>) => void): Promise<void> {
+		this.assertWritable(`edit ${file.path}`);
+		await this.integrity.processFrontMatter(file, (frontmatter) => {
+			update(frontmatter);
+			this.applyPropertyOrder(frontmatter);
+		});
+		await this.indexWrittenFile(file);
+	}
+
+	/** Renames or moves a note, updating links to it. A move out of scope removes the row. */
+	async rename(file: TFile, newPath: string): Promise<void> {
+		this.assertWritable(`rename ${file.path}`);
+		await this.app.fileManager.renameFile(file, newPath);
+		await this.indexWrittenFile(file);
+	}
+
+	/**
+	 * Runs a write only the caller can perform — a templated create, a copy, a raw
+	 * restore — and indexes the note it returns. Not gated: creating a note under a
+	 * name of its own does not depend on the index, and an automatic writer decides
+	 * with {@link assertWritable} first.
+	 */
+	async writeNote(write: () => Promise<TFile>): Promise<TFile> {
+		const file = await write();
+		await this.indexWrittenFile(file);
+		return file;
+	}
+
+	/**
+	 * A note's frontmatter as it is on disk, which can be ahead of its row. A
+	 * duplicated property is repaired first: such a block does not parse, and an
+	 * undo snapshot taken from it would restore nothing.
+	 */
+	async readFrontmatter(file: TFile): Promise<Record<string, unknown>> {
+		await this.integrity.repairFile(file, "write");
+		return parseFileContent(await this.app.vault.read(file)).frontmatter;
+	}
+
+	/**
+	 * Never throws: the write is already on disk, so a failed read must not report
+	 * it as failed. Obsidian's metadata cache still indexes the note, only later.
+	 */
+	private async indexWrittenFile(file: TFile): Promise<void> {
+		try {
+			await this.indexFromDisk(file);
+		} catch (error) {
+			if (this.onIndexFailure) this.onIndexFailure(file.path, error);
+			else console.error(`[VaultTable] could not index ${file.path} after writing it:`, error);
+		}
+	}
+
+	/**
+	 * Indexes a note from its bytes on disk instead of Obsidian's metadata cache.
+	 * That cache parses on one queue shared by every plugin, so under another
+	 * plugin's batch work a written note can stay stale for minutes. The cache's
+	 * own `changed` later finds the row unchanged and is dropped, which is why the
+	 * event emitted here has to carry the diff.
 	 *
 	 * Frontmatter that does not validate is left to the cache path rather than
 	 * the invalid strategy: a file read mid-write must never be corrected or
 	 * deleted on the strength of that read.
 	 */
-	async ingestFile(file: TFile): Promise<void> {
+	private async indexFromDisk(file: TFile): Promise<void> {
 		if (!this.indexerConfigStore.value.includeFile?.(file.path)) return;
 
 		const fullContent = await this.app.vault.read(file);
@@ -1052,13 +1115,18 @@ export class VaultTable<
 			// A caller that ingests right after renaming can insert the row first; the
 			// rename must still reach consumers, who find the old note only by its oldPath.
 			if (event.frontmatterDiff || contentChanged || dataChanged || event.oldPath !== undefined) {
+				const diff =
+					event.frontmatterDiff ??
+					(knownContent === undefined
+						? undefined
+						: compareFrontmatter(this.serialize(oldRow.data), this.serialize(data)));
 				this.eventsSubject.next({
 					type: "row-updated",
 					id,
 					filePath,
 					oldRow,
 					newRow,
-					...(event.frontmatterDiff !== undefined ? { diff: event.frontmatterDiff } : {}),
+					...(diff !== undefined ? { diff } : {}),
 					contentChanged,
 					...(event.oldPath !== undefined ? { oldPath: event.oldPath } : {}),
 				});

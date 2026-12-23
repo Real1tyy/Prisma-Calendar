@@ -1,31 +1,21 @@
 import {
-	backupFrontmatter,
 	extractContentAfterFrontmatter,
 	getTFileOrThrow,
-	restoreFrontmatter,
 	toLocalISOString,
 	type Command,
 	type FrontmatterPatch,
 } from "@real1ty/obsidian-plugins";
-import { TFile, type App } from "obsidian";
+import type { App, TFile } from "obsidian";
 
 import type { EventDateTime, Frontmatter, SingleCalendarConfig } from "../../types";
 import { ensureFileHasZettelId } from "../../utils/events/file-naming";
 import { extractCleanDisplayName } from "../../utils/events/naming";
 import { extractZettelId, rebuildPhysicalInstanceWithNewDate } from "../../utils/events/zettel-id";
 import { setEventBasics } from "../../utils/frontmatter/basics";
-import { withOrderedFrontmatter } from "../../utils/frontmatter/ordering";
 import { isPhysicalRecurringEvent } from "../../utils/frontmatter/predicates";
 import type { CalendarBundle } from "../calendar-bundle";
 import type { EventFileRepository } from "../event-file-repository";
 import type { EventData } from "./lifecycle-commands";
-
-// These commands write via processFrontMatter/renameFile, bypassing the repository, so they
-// re-index the note themselves rather than wait for Obsidian's metadata cache.
-async function reindexPath(app: App, repo: EventFileRepository, filePath: string): Promise<void> {
-	const file = app.vault.getAbstractFileByPath(filePath);
-	if (file instanceof TFile) await repo.ingestFile(file);
-}
 
 export class EditEventCommand implements Command {
 	private originalBodySnapshot: string | null = null;
@@ -92,7 +82,7 @@ export class UpdateEventCommand implements Command {
 	async execute(): Promise<void> {
 		const file = getTFileOrThrow(this.app, this.originalFilePath);
 		if (!this.originalFrontmatter) {
-			this.originalFrontmatter = await backupFrontmatter(this.app, file);
+			this.originalFrontmatter = await this.bundle.fileRepository.readFrontmatter(file.path);
 		}
 
 		const settings = this.bundle.settingsStore.currentSettings;
@@ -109,7 +99,7 @@ export class UpdateEventCommand implements Command {
 			endTime = toLocalISOString(startDate);
 		}
 
-		await withOrderedFrontmatter(this.app, file, settings, (fm: Frontmatter) => {
+		await this.bundle.fileRepository.editFrontmatter(file.path, (fm) => {
 			setEventBasics(fm, settings, {
 				start: this.newDateTime.start,
 				end: endTime,
@@ -118,7 +108,6 @@ export class UpdateEventCommand implements Command {
 		});
 
 		await this.renameInstanceFileIfNeeded(file, settings);
-		await reindexPath(this.app, this.bundle.fileRepository, this.renamedFilePath ?? this.originalFilePath);
 	}
 
 	private async renameInstanceFileIfNeeded(file: TFile, settings: SingleCalendarConfig): Promise<void> {
@@ -142,7 +131,7 @@ export class UpdateEventCommand implements Command {
 
 		const folderPath = file.parent?.path ? `${file.parent.path}/` : "";
 		const newPath = `${folderPath}${newBasename}.md`;
-		await this.app.fileManager.renameFile(file, newPath);
+		await this.bundle.fileRepository.renameByPath(file.path, newPath);
 		this.renamedFilePath = newPath;
 	}
 
@@ -153,7 +142,7 @@ export class UpdateEventCommand implements Command {
 		const file = getTFileOrThrow(this.app, currentFilePath);
 		const settings = this.bundle.settingsStore.currentSettings;
 
-		await withOrderedFrontmatter(this.app, file, settings, (fm: Frontmatter) => {
+		await this.bundle.fileRepository.editFrontmatter(file.path, (fm) => {
 			setEventBasics(fm, settings, {
 				start: this.oldDateTime.start,
 				end: this.oldDateTime.end,
@@ -162,10 +151,9 @@ export class UpdateEventCommand implements Command {
 		});
 
 		if (this.renamedFilePath) {
-			await this.app.fileManager.renameFile(file, this.originalFilePath);
+			await this.bundle.fileRepository.renameByPath(file.path, this.originalFilePath);
 			this.renamedFilePath = null;
 		}
-		await reindexPath(this.app, this.bundle.fileRepository, this.originalFilePath);
 	}
 
 	getType(): string {
@@ -197,7 +185,7 @@ export class ConvertFileToEventCommand implements Command {
 
 	async execute(): Promise<void> {
 		let file = getTFileOrThrow(this.app, this.originalFilePath);
-		if (!this.originalFrontmatter) this.originalFrontmatter = await backupFrontmatter(this.app, file);
+		this.originalFrontmatter ??= await this.bundle.fileRepository.readFrontmatter(file.path);
 
 		const settings = this.bundle.settingsStore.currentSettings;
 		const hadZettelId = !!extractZettelId(file.basename);
@@ -208,7 +196,7 @@ export class ConvertFileToEventCommand implements Command {
 			this.renamedFilePath = file.path;
 		}
 
-		await withOrderedFrontmatter(this.app, file, settings, (fm: Frontmatter) => Object.assign(fm, this.newFrontmatter));
+		await this.bundle.fileRepository.editFrontmatter(file.path, (fm) => Object.assign(fm, this.newFrontmatter));
 	}
 
 	async undo(): Promise<void> {
@@ -217,13 +205,12 @@ export class ConvertFileToEventCommand implements Command {
 		const currentPath = this.renamedFilePath ?? this.originalFilePath;
 		const file = getTFileOrThrow(this.app, currentPath);
 
-		await restoreFrontmatter(this.app, file, this.originalFrontmatter);
+		await this.bundle.fileRepository.replaceFrontmatter(file.path, this.originalFrontmatter);
 
 		if (this.renamedFilePath) {
-			await this.app.fileManager.renameFile(file, this.originalFilePath);
+			await this.bundle.fileRepository.renameByPath(file.path, this.originalFilePath);
 			this.renamedFilePath = null;
 		}
-		await reindexPath(this.app, this.bundle.fileRepository, this.originalFilePath);
 	}
 
 	getType(): string {
@@ -250,7 +237,7 @@ export class AddZettelIdCommand implements Command {
 
 	async execute(): Promise<void> {
 		const file = getTFileOrThrow(this.app, this.originalFilePath);
-		if (!this.originalFrontmatter) this.originalFrontmatter = await backupFrontmatter(this.app, file);
+		this.originalFrontmatter ??= await this.bundle.fileRepository.readFrontmatter(file.path);
 
 		const settings = this.bundle.settingsStore.currentSettings;
 		const result = await ensureFileHasZettelId(this.bundle.fileRepository, file, settings);
@@ -266,13 +253,12 @@ export class AddZettelIdCommand implements Command {
 		const currentPath = this.renamedFilePath ?? this.originalFilePath;
 		const file = getTFileOrThrow(this.app, currentPath);
 
-		await restoreFrontmatter(this.app, file, this.originalFrontmatter);
+		await this.bundle.fileRepository.replaceFrontmatter(file.path, this.originalFrontmatter);
 
 		if (this.renamedFilePath) {
-			await this.app.fileManager.renameFile(file, this.originalFilePath);
+			await this.bundle.fileRepository.renameByPath(file.path, this.originalFilePath);
 			this.renamedFilePath = null;
 		}
-		await reindexPath(this.app, this.bundle.fileRepository, this.originalFilePath);
 	}
 
 	getType(): string {
