@@ -46,7 +46,7 @@ interface RectLike {
 	height: number;
 }
 
-export interface EdgePagingInput {
+export interface EdgeDragInput {
 	direction: EdgeScrollDirection;
 	now: number;
 	lastPagedAt: number;
@@ -56,22 +56,40 @@ export interface EdgePagingInput {
 	panelRect: RectLike | null;
 	/** The pointer is over the panel itself. */
 	overPanel: boolean;
+	/** The side this calendar's untracked sidebar lives on, open or not; `null` when it is switched off. */
+	sidebarSide: "left" | "right" | null;
+	/** The mobile Lock: the sidebar's edge never pages. */
+	locked: boolean;
+	/** The drag is a calendar block, which the sidebar can take — so a locked edge may open it. */
+	canOpenSidebar: boolean;
+	/** No paging before this instant: the grace after the sidebar auto-collapsed mid-drag. `0` for none. */
+	graceUntil: number;
 }
 
+export type EdgeDragAction = "none" | "page" | "open-sidebar";
+
 /**
- * Whether a drag should page the calendar now. Pure, so the timing rules are
- * table-testable without FullCalendar.
+ * What a drag resting in an edge band should do now. Pure, so the timing and
+ * Lock rules are table-testable without FullCalendar.
  *
- * When this calendar's untracked sidebar panel sits beyond the approached edge,
- * paging toward that side is disabled unconditionally so hovering near the edge
- * or aiming at a group section never flips the week. When no panel is open on
- * that side, the first page stays immediate and repeats after `delayMs`.
+ * Paging toward an open untracked panel never happens: hovering near the edge
+ * or aiming at a group section must not flip the week. With the mobile Lock on,
+ * the sidebar's edge opens the (collapsed) sidebar for a calendar block instead
+ * of paging. After the sidebar auto-collapses under a row dragged out of it, the
+ * grace keeps the week still while the user re-aims.
+ * See [[spec-untracked-sidebar-mobile-drag-interaction]].
  */
-export function shouldPageOnDrag(input: EdgePagingInput): boolean {
+export function edgeDragAction(input: EdgeDragInput): EdgeDragAction {
 	const { direction, now, lastPagedAt, delayMs, calendarRect, panelRect, overPanel } = input;
-	if (!direction || overPanel) return false;
-	if (isPanelBeyond(direction, calendarRect, panelRect)) return false;
-	return now - lastPagedAt >= delayMs;
+	if (!direction || overPanel) return "none";
+	const panelOpenBeyond = isPanelBeyond(direction, calendarRect, panelRect);
+	const towardSidebar = input.sidebarSide === (direction === "next" ? "right" : "left");
+	if (input.locked && towardSidebar) {
+		return input.canOpenSidebar && !panelOpenBeyond ? "open-sidebar" : "none";
+	}
+	if (panelOpenBeyond) return "none";
+	if (now < input.graceUntil) return "none";
+	return now - lastPagedAt >= delayMs ? "page" : "none";
 }
 
 function isPanelBeyond(direction: "prev" | "next", calendar: RectLike, panel: RectLike | null): boolean {

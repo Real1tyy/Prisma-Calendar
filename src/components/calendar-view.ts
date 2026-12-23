@@ -255,6 +255,10 @@ export class CalendarComponent extends MountableComponent(Component, "prisma") i
 			calendarId: bundle.calendarId,
 			getCalendar: () => this.calendar,
 			getScrollDelayMs: () => this.bundle.settingsStore.currentSettings.dragEdgeScrollDelayMs,
+			getSidebarSide: () => {
+				const settings = this.bundle.settingsStore.currentSettings;
+				return settings.showUntrackedSidebar ? settings.untrackedSidebarPlacement : null;
+			},
 			onStickyAllDayDrop: ({ event, newDateTime }) => void this.handleStickyAllDayDrop(event, newDateTime),
 		});
 	}

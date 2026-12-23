@@ -9,10 +9,10 @@ import {
 } from "../../constants";
 import {
 	buildStickyAllDayDropDates,
+	edgeDragAction,
 	edgeScrollDirection,
 	findStickyAllDayTargetDate,
 	resolveVerticalEdgeScrollDirection,
-	shouldPageOnDrag,
 	visibleGridBand,
 	type VerticalEdgeScrollDirection,
 } from "../../utils/calendar/edge-scroll";
@@ -36,6 +36,8 @@ export interface DragEdgeScrollControllerOptions {
 	calendarId: string;
 	getCalendar: () => Calendar | null;
 	getScrollDelayMs: () => number;
+	/** The side this calendar's untracked sidebar lives on, open or not; `null` when it is switched off. */
+	getSidebarSide: () => "left" | "right" | null;
 	onStickyAllDayDrop: (payload: StickyAllDayDropPayload) => void;
 }
 
@@ -189,7 +191,7 @@ export class DragEdgeScrollController {
 		const calendarRect = container.getBoundingClientRect();
 		const direction = edgeScrollDirection(clientX, calendarRect, DRAG_EDGE_THRESHOLD_PX);
 		const panel = findUntrackedSidebarPanel(container.ownerDocument, this.options.calendarId);
-		const page = shouldPageOnDrag({
+		const action = edgeDragAction({
 			direction,
 			now,
 			lastPagedAt: this.lastEdgeScrollTime,
@@ -197,8 +199,12 @@ export class DragEdgeScrollController {
 			calendarRect,
 			panelRect: panel?.getBoundingClientRect() ?? null,
 			overPanel: isPointInsideVisibleElement(clientX, clientY, panel),
+			sidebarSide: this.options.getSidebarSide(),
+			locked: false,
+			canOpenSidebar: true,
+			graceUntil: 0,
 		});
-		if (!page || !direction) return;
+		if (action !== "page" || !direction) return;
 
 		this.lastEdgeScrollTime = now;
 		if (direction === "prev") {
