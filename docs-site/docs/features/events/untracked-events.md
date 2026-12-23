@@ -97,6 +97,17 @@ Dragging toward the side where the panel sits never pages the calendar out from 
 
 A drop only counts for the calendar it belongs to: dropping calendar A's event on calendar B's panel does nothing. Dragging between an Obsidian **popout window** and the main window is not supported — the calendar and the panel have to be in the same window.
 
+Rows dragged in from the panel page the calendar at its edges the same way calendar blocks do — after the usual hover delay, and never toward the side where the panel sits.
+
+## Drag & Drop on a Phone
+
+On a phone the sidebar covers most of the screen, so dragging works a little differently. Long-press to pick up a row or an event, as everywhere on mobile.
+
+- **From the panel into the calendar:** drag a row out of the sidebar and the sidebar folds away the moment your finger leaves it, leaving the whole calendar to drop on. Your finger usually ends up near the calendar's left edge, so the week holds still for about three seconds while you aim. Keep resting at the edge past that and the calendar pages back as usual; move toward the middle of the calendar and both edges page normally from then on.
+- **From the calendar into the panel — Lock:** the panel shows a **Lock** checkbox on phones. With Lock on, carrying an event to the sidebar's side of the screen opens the sidebar instead of paging, so you can drop the event on the panel (or on a group) to make it untracked. The other edge still pages. Lock only lasts until you close Obsidian, and each calendar has its own.
+
+Dragging within the panel — moving a row between groups — works the same with a finger as with a mouse.
+
 ### Make Untracked — Context Menu
 
 Right-click any event on the calendar and pick **"Make untracked"** to clear its date properties and move it into the panel — the same effect as dragging it there, no drag required.
